@@ -1,7 +1,7 @@
 /**
  * Data + small helpers for the guest event screens P1–P9 (Nike Move Bangkok sample).
- * Registration answers, the chosen photo frame and similar per-event choices live in demo.extra under
- * `reg:<slug>`, `frame:<slug>`, `capAward:<slug>`, `line:<slug>` (src/lib/demo.tsx is shared — not edited).
+ * Registration answers, the chosen photo frame and similar per-event choices arrive in demo.extra under
+ * `reg:<slug>`, `frame:<slug>`, `capAward:<slug>`, `line:<slug>` (built by src/server/state.ts).
  */
 import type { DemoState } from '@/lib/demo';
 
@@ -62,16 +62,15 @@ export const boothSessions = (demo: DemoState) => demo.history.filter((h) => h.w
 /** Which of the 8 stages are done, from the demo store. */
 export function stagesDone(demo: DemoState, slug: string) {
   const joined = !!demo.joined[slug];
-  const hasHist = (prefix: string) => demo.history.some((h) => h.what.startsWith(prefix));
   return {
     attract: joined,
     register: joined,
     play: joined && demo.playDone,
     capture: joined && (boothSessions(demo) > 0 || demo.captureStep === 5),
     ai: joined && demo.aiDone,
-    gallery: joined && (demo.liveGallery.sent || hasHist('06 Live Gallery')),
+    gallery: joined && (demo.liveGallery.sent || demo.liveGallery.onScreen),
     game: joined && Object.keys(demo.games).length > 0,
-    profile: joined && hasHist('08 Profile'),
+    profile: joined && !!demo.extra[`profileDone:${slug}`],
   };
 }
 export type StageKey = keyof ReturnType<typeof stagesDone>;

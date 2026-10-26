@@ -1,9 +1,9 @@
 'use client';
 /** H10 — Claim booth photos (phone typed at the booth → SMS code → short account → photos + points). Design: design/project/H10-ClaimPhotos.dc.html */
 import { useState } from 'react';
-import { Btn, ConsentRow, Icon, Main, Media, Note, Phone, Sim } from '@/components/guest/ui';
-import { fill, nowHM, thaiToday, X_CLAIMED } from '@/data/id-screens';
-import { useDemo, type DemoState } from '@/lib/demo';
+import { Btn, ConsentRow, Icon, Main, Media, Note, Phone } from '@/components/guest/ui';
+import { fill } from '@/data/id-screens';
+import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { Done, Lead, LogoStepHeader, OtpInput, Panel, StepActions, StepBody, TextField, Title } from '../_kit/ui';
@@ -20,20 +20,9 @@ function Locked() {
   );
 }
 
-/** Points + history entry + photos into the account — once (guarded by demo.extra). */
-function claimPatch(d: DemoState, extra: Partial<DemoState> = {}): Partial<DemoState> {
-  if (d.extra[X_CLAIMED]) return extra;
-  return {
-    ...extra,
-    points: { ...d.points, [EVENT]: (d.points[EVENT] ?? 0) + 20 },
-    history: [{ icon: 'spark', what: 'ตู้ CAPTURES · B-04 · รับรูปด้วยเบอร์มือถือ', whatEn: 'CAPTURES booth · B-04 · claimed with your phone number', at: nowHM(), points: 20 }, ...d.history],
-    extra: { ...d.extra, ...(extra.extra ?? {}), [X_CLAIMED]: true },
-  };
-}
-
 export default function ClaimPhotos() {
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { act } = useDemo();
   const [step, setStep] = useState(1);
   const [code, setCode] = useState('');
   const [nickname, setNickname] = useState('Best');
@@ -41,23 +30,19 @@ export default function ClaimPhotos() {
   const [share, setShare] = useState(false);
   const [mkt, setMkt] = useState(false);
   const [already, setAlready] = useState(false);
+  const [devCode, setDevCode] = useState('');
+  const [wrong, setWrong] = useState(false);
 
-  // the booth phone already has a CAPTURES ID when the member on this device uses it
-  const hasAccount = demo.member.phone.replace(/\D/g, '') === BOOTH_PHONE.replace(/\D/g, '');
-
-  const finishExisting = () => {
-    setAlready(!!demo.extra[X_CLAIMED]);
-    update((d) => claimPatch(d, { signedIn: true }));
-    setStep(4);
+  // the SMS code proves the number; the server then moves the held photos + points into that CAPTURES ID (or asks to create one)
+  const sendCode = async () => { setCode(''); const r = await act({ type: 'auth.request', phone: BOOTH_PHONE, purpose: 'claim' }); setDevCode(r.devCode ?? ''); setStep(2); };
+  const verify = async () => {
+    const r = await act({ type: 'claim.verify', phone: BOOTH_PHONE, code });
+    if (!r.ok) { setWrong(true); return; }
+    if (r.exists) { setAlready(!!r.already); setStep(4); } else setStep(3);
   };
-  const finishNew = () => {
-    setAlready(!!demo.extra[X_CLAIMED]);
-    update((d) => claimPatch(d, {
-      signedIn: true,
-      member: { ...d.member, nickname: nickname.trim() || 'Best', phone: BOOTH_PHONE },
-      joined: d.joined[EVENT] ? d.joined : { ...d.joined, [EVENT]: { passNo: '#NMV-03842', joinedAt: thaiToday(), shareWithBrand: share, marketing: mkt } },
-    }));
-    setStep(4);
+  const finishNew = async () => {
+    const r = await act({ type: 'claim.create', nickname: nickname.trim(), share, marketing: mkt });
+    if (r.ok) { setAlready(!!r.already); setStep(4); }
   };
 
   return (
@@ -79,7 +64,7 @@ export default function ClaimPhotos() {
               <span style={sx('font-size: 13px; color: var(--muted)')}>{t('ยืนยันว่าเป็นเบอร์ของคุณ แล้วรูปกับแต้มจะเข้า CAPTURES ID ทันที · เก็บไว้ให้ 7 วัน')}</span>
             </Panel>
             <Note icon="lock" size={13}>{t('รูปจะเปิดได้หลังยืนยันรหัส SMS เท่านั้น — ถ้ามีคนพิมพ์เบอร์คุณผิด ก็ไม่มีใครเห็นรูป')}</Note>
-            <StepActions><Btn onClick={() => { setCode(''); setStep(2); }}>{t('ยืนยันเบอร์เพื่อรับรูป')}</Btn></StepActions>
+            <StepActions><Btn onClick={sendCode}>{t('ยืนยันเบอร์เพื่อรับรูป')}</Btn></StepActions>
           </StepBody>
         )}
 
@@ -87,14 +72,15 @@ export default function ClaimPhotos() {
           <StepBody>
             <Title>{t('ใส่รหัสจาก SMS')}</Title>
             <Lead muted>{t('ส่งไปที่ 081-•••-4821 · ส่งใหม่ได้ใน 0:42')}</Lead>
-            <OtpInput code={code} onChange={setCode} />
+            <OtpInput code={code} onChange={(v) => { setCode(v); setWrong(false); }} />
+            {devCode && <Note icon="chat">{t(`รหัสทดสอบ: ${devCode} (ยังไม่ส่ง SMS จริง)`, `Test code: ${devCode} (no real SMS yet)`)}</Note>}
+            {wrong && <Note icon="warn">{t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again')}</Note>}
             <Panel pad="12px 16px" gap={6}>
               <span style={sx('font-size: 14px; color: var(--muted)')}>{t('เบอร์นี้มี CAPTURES ID แล้ว → รูปและแต้มเข้าบัญชีเลย (ข้ามขั้น 3)')}</span>
               <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ยังไม่มี → ขั้นถัดไปสร้างบัญชีสั้นๆ')}</span>
             </Panel>
-            <Sim onClick={() => setStep(3)}>{t('เบอร์นี้ยังไม่มี CAPTURES ID', 'This number has no CAPTURES ID yet')}</Sim>
             <StepActions onBack={() => setStep(1)}>
-              <Btn onClick={() => (hasAccount ? finishExisting() : setStep(3))} disabled={code.length < 6}>{t('ยืนยันรหัส')}</Btn>
+              <Btn onClick={verify} disabled={code.length < 6}>{t('ยืนยันรหัส')}</Btn>
             </StepActions>
           </StepBody>
         )}

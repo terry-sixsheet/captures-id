@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { Btn, Dot, H1, Icon, Main, Phone, Sim, TabBar, ev } from '@/components/guest/ui';
+import { Btn, Dot, H1, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
 import { QUIZ } from '@/data/sample';
 import { QUIZ_EN } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
@@ -17,13 +17,12 @@ const MARK = 'width: 32px; height: 32px; border-radius: 999px; display: inline-f
 export default function PlayQuiz() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [idx, setIdx] = useState(0);
   const q = QUIZ[idx];
   const picked = demo.quizAnswers[idx];
   const last = idx === QUIZ.length - 1;
-  const pick = (a: string) => update((d) => ({ quizAnswers: { ...d.quizAnswers, [idx]: a } }));
-  const clear = () => update((d) => { const next = { ...d.quizAnswers }; delete next[idx]; return { quizAnswers: next }; });
+  const pick = (a: string) => act({ type: 'quiz.answer', slug, idx, answer: a });
 
   return (
     <Phone>
@@ -66,7 +65,6 @@ export default function PlayQuiz() {
           {picked && !last && <Btn onClick={() => setIdx(idx + 1)} icon="arrow">{t('ข้อถัดไป', 'Next question')}</Btn>}
           {picked && last && <Btn href={ev('/play/result', slug)} icon="qr">{t('ส่งคำตอบ · ไปสแกน QR ทีมงาน')}</Btn>}
           {idx > 0 && <Btn kind="secondary" onClick={() => setIdx(idx - 1)}>{t('ข้อก่อนหน้า', 'Previous question')}</Btn>}
-          {picked && <Sim onClick={clear}>{t('เลือกใหม่')}</Sim>}
           {!picked && idx === 0 && <Btn kind="secondary" href={ev('/play/result', slug)}>{t('ข้าม Quiz · ไปสแกน QR ทีมงาน', 'Skip the quiz · scan the staff QR')}</Btn>}
         </div>
       </Main>

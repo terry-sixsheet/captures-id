@@ -1,0 +1,275 @@
+// CAPTURES ID — database schema (PostgreSQL), from docs/data-model.md.
+// Two layers: the common profile (Member) and event data (EventParticipation and what hangs off it).
+// Event data never crosses events; points, coupons and consents all live under a participation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------------ platform
+
+model Organization {
+  id     String  @id @default(cuid())
+  name   String
+  brand  String
+  events Event[]
+}
+
+/// The common profile — one per person. Login = phone + SMS code.
+model Member {
+  id             String              @id @default(cuid())
+  memberCode     String              @unique // CAP-7K2M-Q9X4, shown on H3
+  nickname       String
+  phone          String              @unique // digits only, e.g. 0812344821
+  email          String              @default("")
+  birthYear      String              @default("")
+  gender         String              @default("ไม่ระบุ")
+  isSeed         Boolean             @default(false) // sample people (Best, the leaderboard) — kept by "Start fresh"
+  createdAt      DateTime            @default(now())
+  consents       PlatformConsent[]
+  sessions       Session[]
+  participations EventParticipation[]
+}
+
+model PlatformConsent {
+  id          String    @id @default(cuid())
+  memberId    String
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  kind        String    @default("captures_privacy")
+  version     String
+  givenAt     DateTime  @default(now())
+  withdrawnAt DateTime?
+}
+
+/// Signed-in browser (cookie cid_session).
+model Session {
+  token     String   @id
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+/// One SMS code per request. No SMS is sent yet: the code is DEV_OTP_CODE. A verified code becomes a short-lived ticket
+/// (cookie cid_ticket) that lets the same browser create a member or change a phone number.
+model OtpCode {
+  id        String    @id @default(cuid())
+  phone     String
+  code      String
+  purpose   String    @default("sign_in") // sign_in | change_phone | delete | claim
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+// ------------------------------------------------------------------ events
+
+model Event {
+  id             String               @id @default(cuid())
+  slug           String               @unique // captures.id/e/<slug>
+  orgId          String
+  org            Organization         @relation(fields: [orgId], references: [id])
+  name           String
+  brand          String
+  dateTh         String
+  dateEn         String
+  placeTh        String
+  placeEn        String
+  status         String // draft | open | live | ended
+  isPublic       Boolean              @default(true)
+  look           Json // { bg, fg, accent, mark, word?, cover }
+  passName       String               @default("Pass")
+  passPrefix     String // NMV, KNR, TRH
+  shareVersion   String               @default("v1.0")
+  mktVersion     String               @default("v1.0")
+  liveGallery    Boolean              @default(false)
+  retentionUntil DateTime?
+  participations EventParticipation[]
+  pointRules     PointRule[]
+  coupons        Coupon[]
+  boothSessions  BoothSession[]
+  media          Media[]
+}
+
+/// One per member per event. Everything the event knows about the guest hangs off this.
+model EventParticipation {
+  id          String         @id @default(cuid())
+  memberId    String
+  member      Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  eventId     String
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  passNo      String // #NMV-03842
+  passToken   String         @unique // what the pass QR carries — no personal data
+  joinedAt    DateTime       @default(now())
+  source      String         @default("hub") // hub | link | booth | claim
+  answers     Json           @default("{}") // the event's own questions
+  prefs       Json           @default("{}") // small per-event choices: frame, playGame, quizAnswers, aiSource, lgPhoto, lgConsent, line
+  consents    EventConsent[]
+  attempts    QuestAttempt[]
+  points      PointEntry[]
+  redemptions Redemption[]
+  sessions    BoothSession[]
+  media       Media[]
+  codes       CouponCode[]
+
+  @@unique([memberId, eventId])
+}
+
+/// share_with_brand (required to join) · brand_marketing (optional) · display (Live Gallery). Current state + version; changes are logged.
+model EventConsent {
+  id              String             @id @default(cuid())
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  kind            String
+  version         String
+  given           Boolean            @default(true)
+  givenAt         DateTime           @default(now())
+  withdrawnAt     DateTime?
+
+  @@unique([participationId, kind])
+}
+
+/// One record per stage played — the same shape for every quest type (03 play, 05 ai, 06 gallery, 07 game, 08 profile).
+model QuestAttempt {
+  id              String             @id @default(cuid())
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  stage           String // 03 | 05 | 06 | 07 | 08
+  type            String // play | ai | gallery | tap | reaction | memory | spin | profile
+  status          String             @default("done")
+  result          Json               @default("{}")
+  at              DateTime           @default(now())
+
+  @@index([participationId, stage])
+}
+
+// ------------------------------------------------------------------ CAPTURES booth (Phase 1)
+
+/// One booth session = one round at the booth. Identified by a Move Pass scan, or held for a typed phone number until claimed (H10).
+model BoothSession {
+  id              String              @id @default(cuid())
+  sessionId       String              @unique // the booth software's own id — callbacks are idempotent on it
+  boothCode       String // B-04
+  eventId         String
+  event           Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participationId String?
+  participation   EventParticipation? @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  heldPhone       String? // digits — set instead of participationId when the guest typed a number
+  status          String              @default("started") // started | shooting | done | expired
+  frame           String              @default("half")
+  startedAt       DateTime            @default(now())
+  doneAt          DateTime?
+  claimedAt       DateTime?
+  expiresAt       DateTime? // held sessions: 7 days
+  media           Media[]
+}
+
+model Media {
+  id              String              @id @default(cuid())
+  eventId         String
+  event           Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participationId String?
+  participation   EventParticipation? @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  boothSessionId  String?
+  boothSession    BoothSession?       @relation(fields: [boothSessionId], references: [id], onDelete: Cascade)
+  kind            String // photo | gif | ai | video
+  index           Int                 @default(1)
+  url             String              @default("")
+  liveGallery     String              @default("none") // none | sent | approved | hidden
+  createdAt       DateTime            @default(now())
+
+  @@unique([boothSessionId, kind, index])
+}
+
+// ------------------------------------------------------------------ points & coupons (per event)
+
+/// W1 — what earns points at this event. Only Captures photos, Play and Game (27 Oct 2026).
+model PointRule {
+  id        String @id @default(cuid())
+  eventId   String
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  stage     String // 03 | 04 | 07
+  points    Int
+  limitKind String // once | per_session | per_game
+  cap       Int? // max sessions / max points
+
+  @@unique([eventId, stage])
+}
+
+/// The ledger. Unique on (participation, source): a booth session reported twice adds points once.
+model PointEntry {
+  id              String             @id @default(cuid())
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  points          Int
+  source          String // play | booth:<sessionId> | game:<attemptId> | claim:<sessionId> | staff:<n>
+  icon            String             @default("star")
+  what            String
+  whatEn          String
+  at              DateTime           @default(now())
+
+  @@unique([participationId, source])
+}
+
+/// W2 — a simple list per event.
+model Coupon {
+  id          String       @id @default(cuid())
+  eventId     String
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  th          String
+  en          String
+  whereTh     String       @default("")
+  whereEn     String       @default("")
+  cost        Int
+  stock       Int
+  issuedBase  Int          @default(0) // codes given out before this database existed (sample numbers)
+  perPerson   Int          @default(1)
+  on          Boolean      @default(true)
+  icon        String       @default("gift")
+  prefix      String
+  sortOrder   Int          @default(0)
+  codes       CouponCode[]
+  redemptions Redemption[]
+}
+
+/// One-time codes. Made when a guest redeems (pickup codes); brand codes could be uploaded later.
+model CouponCode {
+  id              String              @id @default(cuid())
+  couponId        String
+  coupon          Coupon              @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  code            String              @unique
+  status          String              @default("issued") // free | issued | used | expired
+  participationId String?
+  participation   EventParticipation? @relation(fields: [participationId], references: [id], onDelete: SetNull)
+  issuedAt        DateTime            @default(now())
+  usedAt          DateTime?
+  usedBy          String?
+  redemption      Redemption?
+}
+
+/// Spends points and takes one code in a single step (W3).
+model Redemption {
+  id              String             @id @default(cuid())
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  couponId        String
+  coupon          Coupon             @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  codeId          String             @unique
+  code            CouponCode         @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  pointsSpent     Int
+  at              DateTime           @default(now())
+}
+
+/// Who did what — consent changes, staff actions, deletions (kept without personal data when a member is deleted).
+model AuditLog {
+  id     String   @id @default(cuid())
+  at     DateTime @default(now())
+  actor  String
+  action String
+  detail Json     @default("{}")
+}

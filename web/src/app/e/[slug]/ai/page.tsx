@@ -10,7 +10,7 @@ import { sx } from '@/lib/sx';
 export default function AiDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const source = (demo.extra.aiSource as string | undefined) ?? 'booth';
   return (
     <Phone>
@@ -30,7 +30,7 @@ export default function AiDetail() {
         {AI_SOURCES.map((s) => {
           const on = s.key === source;
           return (
-            <button key={s.key} type="button" aria-pressed={on} onClick={() => update((d) => ({ extra: { ...d.extra, aiSource: s.key } }))}
+            <button key={s.key} type="button" aria-pressed={on} onClick={() => act({ type: 'pref.set', slug, key: 'aiSource', value: s.key })}
               style={sx(`${on ? 'border: 2px solid var(--fg); background: var(--accent)' : 'border: 1px solid var(--line); background: var(--surface)'}; border-radius: 18px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--fg); cursor: pointer; width: 100%; min-height: 60px`)}>
               <Icon name={s.icon} size={20} />
               <span style={sx('flex: 1; display: flex; flex-direction: column')}>

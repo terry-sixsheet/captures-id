@@ -27,13 +27,13 @@ function SwitchRow({ title, sub, on, onChange, disabled }: { title: string; sub:
 export default function Privacy() {
   const { t } = useLang();
   const slug = useSlug();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const j = demo.joined[slug];
   const lg = demo.liveGallery;
 
-  const setMarketing = (v: boolean) => j && update((d) => ({ joined: { ...d.joined, [slug]: { ...d.joined[slug], marketing: v } } }));
-  // Turning Live Gallery off takes the photo off the screen straight away.
-  const setGallery = (v: boolean) => update((d) => ({ liveGallery: v ? { ...d.liveGallery, consent: true } : { ...d.liveGallery, consent: false, sent: false } }));
+  const setMarketing = (v: boolean) => { if (j) act({ type: 'consent.set', slug, kind: 'brand_marketing', on: v }); };
+  // Turning Live Gallery off takes the photo off the screen straight away (the server clears it).
+  const setGallery = (v: boolean) => { if (j) act({ type: 'consent.set', slug, kind: 'display', on: v }); };
 
   return (
     <Phone>
@@ -54,7 +54,7 @@ export default function Privacy() {
           <SwitchRow title={t('รับข่าวสารและข้อเสนอจาก Nike')} on={!!j?.marketing} onChange={setMarketing} disabled={!j}
             sub={<>{t('ทาง SMS / LINE · v2.1 · ไม่บังคับ')}<br />{t('ปิดได้ทุกเมื่อ')}</>} />
           <div style={sx('border-top: 1px solid var(--line)')} />
-          <SwitchRow title={t('แสดงรูปบนจอ Live Gallery')} on={lg.consent} onChange={setGallery}
+          <SwitchRow title={t('แสดงรูปบนจอ Live Gallery')} on={lg.consent} onChange={setGallery} disabled={!j}
             sub={<>{t('เฉพาะรูปที่คุณเลือกส่ง · v1.0 · ไม่บังคับ')}<br />{t('ปิดเมื่อไหร่ รูปจะออกจากจอทันที')}</>} />
           {!j && <Note size={13}>{t('เข้าร่วมงานก่อน ถึงจะตั้งค่าข่าวสารของงานนี้ได้', 'Join the event first to set news for this event')}</Note>}
         </Card>

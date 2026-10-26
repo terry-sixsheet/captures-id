@@ -1,8 +1,8 @@
 /**
  * Data + small helpers for the stage screens (03 Play T5, 05 AI T2, 07 Game T6), points & coupons (C1–C3) and booth screens (K1, K4).
- * Sample copy comes from the design files in design/project. Pure functions only — screens apply the returned patch with useDemo().update().
+ * Sample copy comes from the design files in design/project. Pure functions only; the server (src/server) does the writing.
  */
-import { COUPONS, QUIZ } from '@/data/sample';
+import { QUIZ } from '@/data/sample';
 import type { DemoState } from '@/lib/demo';
 
 /** 03 Play — the fixed list of offline booth games (J3). Score = what staff record on B7. */
@@ -72,16 +72,9 @@ export const GAME_INFO: Record<string, { th: string; en: string; playsTh: string
   spin: { th: 'หมุนวงล้อ · ไม่นับคะแนน', en: 'Spin the wheel · No score', playsTh: 'เล่น', playsEn: 'Played' },
 };
 export type GameMeta = Record<string, { plays: number; at: string; last?: string }>;
-export const gameMeta = (d: DemoState): GameMeta => {
-  const saved = (d.extra.gameMeta ?? {}) as GameMeta;
-  const base: GameMeta = {};
-  if (d.games.tap) base.tap = { plays: 3, at: '14:31', last: '7,950' };
-  if (d.games.reaction) base.reaction = { plays: 1, at: '14:34' };
-  return { ...base, ...saved };
-};
+export const gameMeta = (d: DemoState): GameMeta => (d.extra.gameMeta ?? {}) as GameMeta;
 
-/** Tap challenge leaderboard (T6c): other guests, nickname + initial only. */
-/** Other guests on the leaderboards (top 10 per game, nickname + initial). Tap: higher is better; Reaction (ms) and Memory (seconds): lower is better. */
+/** Sample guests for the leaderboards — seeded into the database (src/server/seed-data.ts); the app reads leaderboards from the state. */
 export const LEADERBOARDS: Record<'tap' | 'reaction' | 'memory', { name: string; score: number }[]> = {
   tap: [], // filled from LEADERBOARD below
   reaction: [{ name: 'Ice T.', score: 198 }, { name: 'Pond K.', score: 204 }, { name: 'Mew S.', score: 211 }, { name: 'Tor N.', score: 219 }, { name: 'Fah R.', score: 226 },
@@ -105,7 +98,7 @@ export const SPIN_SLICES = [
 /** Memory cards: 6 shoe models (T6e). */
 export const SHOES = ['Pegasus', 'Vomero', 'Metcon', 'Air Max', 'Dunk', 'Air Force 1'];
 
-/** Coupon details for C2 / C3 (beyond COUPONS in sample.ts). */
+/** Coupon details for C2 / C3 beyond what W2 stores (sample wording per coupon id). */
 export const COUPON_EXTRA: Record<string, { descTh: string; descEn: string; limitTh: string; limitEn: string; perPerson: number }> = {
   c20: { descTh: 'ใช้ที่ร้าน Nike Store สยาม หรือใส่โค้ดตอนสั่งบน nike.com/th', descEn: 'Use it at Nike Store Siam, or enter the code when you order on nike.com/th', limitTh: '1 โค้ดต่อคน · สินค้าราคาเต็ม', limitEn: '1 code per person · Full-price items', perPerson: 1 },
   tote: { descTh: 'แสดงโค้ดให้ทีมงานที่ Register Booth เพื่อรับถุงผ้า', descEn: 'Show the code to staff at the Register Booth to collect your tote', limitTh: '1 โค้ดต่อคน · ของมีจำนวนจำกัด', limitEn: '1 code per person · While stocks last', perPerson: 1 },
@@ -114,43 +107,10 @@ export const COUPON_EXTRA: Record<string, { descTh: string; descEn: string; limi
 };
 export const COUPON_VALID_TH = '30 พ.ย. 2569';
 export const COUPON_VALID_EN = '30 Nov 2026';
-export const couponOf = (id: string | null | undefined) => COUPONS.find((c) => c.id === id);
-export const spentPoints = (d: DemoState) => d.redemptions.reduce((s, r) => s + (couponOf(r.couponId)?.cost ?? 0), 0);
 
 /** Current time as HH:MM (24 h). */
 export function clock(withSeconds = false) {
   const n = new Date();
   const p = (x: number) => String(x).padStart(2, '0');
   return `${p(n.getHours())}:${p(n.getMinutes())}${withSeconds ? `:${p(n.getSeconds())}` : ''}`;
-}
-
-/** Add points to an event's balance + a history line. Returns a demo patch. */
-export function earn(d: DemoState, slug: string, points: number, icon: string, what: string, whatEn: string): Partial<DemoState> {
-  return {
-    points: { ...d.points, [slug]: (d.points[slug] ?? 0) + points },
-    history: [{ icon, what, whatEn, at: clock(), points }, ...d.history],
-  };
-}
-
-/** 07 Game: +5 per finished game, max 25 per event (EARN_RULES), only for guests who joined this event.
- * What was already earned is read from the points history, so the sample (Best, 15 from 3 games) and a new guest (0) both count right. */
-export function earnGame(d: DemoState, slug: string, name: string): Partial<DemoState> {
-  if (!d.joined[slug]) return {};
-  const got = d.history.filter((h) => h.what.startsWith('07 Game')).reduce((sum, h) => sum + h.points, 0);
-  if (got >= 25) return {};
-  return earn(d, slug, 5, 'game', `07 Game · ${name}`, `07 Game · ${name}`);
-}
-
-/** Record one finished play of a game (plays, time, last result) in demo.extra.gameMeta. */
-export function recordPlay(d: DemoState, key: string, last?: string): Partial<DemoState> {
-  const meta = gameMeta(d);
-  const cur = meta[key] ?? { plays: 0, at: '' };
-  return { extra: { ...d.extra, gameMeta: { ...meta, [key]: { plays: cur.plays + 1, at: clock(), last: last ?? cur.last } } } };
-}
-
-/** Merge several patches that each may touch extra. */
-export function merge(d: DemoState, ...fns: ((s: DemoState) => Partial<DemoState>)[]): Partial<DemoState> {
-  let cur = d;
-  for (const f of fns) cur = { ...cur, ...f(cur) };
-  return cur;
 }

@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Main, NikeLogo, Phone, TabBar } from '@/components/guest/ui';
-import { SHOES, earnGame, merge, recordPlay } from '@/data/stage-screens';
+import { SHOES } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -17,7 +17,7 @@ function shuffle<T>(a: T[]) { const b = [...a]; for (let i = b.length - 1; i > 0
 export default function MemoryGame() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [cards, setCards] = useState<string[]>(deck);
   const [open, setOpen] = useState<number[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
@@ -54,10 +54,7 @@ export default function MemoryGame() {
       if (last) {
         setIsBest(!bestRef.current || total < bestRef.current);
         setEarned(pointsFor(demo.history, !!demo.joined[slug]));
-        update((d) => merge(d,
-          (s) => (!secs(s.games.memory) || total < secs(s.games.memory) ? { games: { ...s.games, memory: fmtTime(total) } } : {}),
-          (s) => recordPlay(s, 'memory', fmtTime(total)),
-          (s) => earnGame(s, slug, 'Memory')));
+        act({ type: 'game.result', slug, key: 'memory', display: fmtTime(total), value: total });
       }
     } else {
       window.setTimeout(() => setOpen([]), 700);

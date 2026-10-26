@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BackHeader, H1, Hl, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
-import { clock, earn } from '@/data/stage-screens';
+import { clock } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -24,18 +24,14 @@ function downloadPlaceholder(video: boolean) {
 export default function AiResult() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { update } = useDemo();
+  const { demo, act } = useDemo();
   const [tab, setTab] = useState<'image' | 'video'>('image');
   const [saved, setSaved] = useState(false);
   const [at, setAt] = useState('');
 
   // The AI result exists once this page shows: mark 05 AI done (AI earns no points).
-  // Deferred one tick so the demo store has loaded the saved state from the browser first.
-  useEffect(() => {
-    setAt(clock());
-    const id = window.setTimeout(() => update((d) => (d.aiDone ? {} : { aiDone: true })), 0);
-    return () => window.clearTimeout(id);
-  }, [update, slug]);
+  useEffect(() => { setAt(clock()); }, []);
+  useEffect(() => { if (demo.signedIn && !demo.aiDone) act({ type: 'ai.done', slug }); }, [demo.signedIn, demo.aiDone, act, slug]);
 
   const tabBtn = (key: 'image' | 'video', label: string) => (
     <button type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}

@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { BackHeader, Btn, Hl, Icon, Main, Note, Phone, TabBar, ev } from '@/components/guest/ui';
 import { GAMES } from '@/data/sample';
-import { GAME_INFO, LEADERBOARDS, gameMeta } from '@/data/stage-screens';
+import { GAME_INFO, gameMeta } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -41,7 +41,8 @@ export default function GameResults() {
   const [board, setBoard] = useState<Board>('tap');
   const B = BOARD[board];
   const myScore = B.mine(demo.games[board]);
-  const rows = [...LEADERBOARDS[board].map((r) => ({ ...r, me: false })), ...(myScore ? [{ name: me, score: myScore, me: true }] : [])]
+  const others = ((demo.extra[`leaderboards:${slug}`] as Record<Board, { name: string; score: number }[]> | undefined)?.[board]) ?? [];
+  const rows = [...others.map((r) => ({ ...r, me: false })), ...(myScore ? [{ name: me, score: myScore, me: true }] : [])]
     .sort((a, b) => (B.lowWins ? a.score - b.score : b.score - a.score)).slice(0, 10);
   const myIdx = rows.findIndex((r) => r.me);
   const [all, setAll] = useState(false);

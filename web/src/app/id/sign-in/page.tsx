@@ -2,8 +2,8 @@
 /** H2 — CAPTURES ID sign in / create (phone + SMS code, 3 steps). Design: design/project/H2-SignIn.dc.html */
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Btn, ConsentRow, Hl, Icon, Main, Note, Phone, Sim } from '@/components/guest/ui';
-import { fill, GENDERS, maskPhone, samePhone } from '@/data/id-screens';
+import { Btn, ConsentRow, Hl, Icon, Main, Note, Phone } from '@/components/guest/ui';
+import { fill, GENDERS, maskPhone } from '@/data/id-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -11,7 +11,7 @@ import { Choice, Lead, LogoStepHeader, OtpInput, StepActions, StepBody, TextFiel
 
 export default function SignIn() {
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [phone, setPhone] = useState('081-234-4821');
@@ -21,16 +21,22 @@ export default function SignIn() {
   const [birthYear, setBirthYear] = useState('2541');
   const [gender, setGender] = useState<(typeof GENDERS)[number]>('ไม่ระบุ');
   const [policy, setPolicy] = useState(false);
+  const [devCode, setDevCode] = useState('');
+  const [wrong, setWrong] = useState(false);
 
   // the demo store loads from the browser after the first render: prefill with the member's number if there is one
   useEffect(() => { if (demo.member.phone) setPhone(demo.member.phone); }, [demo.member.phone]);
 
-  const existing = samePhone(phone, demo.member.phone);
-  const signInExisting = () => { update({ signedIn: true }); router.push('/id'); };
-  const confirmCode = () => (existing ? signInExisting() : setStep(3));
-  const create = () => {
-    update({ signedIn: true, member: { nickname: nickname.trim() || 'Best', phone, email: email.trim(), birthYear: birthYear.trim(), gender } });
-    router.push('/id');
+  const sendCode = async () => { setCode(''); const r = await act({ type: 'auth.request', phone }); setDevCode(r.devCode ?? ''); setStep(2); };
+  // the server signs the guest in when the number already has a CAPTURES ID; otherwise step 3 creates one
+  const confirmCode = async () => {
+    const r = await act({ type: 'auth.verify', phone, code });
+    if (!r.ok) { setWrong(true); return; }
+    if (r.exists) router.push('/id'); else setStep(3);
+  };
+  const create = async () => {
+    const r = await act({ type: 'member.create', nickname: nickname.trim(), email: email.trim(), birthYear: birthYear.trim(), gender });
+    if (r.ok) router.push('/id');
   };
 
   return (
@@ -44,7 +50,7 @@ export default function SignIn() {
             <TextField label={t('เบอร์มือถือ')} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={setPhone} />
             <Note icon="chat">{t('เราจะส่งรหัส 6 หลักทาง SMS เพื่อยืนยันว่าเป็นเบอร์ของคุณ')}</Note>
             <StepActions>
-              <Btn onClick={() => { setCode(''); setStep(2); }} disabled={phone.replace(/\D/g, '').length < 9}>
+              <Btn onClick={sendCode} disabled={phone.replace(/\D/g, '').length < 9}>
                 {t('ส่งรหัส')}<Icon name="arrow" size={18} sw={2.4} />
               </Btn>
             </StepActions>
@@ -55,16 +61,14 @@ export default function SignIn() {
           <StepBody>
             <Title size={34}>{t('ใส่รหัสจาก SMS')}</Title>
             <Lead size={16}>{maskPhone(phone) === '081-•••-4821' ? t('ส่งไปที่ 081-•••-4821 · ส่งใหม่ได้ใน 0:42') : t(`ส่งไปที่ ${maskPhone(phone)} · ส่งใหม่ได้ใน 0:42`, `Sent to ${maskPhone(phone)} · Resend in 0:42`)}</Lead>
-            <OtpInput code={code} onChange={setCode} />
+            <OtpInput code={code} onChange={(v) => { setCode(v); setWrong(false); }} />
+            {devCode && <Note icon="chat">{t(`รหัสทดสอบ: ${devCode} (ยังไม่ส่ง SMS จริง)`, `Test code: ${devCode} (no real SMS yet)`)}</Note>}
+            {wrong && <Note icon="warn">{t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again')}</Note>}
             <section style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px')}>
               <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ถ้าเบอร์นี้มี CAPTURES ID แล้ว')}</span>
-              <button type="button" onClick={signInExisting} disabled={!existing}
-                style={sx('min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 500; background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline', { opacity: existing ? 1 : 0.5 })}>
-                <Icon name="check" size={18} sw={2.4} />{t('เข้าสู่ระบบ → หน้ารวมงาน')}
-              </button>
+              <span style={sx('display: flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 500')}><Icon name="check" size={18} sw={2.4} />{t('เข้าสู่ระบบ → หน้ารวมงาน')}</span>
               <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ถ้ายังไม่มี → ไปขั้นที่ 3 สร้างโปรไฟล์')}</span>
             </section>
-            <Sim onClick={() => setStep(3)}>{t('เบอร์ใหม่ → สร้างโปรไฟล์', 'New number → create a profile')}</Sim>
             <StepActions onBack={() => setStep(1)}>
               <Btn onClick={confirmCode} disabled={code.length < 6}>{t('ยืนยันรหัส')}<Icon name="arrow" size={18} sw={2.4} /></Btn>
             </StepActions>

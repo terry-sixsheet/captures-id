@@ -3,7 +3,6 @@
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Main, Phone, TabBar } from '@/components/guest/ui';
-import { earnGame, merge, recordPlay } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -15,7 +14,7 @@ const ms = (s?: string) => (s ? Number(s.replace(/[^0-9]/g, '')) || 0 : 0);
 export default function ReactionGame() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [times, setTimes] = useState<number[]>([]);
   const [phase, setPhase] = useState<'ready' | 'wait' | 'go' | 'early' | 'between' | 'done'>('ready');
   const [isBest, setIsBest] = useState(false);
@@ -39,10 +38,7 @@ export default function ReactionGame() {
     setIsBest(!prev || best < prev);
     setEarned(pointsFor(demo.history, !!demo.joined[slug]));
     setPhase('done');
-    update((d) => merge(d,
-      (s) => (!ms(s.games.reaction) || best < ms(s.games.reaction) ? { games: { ...s.games, reaction: `${best} ms` } } : {}),
-      (s) => recordPlay(s, 'reaction', `${best} ms`),
-      (s) => earnGame(s, slug, 'Reaction')));
+    act({ type: 'game.result', slug, key: 'reaction', display: `${best} ms`, value: best });
   };
 
   const press = () => {

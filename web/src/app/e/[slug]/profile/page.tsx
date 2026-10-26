@@ -1,6 +1,7 @@
 'use client';
 /** P7 — Profile tab = stage 08: common details, this event's details, points, results per quest (no offers section since 27 Oct). Design: design/project/P7-Rewards.dc.html */
 import Link from 'next/link';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
 import { distanceOf, freqOf, maskPhone, moveTypeOf, regOf, stagesDone } from '@/data/event-screens';
@@ -47,7 +48,7 @@ function Result({ code, name, value, detail, link, done }: { code: string; name:
 export default function Profile() {
   const { t, lang } = useLang();
   const slug = useSlug();
-  const { demo } = useDemo();
+  const { demo, act } = useDemo();
   const e = eventBySlug(slug);
   const j = demo.joined[slug];
   const reg = regOf(demo, slug);
@@ -60,6 +61,8 @@ export default function Profile() {
   const galleryOnScreen = demo.history.some((h) => h.what.startsWith('06 Live Gallery'));
   const quizBits = QUIZ.map((q, i) => t(demo.quizAnswers[i] ?? q.a)).slice(0, 2).join(' · ');
   const notYet = t('ยังไม่ได้เล่น', 'Not played yet');
+  const profileDone = !!demo.extra[`profileDone:${slug}`];
+  useEffect(() => { if (j && !profileDone) act({ type: 'profile.open', slug }); }, [j, profileDone, act, slug]);
 
   if (!j) {
     return (

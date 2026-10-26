@@ -23,7 +23,7 @@ const norm = (s: string) => s.trim().toUpperCase();
 
 export default function Redemptions() {
   const { slug } = useParams<{ slug: string }>();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [rows, setRows] = useState<Row[]>(START);
   const [code, setCode] = useState('NMV-TOTE-3H8D');
   const [checked, setChecked] = useState<string | null>('NMV-TOTE-3H8D');
@@ -32,14 +32,14 @@ export default function Redemptions() {
   // Codes the guest redeemed in this browser (C2) show on top, so the whole loop can be clicked through.
   const demoRows: Row[] = redemptionsOf(demo, slug).map((r) => {
     const cp = couponsOf(demo, slug).find((x) => x.id === r.couponId);
-    return { time: r.at, guest: demo.member.nickname, coupon: r.th ?? cp?.th ?? r.couponId, code: r.code, cost: r.cost ?? cp?.cost ?? 0, used: r.used, by: r.used ? STAFF : '—', fromDemo: true };
+    return { time: r.at, guest: demo.member.nickname, coupon: cp?.th ?? r.th, code: r.code, cost: r.cost, used: r.used, by: r.used ? STAFF : '—', fromDemo: true };
   }).reverse();
   const all = [...demoRows, ...rows];
   const hit = checked ? all.find((r) => norm(r.code) === norm(checked)) : undefined;
 
   const markUsed = (c: string) => {
     const t = now();
-    if (demoRows.some((r) => norm(r.code) === norm(c))) update((d) => ({ redemptions: d.redemptions.map((r) => (norm(r.code) === norm(c) ? { ...r, used: true } : r)) }));
+    if (demoRows.some((r) => norm(r.code) === norm(c))) act({ type: 'code.used', code: c, by: STAFF });
     setRows((rs) => rs.map((r) => (norm(r.code) === norm(c) ? { ...r, used: true, by: `${STAFF} · ${t}` } : r)));
   };
 

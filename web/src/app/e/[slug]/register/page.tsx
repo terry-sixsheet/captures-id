@@ -77,12 +77,14 @@ export default function Register() {
   const { t, lang } = useLang();
   const slug = useSlug();
   const router = useRouter();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const already = demo.joined[slug];
 
   const [step, setStep] = useState(1);
   const [phone, setPhone] = useState(demo.signedIn ? demo.member.phone : '');
-  const [code, setCode] = useState(demo.signedIn ? '482193' : '');
+  const [code, setCode] = useState('');
+  const [devCode, setDevCode] = useState('');
+  const [wrong, setWrong] = useState(false);
   const [mode, setMode] = useState<'welcome' | 'create'>('welcome');
   const [nick, setNick] = useState('');
   const [email, setEmail] = useState('');
@@ -99,7 +101,6 @@ export default function Register() {
   useEffect(() => {
     if (step !== 1) return;
     setPhone(demo.signedIn ? demo.member.phone : '');
-    setCode(demo.signedIn ? '482193' : '');
     setAns(regOf(demo, slug));
     setShare(demo.joined[slug]?.shareWithBrand ?? false);
     setMarketing(demo.joined[slug]?.marketing ?? false);
@@ -108,27 +109,22 @@ export default function Register() {
   const next = () => setStep((s) => Math.min(TOTAL, s + 1));
   const back = () => setStep((s) => Math.max(1, s - 1));
 
-  const afterSignIn = () => {
-    const digits = (s: string) => s.replace(/\D/g, '');
-    const known = demo.signedIn || digits(phone) === digits(demo.member.phone);
-    if (known && !demo.signedIn) update({ signedIn: true });
-    setMode(known ? 'welcome' : 'create');
+  // already signed in → straight to "welcome back"; otherwise the SMS code decides: known number signs in, new number creates a CAPTURES ID
+  const sendCode = async () => { const r = await act({ type: 'auth.request', phone }); setDevCode(r.devCode ?? ''); };
+  const afterSignIn = async () => {
+    if (demo.signedIn) { setMode('welcome'); next(); return; }
+    const r = await act({ type: 'auth.verify', phone, code });
+    if (!r.ok) { setWrong(true); return; }
+    setMode(r.exists ? 'welcome' : 'create');
     next();
   };
-  const createAccount = () => {
-    update({ signedIn: true, member: { nickname: nick.trim(), phone, email: email.trim(), birthYear: birth.trim(), gender } });
-    next();
+  const createAccount = async () => {
+    const r = await act({ type: 'member.create', nickname: nick.trim(), email: email.trim(), birthYear: birth.trim(), gender });
+    if (r.ok) next();
   };
-  const finish = () => {
-    update((d) => {
-      const prev = d.joined[slug];
-      const first = !prev;
-      return {
-        joined: { ...d.joined, [slug]: { passNo: prev?.passNo ?? '#NMV-03842', joinedAt: prev?.joinedAt ?? '24 ต.ค. 2569', shareWithBrand: share, marketing } },
-        extra: { ...d.extra, [`reg:${slug}`]: ans },
-      };
-    });
-    router.push(ev('/pass', slug));
+  const finish = async () => {
+    const r = await act({ type: 'event.join', slug, answers: ans, share, marketing, source: 'link' }); // the same pass is kept if already joined
+    if (r.ok) router.push(ev('/pass', slug));
   };
 
   const phoneOk = phone.replace(/\D/g, '').length >= 9;
@@ -179,14 +175,25 @@ export default function Register() {
             <Title>Sign in with CAPTURES ID</Title>
             <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
               <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เบอร์มือถือ')}</span>
-              <input type="tel" inputMode="tel" autoComplete="tel" value={phone} placeholder="08x-xxx-xxxx" onChange={(e) => setPhone(e.target.value)} style={sx(`${FIELD}; ${MONO}`)} />
+              <input type="tel" inputMode="tel" autoComplete="tel" value={phone} placeholder="08x-xxx-xxxx" onChange={(e) => setPhone(e.target.value)} readOnly={demo.signedIn} style={sx(`${FIELD}; ${MONO}`)} />
             </label>
-            <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
-              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('รหัส 6 หลักจาก SMS')}</span>
-              <OtpField value={code} onChange={setCode} label={t('รหัส 6 หลักจาก SMS')} />
-            </div>
+            {demo.signedIn ? (
+              <Note icon="check">{t('เข้าสู่ระบบแล้ว — ไม่ต้องใส่รหัสอีก', 'Already signed in — no code needed')}</Note>
+            ) : (
+              <>
+                <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
+                  <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 8px')}>
+                    <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('รหัส 6 หลักจาก SMS')}</span>
+                    <button type="button" onClick={sendCode} disabled={!phoneOk} style={sx('min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer')}>{devCode ? t('ส่งรหัสอีกครั้ง', 'Send again') : t('ส่งรหัส')}</button>
+                  </div>
+                  <OtpField value={code} onChange={(v) => { setCode(v); setWrong(false); }} label={t('รหัส 6 หลักจาก SMS')} />
+                </div>
+                {devCode && <Note icon="chat">{t(`รหัสทดสอบ: ${devCode} (ยังไม่ส่ง SMS จริง)`, `Test code: ${devCode} (no real SMS yet)`)}</Note>}
+                {wrong && <Note icon="warn">{t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again')}</Note>}
+              </>
+            )}
             <Note>{t('เบอร์เดียว ใช้ได้ทุกงานที่ใช้ CAPTURES ID · ยังไม่มีบัญชี? ระบบสร้างให้ในขั้นถัดไป')}</Note>
-            <Nav onBack={back} onNext={afterSignIn} next="Next" disabled={!phoneOk || code.length < 6} />
+            <Nav onBack={back} onNext={afterSignIn} next="Next" disabled={!phoneOk || (!demo.signedIn && code.length < 6)} />
           </Step>
         )}
 

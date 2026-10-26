@@ -26,7 +26,8 @@ with sync_playwright() as p:
     if '--fresh' in sys.argv:
         home = ctx.new_page()
         home.goto(BASE + '/', wait_until='networkidle')
-        home.get_by_role('button', name='Start fresh (new guest)').click()
+        with home.expect_response(lambda r: '/api/act' in r.url):   # the reset runs on the server; wait for it
+            home.get_by_role('button', name='Start fresh (new guest)').click()
         home.wait_for_timeout(300)
         home.close()
     for code, side, r in routes:

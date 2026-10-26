@@ -21,12 +21,12 @@ function ProfileRow({ k, v, last }: { k: string; v: ReactNode; last?: boolean })
 
 export default function MyCapturesId() {
   const { t, lang } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const router = useRouter();
   const m = demo.member;
   const slugs = Object.keys(demo.joined);
 
-  const signOut = () => { update({ signedIn: false }); router.push('/id/sign-in'); };
+  const signOut = async () => { await act({ type: 'auth.signOut' }); router.push('/id/sign-in'); };
 
   if (!demo.signedIn) {
     return (
@@ -59,7 +59,7 @@ export default function MyCapturesId() {
           <ProfileRow k={t('อีเมล')} v={m.email || '—'} />
           <ProfileRow k={t('ปีเกิด')} v={m.birthYear || '—'} />
           <ProfileRow k={t('เพศ')} v={t(m.gender)} last />
-          <span style={sx('font-size: 13px; color: var(--muted)')}>{t('CAPTURES ID: CAP-7K2M-Q9X4 · เปลี่ยนเบอร์ต้องยืนยันด้วยรหัส SMS')}</span>
+          <span style={sx('font-size: 13px; color: var(--muted)')}>{t('CAPTURES ID: CAP-7K2M-Q9X4 · เปลี่ยนเบอร์ต้องยืนยันด้วยรหัส SMS').replace('CAP-7K2M-Q9X4', m.memberCode || 'CAP-····-····')}</span>
         </Panel>
 
         <Panel>

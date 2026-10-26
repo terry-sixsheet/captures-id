@@ -25,7 +25,7 @@ const Arrow = () => <span aria-hidden="true" style={sx('padding-top: 16px; color
 export default function PlayIntro() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const picked = playGameOf(demo.extra.playGame).key;
   return (
     <Phone>
@@ -43,7 +43,7 @@ export default function PlayIntro() {
         {PLAY_GAMES.map((g) => {
           const on = g.key === picked;
           return (
-            <button key={g.key} type="button" aria-pressed={on} onClick={() => update((d) => ({ extra: { ...d.extra, playGame: g.key } }))}
+            <button key={g.key} type="button" aria-pressed={on} onClick={() => act({ type: 'pref.set', slug, key: 'playGame', value: g.key })}
               style={sx(`${on ? 'border: 2px solid var(--fg); background: var(--accent)' : 'border: 1px solid var(--line); background: var(--surface)'}; border-radius: 20px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--fg); cursor: pointer; width: 100%; min-height: 68px`)}>
               <span style={sx('width: 40px; height: 40px; border-radius: 999px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; flex: none')}><Icon name="game" size={18} /></span>
               <span style={sx('flex: 1; display: flex; flex-direction: column')}>

@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { BackHeader, Btn, H1, Hl, Icon, Main, NikeLogo, Phone, QR, Sim, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
-import { MOVE_LINES, MOVE_TYPES, clock, earn, moveType, playGameOf, type PlayResult } from '@/data/stage-screens';
+import { MOVE_LINES, MOVE_TYPES, playGameOf, type PlayResult } from '@/data/stage-screens';
 import type { DemoState } from '@/lib/demo';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -25,22 +25,13 @@ function stagesDone(d: DemoState, slug: string) {
 export default function PlayResultPage() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [stamped, setStamped] = useState(false);
   const game = playGameOf(demo.extra.playGame);
   const saved = demo.extra.playResult as PlayResult | undefined;
 
-  const scan = () => {
-    update((d) => {
-      const g = playGameOf(d.extra.playGame);
-      const m = moveType(d.quizAnswers, g.score);
-      const now = clock();
-      const result: PlayResult = { type: m.type, pct: m.pct, game: g.key, score: g.score, answered: m.answered, playedAt: now, quizAt: now, scannedAt: now };
-      const pts = d.playDone ? {} : earn(d, slug, 15, 'bolt', '03 Play · ผลจากบูธ', '03 Play · booth result');
-      return { ...pts, playDone: true, extra: { ...d.extra, playResult: result } };
-    });
-    setStamped(true);
-  };
+  // the staff QR carries the booth score; the server works out the Move Type and gives the points once
+  const scan = async () => { await act({ type: 'play.scan', slug }); setStamped(true); };
 
   const r = stamped ? saved : undefined;
   const done = stagesDone(demo, slug);

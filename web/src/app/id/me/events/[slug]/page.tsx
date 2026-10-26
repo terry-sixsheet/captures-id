@@ -3,7 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Actions, BackHeader, Btn, Icon, Main, Phone } from '@/components/guest/ui';
-import { enDate, idMeta, X_GALLERY } from '@/data/id-screens';
+import { enDate, idMeta } from '@/data/id-screens';
 import { coverBg, eventBySlug } from '@/data/sample';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -23,7 +23,7 @@ function SwitchRow({ title, sub, on, onChange, first }: { title: string; sub: st
 
 export default function ManageEvent() {
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const router = useRouter();
   const params = useParams<{ slug: string }>();
   const slug = String(params?.slug ?? 'nike-move-bkk');
@@ -32,7 +32,7 @@ export default function ManageEvent() {
   const j = demo.joined[slug];
   const [ask, setAsk] = useState(false);
   const [copySent, setCopySent] = useState(false);
-  const gallery = (demo.extra[X_GALLERY] as Record<string, boolean> | undefined) ?? {};
+  const gallery = (demo.extra.idLiveGallery as Record<string, boolean> | undefined) ?? {};
   const lgOn = gallery[slug] ?? true;
 
   // Copy-deck strings are written for Nike; swap in this event's brand / pass (both languages contain the same names).
@@ -51,12 +51,9 @@ export default function ManageEvent() {
     );
   }
 
-  const setMarketing = (v: boolean) => update((d) => ({ joined: { ...d.joined, [slug]: { ...d.joined[slug], marketing: v } } }));
-  const setGallery = (v: boolean) => update((d) => ({ extra: { ...d.extra, [X_GALLERY]: { ...((d.extra[X_GALLERY] as Record<string, boolean>) ?? {}), [slug]: v } } }));
-  const leave = () => {
-    update((d) => { const joined = { ...d.joined }; delete joined[slug]; return { joined }; });
-    router.push('/id/me');
-  };
+  const setMarketing = (v: boolean) => act({ type: 'consent.set', slug, kind: 'brand_marketing', on: v });
+  const setGallery = (v: boolean) => act({ type: 'consent.set', slug, kind: 'display', on: v });
+  const leave = async () => { await act({ type: 'event.leave', slug }); router.push('/id/me'); };
   const joinedLine = nike && j.joinedAt === '24 ต.ค. 2569' && j.passNo === '#NMV-03842'
     ? t('เข้าร่วม 24 ต.ค. 2569 · Move Pass #NMV-03842')
     : t(`เข้าร่วม ${j.joinedAt} · ${meta.passName} ${j.passNo}`, `Joined ${enDate(j.joinedAt)} · ${meta.passName} ${j.passNo}`);

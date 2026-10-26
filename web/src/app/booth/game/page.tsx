@@ -3,7 +3,7 @@
  * score; the best goes to the guest's profile like a game on the phone (demo.games.tap, +5 points). Design: design/project/K4-Game.dc.html */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chip, Hl, Icon, NikeLogo } from '@/components/guest/ui';
-import { earnGame, gameMeta, merge, recordPlay, type PlayResult } from '@/data/stage-screens';
+import { gameMeta, type PlayResult } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -28,7 +28,7 @@ function Fact({ title, sub }: { title: string; sub: string }) {
 
 export default function GameBooth() {
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [phase, setPhase] = useState<'idle' | 'count' | 'playing' | 'done'>('idle');
   const [score, setScore] = useState(0);
   const [left, setLeft] = useState(SECONDS * 1000);
@@ -52,14 +52,11 @@ export default function GameBooth() {
         const final = scoreRef.current;
         setIsBest(final > bestRef.current);
         setPhase('done');
-        update((d) => merge(d,
-          (s) => (final > num(s.games.tap) ? { games: { ...s.games, tap: fmt(final) } } : {}),
-          (s) => recordPlay(s, 'tap', fmt(final)),
-          (s) => earnGame(s, EVENT, 'Tap challenge · Game Booth')));
+        act({ type: 'game.result', slug: EVENT, key: 'tap', display: fmt(final), value: final, booth: true });
       }
     }, 50);
     return () => window.clearInterval(id);
-  }, [phase, update]);
+  }, [phase, act]);
 
   const begin = () => { scoreRef.current = 0; setScore(0); setLeft(SECONDS * 1000); setIsBest(false); setPhase('count'); start(); };
   const tap = () => { if (phase !== 'playing') return; scoreRef.current += PER_TAP; setScore(scoreRef.current); buzz(8); };

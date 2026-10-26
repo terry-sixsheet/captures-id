@@ -3,8 +3,7 @@
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { BackHeader, Btn, H1, Icon, Main, Note, Phone, Row, ev } from '@/components/guest/ui';
-import { makeCode } from '@/data/sample';
-import { COUPON_EXTRA, COUPON_VALID_EN, COUPON_VALID_TH, clock } from '@/data/stage-screens';
+import { COUPON_EXTRA, COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
 import { redemptionsOf, useCoupons } from '@/data/coupons';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -15,9 +14,9 @@ function Redeem() {
   const params = useSearchParams();
   const router = useRouter();
   const { t, lang } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [busy, setBusy] = useState(false);
-  const { coupons, find, save } = useCoupons(slug);
+  const { find } = useCoupons(slug);
   const c = find(params.get('c'));
   const back = ev('/points', slug);
 
@@ -42,18 +41,13 @@ function Redeem() {
   const soldOut = !c.on || c.left <= 0;
   const canRedeem = after >= 0 && !limitHit && !soldOut;
 
-  const confirm = () => {
-    if (busy) return;
-    if ((demo.points[slug] ?? 0) < c.cost || limitHit || soldOut) return;
+  // one step on the server: checks points, stock and the per-guest limit, then takes one code
+  const confirm = async () => {
+    if (busy || !canRedeem) return;
     setBusy(true);
-    const code = makeCode(c.prefix);
-    update((d) => {
-      const bal = d.points[slug] ?? 0;
-      if (bal < c.cost) return {};
-      return { points: { ...d.points, [slug]: bal - c.cost }, redemptions: [...d.redemptions, { couponId: c.id, code, at: clock(), used: false, slug, th: c.th, en: c.en, cost: c.cost }] };
-    });
-    save(coupons.map((x) => (x.id === c.id ? { ...x, left: Math.max(0, x.left - 1) } : x)));
-    router.push(ev(`/points/code?code=${encodeURIComponent(code)}`, slug));
+    const r = await act({ type: 'coupon.redeem', slug, couponId: c.id });
+    setBusy(false);
+    if (r.ok && r.code) router.push(ev(`/points/code?code=${encodeURIComponent(r.code)}`, slug));
   };
 
   return (

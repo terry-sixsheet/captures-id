@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BackHeader, Btn, ConsentRow, Icon, Main, Phone } from '@/components/guest/ui';
-import { fill, maskPhone, thaiToday, TRAIL_INTERESTS, TRAIL_TIMES, X_TRAIL_ANSWERS } from '@/data/id-screens';
+import { fill, maskPhone, TRAIL_INTERESTS, TRAIL_TIMES } from '@/data/id-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -13,7 +13,7 @@ const SLUG = 'trailhead-2026';
 
 export default function QuickJoin() {
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [interests, setInterests] = useState<string[]>(['เดินป่า', 'แคมป์ปิ้ง']);
@@ -23,12 +23,9 @@ export default function QuickJoin() {
   const m = demo.member;
 
   const toggle = (v: string) => setInterests((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
-  const join = () => {
-    update((d) => ({
-      joined: d.joined[SLUG] ? d.joined : { ...d.joined, [SLUG]: { passNo: '#TRH-00418', joinedAt: thaiToday(), shareWithBrand: share, marketing: mkt } },
-      extra: { ...d.extra, [X_TRAIL_ANSWERS]: { interests, times } },
-    }));
-    router.push('/id');
+  const join = async () => {
+    const r = await act({ type: 'event.join', slug: SLUG, answers: { interests, times }, share, marketing: mkt, source: 'hub' });
+    if (r.ok) router.push('/id');
   };
 
   return (

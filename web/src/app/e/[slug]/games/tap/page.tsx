@@ -3,7 +3,6 @@
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Main, Phone, TabBar } from '@/components/guest/ui';
-import { earnGame, merge, recordPlay } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -17,7 +16,7 @@ const num = (s?: string) => (s ? Number(s.replace(/[^0-9]/g, '')) || 0 : 0);
 export default function TapChallenge() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const [phase, setPhase] = useState<'ready' | 'count' | 'playing' | 'done'>('ready');
   const [score, setScore] = useState(0);
   const [left, setLeft] = useState(SECONDS * 1000);
@@ -46,14 +45,11 @@ export default function TapChallenge() {
         setPhase('done');
         buzz(60);
         setEarned(pointsFor(demoRef.current.history, !!demoRef.current.joined[slug]));
-        update((d) => merge(d,
-          (s) => (final > num(s.games.tap) ? { games: { ...s.games, tap: fmt(final) } } : {}),
-          (s) => recordPlay(s, 'tap', fmt(final)),
-          (s) => earnGame(s, slug, 'Tap challenge')));
+        act({ type: 'game.result', slug, key: 'tap', display: fmt(final), value: final });
       }
     }, 50);
     return () => window.clearInterval(id);
-  }, [phase, update, slug]);
+  }, [phase, act, slug]);
 
   const press = () => {
     if (phase === 'ready') { start(); setPhase('count'); return; }

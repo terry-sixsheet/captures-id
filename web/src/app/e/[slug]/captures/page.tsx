@@ -55,7 +55,7 @@ function BoothArt() {
 export default function CapturesBooth() {
   const { t, lang } = useLang();
   const slug = useSlug();
-  const { demo, update } = useDemo();
+  const { demo, act } = useDemo();
   const frame = frameOf(demo, slug);
   const group = distanceOf(regOf(demo, slug).distance).group;
   const lg = demo.liveGallery;
@@ -65,10 +65,10 @@ export default function CapturesBooth() {
   const [saved, setSaved] = useState<number[]>([]);
   const frameLine = frame.key === 'none' ? t('ไม่มีกรอบ · Captures booth B-04', 'No frame · Captures booth B-04') : t('กรอบ Half 21K · Captures booth B-04').replace('Half 21K', frame.label);
 
-  const pickFrame = (k: string) => update((d) => ({ extra: { ...d.extra, [`frame:${slug}`]: k } }));
-  const pickPhoto = (i: number) => !lg.sent && update((d) => ({ liveGallery: { ...d.liveGallery, photo: i } }));
-  const toggleConsent = () => update((d) => ({ liveGallery: { ...d.liveGallery, consent: !d.liveGallery.consent } }));
-  const send = () => update((d) => ({ liveGallery: { ...d.liveGallery, sent: true } }));
+  const pickFrame = (k: string) => act({ type: 'pref.set', slug, key: 'frame', value: k });
+  const pickPhoto = (i: number) => !lg.sent && act({ type: 'gallery.pick', slug, photo: i });
+  const toggleConsent = () => act({ type: 'consent.set', slug, kind: 'display', on: !lg.consent });
+  const send = () => act({ type: 'gallery.send', slug });
 
 
   return (

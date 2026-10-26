@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Hl, Main, Note, Phone, TabBar, ev } from '@/components/guest/ui';
-import { SPIN_SLICES, recordPlay } from '@/data/stage-screens';
+import { SPIN_SLICES } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -15,7 +15,7 @@ const pt = (deg: number, r = R) => { const a = ((deg - 90) * Math.PI) / 180; ret
 export default function SpinWheel() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
-  const { update } = useDemo();
+  const { act } = useDemo();
   const [turn, setTurn] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export default function SpinWheel() {
     timer.current = window.setTimeout(() => {
       setSpinning(false);
       setResult(SPIN_SLICES[i].label);
-      update((d) => recordPlay(d, 'spin'));
+      act({ type: 'game.result', slug, key: 'spin', display: SPIN_SLICES[i].label });
     }, 3200);
   };
 

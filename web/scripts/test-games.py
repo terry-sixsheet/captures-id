@@ -15,12 +15,13 @@ def check(ok, what):
         fails.append(what)
 
 def store(pg):
-    return pg.evaluate("JSON.parse(localStorage.getItem('captures-id-demo-v1'))")
+    return pg.evaluate("fetch('/api/state').then((r) => r.json())")
 
 def reset(pg, fresh=False):
     pg.goto(BASE + '/', wait_until='networkidle')
-    pg.get_by_role('button', name='Start fresh (new guest)' if fresh else 'Reset demo (Best)').click()
-    pg.wait_for_timeout(300)
+    with pg.expect_response(lambda r: '/api/act' in r.url):   # the reset runs on the server; wait for it
+        pg.get_by_role('button', name='Start fresh (new guest)' if fresh else 'Reset demo (Best)').click()
+    pg.wait_for_timeout(200)
 
 def play_tap(pg, taps):
     pg.goto(E + '/games/tap', wait_until='networkidle')
@@ -121,6 +122,7 @@ with sync_playwright() as p:
     check(meta.get('spin', {}).get('plays', 0) >= 1 and meta.get('tap', {}).get('plays', 0) >= 2, 'Plays are counted per game')
 
     pg.goto(E + '/games/results', wait_until='networkidle')
+    pg.get_by_text('คุณ ·').first.wait_for(timeout=5000)     # my row on the leaderboard
     txt = pg.locator('main').inner_text()
     check('9,800' in txt and 'คุณ · Best' in txt, 'Results: Tap leaderboard shows you with 9,800')
     pg.get_by_role('tab', name='Reaction').click()
@@ -145,7 +147,7 @@ with sync_playwright() as p:
     reset(pg, fresh=True)
     t = play_tap(pg, 10)
     s = store(pg)
-    check(s['games']['tap'] == '1,400' and not s['points'], f"Not joined: score saved, no points (points {s['points']})")
+    check('tap' not in s['games'] and not s['points'] and '1,400' in t, f"Not joined: played for fun, nothing kept, no points (games {s['games']}, points {s['points']})")
     b.close()
 
 print('console / page errors:', errs or 'none')

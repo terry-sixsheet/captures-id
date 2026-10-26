@@ -36,7 +36,7 @@ export default function Home() {
         <h1 style={sx('margin: 0; font-size: 40px; line-height: 1.1')}>CAPTURES ID — local app</h1>
         <p style={sx(`margin: 0; ${MUTED}; max-width: 75ch`)}>
           Every designed screen, laid out as the two journeys. Light chips are what the guest sees; dark chips are what the admin sets up or runs.
-          Sample data only — nothing is saved to a server; your clicks stay in this browser.
+          Sample data on a local database (PostgreSQL on this PC) — every click is saved for real; sign-in codes are not sent by SMS yet (test code 123456).
         </p>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
           <Link href="/id" style={pill(true)}>Start as a guest (events hub)</Link>

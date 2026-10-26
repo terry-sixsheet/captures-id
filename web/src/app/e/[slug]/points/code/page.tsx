@@ -2,8 +2,8 @@
 /** C3 — My coupon code: code, copy, QR, status. Design: design/project/C3-CouponCode.dc.html */
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { BackHeader, Btn, Chip, H1, Icon, Main, Note, Phone, QR, Sim, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
-import { COUPON_VALID_EN, COUPON_VALID_TH, clock } from '@/data/stage-screens';
+import { BackHeader, Btn, Chip, H1, Icon, Main, Note, Phone, QR, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
+import { COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
 import { useCoupons } from '@/data/coupons';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -13,13 +13,13 @@ function CouponCode() {
   const { slug } = useParams<{ slug: string }>();
   const params = useSearchParams();
   const { t, lang } = useLang();
-  const { demo, update } = useDemo();
+  const { demo } = useDemo();
   const [copied, setCopied] = useState<'no' | 'yes' | 'fail'>('no');
   const code = params.get('code') ?? '';
   const r = demo.redemptions.find((x) => x.code === code);
   const { find } = useCoupons(slug);
   const live = find(r?.couponId);
-  const c = r && (live ?? (r.th ? { th: r.th, en: r.en ?? r.th, cost: r.cost ?? 0 } : undefined));
+  const c = r && (live ?? { th: r.th, en: r.en, cost: r.cost });
   const back = ev('/points', slug);
   const balance = demo.points[slug] ?? 0;
 
@@ -68,11 +68,6 @@ function CouponCode() {
         </section>
         <Note>{t('โค้ดอยู่ใน “แต้มและคูปอง” ตลอด · ใช้แล้วสถานะจะเปลี่ยนเป็น “ใช้แล้ว”')}</Note>
         <div style={sx('margin-top: auto; display: flex; flex-direction: column; gap: 10px')}>
-          {!r.used && (
-            <Sim onClick={() => update((d) => ({ redemptions: d.redemptions.map((x) => (x.code === code ? { ...x, used: true, at: clock() } : x)) }))}>
-              {t('พนักงานสแกนโค้ดแล้ว', 'Staff scanned the code')}
-            </Sim>
-          )}
           <Btn href={back} kind="secondary">{t('กลับไปแต้มและคูปอง')}</Btn>
         </div>
       </Main>

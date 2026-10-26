@@ -6,7 +6,7 @@ Read this first, then `docs/product.md`. This folder is the hand-off from the de
 
 CAPTURES ID is CAPTURES' web-based, event-first Engagement Relationship Management platform: event → registration & consent → Member ID QR pass → quests (photo booths first) → booth matches the guest → media in "My Moments" → rewards → results. Owner: **Krit** (CAPTURES team).
 
-**Status:** the UX/UI design is complete. **Since 26 Oct 2026 a local clickable app is built in `web/`** (Next.js 15 + TypeScript, all 80 designed screens, sample data, no database yet). Run: double-click `Open Web App.bat`, or `npm --prefix web run dev` → http://localhost:3000 (the home page opens with **objective & goal** — market, position, competitors, revenue goal; see `docs/market-positioning-draft.md` — then shows the **customer journey** — each stage's guest screens ↔ admin setup, done-when and points — and the **admin journey** in work order, plus every screen A–Z; buttons *Reset demo (Best)* / *Start fresh (new guest)*). How screens are built: `web/BUILD-NOTES.md`. Checks: `python web/scripts/check-routes.py [--fresh]` (every route: errors + sideways overflow) `python web/scripts/walk-new-guest.py` (sign-up → pass → points as a new guest) and `python web/scripts/test-games.py` (plays all 4 games + the K4 booth game for real and checks scores, leaderboards and points). Set `APP_URL` if the app is not on port 3000.
+**Status:** the UX/UI design is complete. **Since 26 Oct 2026 a local app is built in `web/`** (Next.js 15 + TypeScript, all 80 designed screens); **since 27 Oct it runs on a real local database** (PostgreSQL 18 on Krit's PC + Prisma 6; every guest click is a server action, sign-in by phone + code — dev code 123456, no SMS yet; booth API `/api/booth/*`). Run: double-click `Open Web App.bat` (first time: `web/db/Create Database.bat` once), or `npm --prefix web run db:setup && npm --prefix web run dev` → http://localhost:3000 (the home page opens with **objective & goal** — market, position, competitors, revenue goal; see `docs/market-positioning-draft.md` — then shows the **customer journey** — each stage's guest screens ↔ admin setup, done-when and points — and the **admin journey** in work order, plus every screen A–Z; buttons *Reset demo (Best)* / *Start fresh (new guest)*). How screens are built: `web/BUILD-NOTES.md`. Checks: `python web/scripts/check-routes.py [--fresh]` (every route: errors + sideways overflow) `python web/scripts/walk-new-guest.py` (sign-up → pass → points as a new guest) and `python web/scripts/test-games.py` (plays all 4 games + the K4 booth game for real and checks scores, leaderboards and points). Set `APP_URL` if the app is not on port 3000.
 
 ## Working with Krit
 
@@ -34,7 +34,7 @@ CAPTURES ID is CAPTURES' web-based, event-first Engagement Relationship Manageme
 | `design/previews/<part>/` | PNG render of every artboard, in `A · Frontend — customer` and `B · Backend — admin` |
 | `design/tokens/` | `soft-tokens.css` = CAPTURES soft UI (use this everywhere); `tokens.json` / `tokens.css` = the older admin look, no longer used since 25 Oct 2026 |
 | `.claude/skills/captures-soft-ui/` | The designer's soft UI system (colours, type, components, screen recipes, copy voice). Follow it for any CAPTURES screen. |
-| `web/` | **The app** — Next.js 15 + TypeScript. `src/app` routes (guest `/id`, `/e/[slug]`, `/booth`; admin `/admin`), kits in `src/components/{guest,admin}/ui.tsx`, sample data `src/data`, guest clicks in the browser `src/lib/demo.tsx`, Thai \| English `src/lib/i18n.tsx` (+ `src/data/copy-en.json`). Rules: `web/BUILD-NOTES.md` |
+| `web/` | **The app** — Next.js 15 + TypeScript + Prisma. `src/app` routes (guest `/id`, `/e/[slug]`, `/booth`; admin `/admin`; API `/api/state`, `/api/act`, `/api/booth/*`), kits in `src/components/{guest,admin}/ui.tsx`, sample copy `src/data`, database `prisma/schema.prisma` + `prisma/migrations`, server `src/server/` (state, actions, booth, seed-data), client store `src/lib/demo.tsx` (`act()`), Thai \| English `src/lib/i18n.tsx` (+ `src/data/copy-en.json`). Rules: `web/BUILD-NOTES.md` |
 | `design/tools/` | Python/Node scripts that generate some artboards and render previews |
 | `design/exports/CAPTURES-ID-cover.png` | Cover poster “CAPTURES ID — the ERM platform” (board `Cover`, `cover.py`; re-export: `python -c "from cover import export_cover; export_cover()"`) |
 
@@ -98,6 +98,6 @@ See `docs/product.md` for the full list. The non-negotiables:
 
 ## Suggested next steps (confirm with Krit first)
 
-1. Finish and click through the local app in `web/`; then decide hosting (see `docs/decisions.md` → Open).
-2. Turn `docs/data-model.md` (common profile vs event data) into a real schema and API.
+1. Click through the local app in `web/` on the database; then decide hosting (see `docs/decisions.md` → Open) and a Thai SMS provider for the sign-in codes.
+2. ~~Turn `docs/data-model.md` into a real schema and API~~ — done 27 Oct (`web/prisma/schema.prisma`, `/api/*`); next: organizer team sign-in (A2) on the database and the real CAPTURES booth software calling `/api/booth/*`.
 3. Build the participant mobile web first (H1–H9 + P1–P9 + T2/T5/T6 + booth K1/K4), starting with Capture ↔ CAPTURES booth software (Phase 1) using `design/tokens/soft-tokens.css` and the captures-soft-ui skill, then the organizer workspace, then the booth connector.

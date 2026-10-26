@@ -9,7 +9,8 @@ errs = []
 
 def btn(pg, name):
     pg.get_by_role('button', name=name, exact=False).first.click()
-    pg.wait_for_timeout(250)
+    pg.wait_for_timeout(100)
+    pg.wait_for_load_state('networkidle')   # most buttons run an action on the server; wait for it to come back
 
 def step(pg, label):
     hs = pg.locator('h1, h2')
@@ -22,11 +23,13 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
     pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' else None)
     pg.goto(BASE + '/', wait_until='networkidle')
-    btn(pg, 'Start fresh (new guest)')
+    with pg.expect_response(lambda r: '/api/act' in r.url):   # the reset runs on the server; wait for it
+        btn(pg, 'Start fresh (new guest)')
     pg.goto(BASE + '/e/nike-move-bkk', wait_until='networkidle'); step(pg, 'P1 attract')
     pg.get_by_role('link', name='Start your move').click(); pg.wait_for_url('**/register'); pg.wait_for_timeout(300); step(pg, 'P2 intro')
     btn(pg, 'Let’s go'); step(pg, 'P2 phone')
     pg.locator('input[type=tel]').fill('089-999-0000')
+    btn(pg, 'ส่งรหัส')                                       # send code — dev: no SMS, the test code shows on screen (DEV_OTP_CODE)
     pg.locator('input[autocomplete=one-time-code]').fill('123456')
     btn(pg, 'Next'); step(pg, 'P2 create ID')
     pg.locator('input').first.fill('Mint')
@@ -45,7 +48,7 @@ with sync_playwright() as p:
         pg.goto(BASE + path, wait_until='networkidle'); pg.wait_for_timeout(300); step(pg, label)
         if label == 'P4 quests': print('   ', pg.locator('main').inner_text()[:160].replace('\n', ' · '))
         if label == 'C1 points': print('   ', pg.locator('main').inner_text()[:160].replace('\n', ' · '))
-    state = pg.evaluate("JSON.parse(localStorage.getItem('captures-id-demo-v1'))")
-    print('demo store:', {k: state[k] for k in ('signedIn', 'joined', 'points')}, 'nickname', state['member']['nickname'])
+    state = pg.evaluate("fetch('/api/state').then((r) => r.json())")
+    print('server state:', {k: state[k] for k in ('signedIn', 'joined', 'points')}, 'nickname', state['member']['nickname'])
     b.close()
 print('errors:', errs or 'none')
