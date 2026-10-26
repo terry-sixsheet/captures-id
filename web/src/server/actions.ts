@@ -12,6 +12,8 @@ import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, 
 import { MAIN_EVENT, hm } from './state';
 import { seedBest } from './seed-data';
 import { revealPhone } from './admin';
+import { revealMemberPhone } from './admin2';
+import { verifyPlayQr } from './playqr';
 
 const DEV_CODE = process.env.DEV_OTP_CODE ?? '123456';
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -177,12 +179,18 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'play.scan': {
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
+      const qr = verifyPlayQr(a.token ?? '');
+      if (!qr || qr.e !== a.slug) return fail('qr'); // not a staff QR of this event, or older than 2 minutes
+      if (await db.questAttempt.findFirst({ where: { stage: '03', result: { path: ['nonce'], equals: qr.n } } })) return fail('used'); // each QR works once
       const prefs = (p as unknown as { prefs: Record<string, unknown> }).prefs ?? {};
-      const g = playGameOf(prefs.playGame);
-      const m = moveType((prefs.quizAnswers as Record<number, string>) ?? {}, g.score);
-      const now = hm(new Date());
-      const result: PlayResult = { type: m.type, pct: m.pct, game: g.key, score: g.score, answered: m.answered, playedAt: now, quizAt: now, scannedAt: now };
+      const g = playGameOf(qr.g);
       const prev = await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '03' } });
+      const prevScore = Number((prev?.result as { score?: number } | undefined)?.score ?? -1);
+      if (prev && qr.s < prevScore) return ok({ already: true }); // one Play result per guest — a lower score never replaces it
+      const m = moveType((prefs.quizAnswers as Record<number, string>) ?? {}, qr.s);
+      const now = hm(new Date());
+      const result: PlayResult & { nonce: string } = { type: m.type, pct: m.pct, game: g.key, score: qr.s, answered: m.answered, playedAt: now, quizAt: now, scannedAt: now, nonce: qr.n };
+      await setPrefs(p.id, { playGame: g.key });
       if (prev) await db.questAttempt.update({ where: { id: prev.id }, data: { result } });
       else await db.questAttempt.create({ data: { participationId: p.id, stage: '03', type: 'play', result } });
       const rule = await db.pointRule.findUnique({ where: { eventId_stage: { eventId: p.eventId, stage: '03' } } });
@@ -337,6 +345,53 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'admin.participant.reveal': {
       const phone = await revealPhone(a.slug, a.id, a.by ?? 'admin');
       return phone ? ok({ phone }) : fail('not shared');
+    }
+    case 'admin.member.reveal': {
+      const phone = await revealMemberPhone(a.id, a.by ?? 'admin');
+      return phone ? ok({ phone }) : fail('member');
+    }
+    case 'admin.journey.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const j = a.journey;
+      const stagesOff = (j.stagesOff ?? []).filter((s) => ['03', '05', '06', '07'].includes(s)); // 01, 02, 04 Capture and 08 Profile are always on
+      const clean = (xs: string[] | undefined) => (xs ? Array.from(new Set(xs.map(String))) : undefined);
+      const journey = { stagesOff, frames: clean(j.frames), games: clean(j.games), playGames: clean(j.playGames) };
+      if (journey.frames && journey.frames.length === 0) return fail('at least one frame');
+      if (journey.playGames && journey.playGames.length === 0) return fail('at least one booth game');
+      if (journey.games && journey.games.length === 0) return fail('at least one game');
+      await db.event.update({ where: { id: event.id }, data: { journey: JSON.parse(JSON.stringify(journey)) as Prisma.InputJsonValue } });
+      const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
+      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
+      return ok();
+    }
+    case 'admin.event.create': {
+      const e = a.event;
+      if (!e.name?.trim() || !e.brand?.trim()) return fail('name');
+      const base = (e.slug?.trim() || e.name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || `event-${Date.now().toString(36)}`;
+      let slug = base;
+      for (let i = 2; await db.event.findUnique({ where: { slug } }); i++) slug = `${base}-${i}`;
+      const orgName = e.brand.trim();
+      const org = (await db.organization.findFirst({ where: { name: orgName } })) ?? (await db.organization.create({ data: { name: orgName, brand: orgName } }));
+      const prefix = (e.passPrefix?.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || e.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'EVT').slice(0, 5);
+      await db.event.create({ data: {
+        slug, orgId: org.id, name: e.name.trim(), brand: orgName, dateTh: e.dateTh?.trim() || e.dateEn?.trim() || '', dateEn: e.dateEn?.trim() || '', placeTh: e.placeTh?.trim() || e.placeEn?.trim() || '', placeEn: e.placeEn?.trim() || '',
+        status: e.status === 'open' ? 'open' : 'draft', isPublic: true, look: e.look as Prisma.InputJsonValue, passName: e.passName?.trim() || 'Pass', passPrefix: prefix,
+      } });
+      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.event.create', detail: { slug, what: `Event created (${e.status === 'open' ? 'published' : 'draft'})` } } });
+      return ok({ slug });
+    }
+    case 'admin.event.purge': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      if (a.confirm.trim() !== event.name) return fail('confirm'); // the organizer types the event name
+      const n = await db.eventParticipation.count({ where: { eventId: event.id } });
+      await db.couponCode.deleteMany({ where: { coupon: { eventId: event.id } } });
+      await db.eventParticipation.deleteMany({ where: { eventId: event.id } }); // consents, attempts, points, redemptions, sessions and media go with it
+      await db.boothSession.deleteMany({ where: { eventId: event.id } }); // sessions held for a typed phone number
+      await db.media.deleteMany({ where: { eventId: event.id } });
+      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.event.purge', detail: { slug: a.slug, removed: n, what: `Deleted all event data: ${n} guest record${n === 1 ? '' : 's'}, their photos, points and codes` } } });
+      return ok({ removed: n });
     }
 
     case 'claim.verify': {

@@ -10,7 +10,7 @@ import { DISTANCES, FRAMES, FREQS } from '../data/event-screens';
 import { QUIZ } from '../data/sample';
 
 export const STAGE_NAMES: Record<string, string> = { '01': 'Attract', '02': 'Register', '03': 'Play', '04': 'Capture', '05': 'AI', '06': 'Live Gallery', '07': 'Game', '08': 'Profile' };
-const GAME_NAMES: Record<string, string> = { tap: 'Tap challenge', reaction: 'Reaction', memory: 'Memory', spin: 'Spin wheel' };
+export const GAME_NAMES: Record<string, string> = { tap: 'Tap challenge', reaction: 'Reaction', memory: 'Memory', spin: 'Spin wheel' };
 const STATUS_WORD: Record<string, string> = { draft: 'Draft', open: 'Published', live: 'Live', ended: 'Completed' };
 export const statusWord = (s: string) => STATUS_WORD[s] ?? s;
 
@@ -18,8 +18,8 @@ export const statusWord = (s: string) => STATUS_WORD[s] ?? s;
 export const maskPhone = (d: string) => (d.length >= 7 ? `${d.slice(0, 3)}-•••-${d.slice(-4)}` : d);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const enDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-const dayTime = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]} · ${hm(d)}`;
-const frameLabel = (key: string) => FRAMES.find((f) => f.key === key)?.labelEn ?? key;
+export const dayTime = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]} · ${hm(d)}`;
+export const frameLabel = (key: string) => FRAMES.find((f) => f.key === key)?.labelEn ?? key;
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
 export async function eventBySlug(slug: string) {
@@ -30,12 +30,12 @@ type Answers = { distance?: string; freq?: string; interests?: string[] };
 type Prefs = Record<string, unknown>;
 
 /** The full participation record the admin screens are built from. */
-const FULL = {
+export const FULL = {
   member: true, consents: true, attempts: { orderBy: { at: 'asc' as const } }, points: { orderBy: { at: 'asc' as const } },
   redemptions: { include: { coupon: true, code: true } }, sessions: { orderBy: { startedAt: 'asc' as const }, include: { media: true } },
   media: true,
 };
-type Full = NonNullable<Awaited<ReturnType<typeof loadOne>>>;
+export type Full = NonNullable<Awaited<ReturnType<typeof loadOne>>>;
 async function loadOne(id: string) { return db.eventParticipation.findUnique({ where: { id }, include: FULL }); }
 
 /** Stage done-when rules (J1): 01–02 = joined, 03/05/06/07/08 = an attempt, 04 = a finished booth session. */
@@ -44,8 +44,8 @@ function stagesDone(p: Full) {
   return { '01': true, '02': true, '03': has('03'), '04': p.sessions.some((s) => s.status === 'done'), '05': has('05'), '06': has('06'), '07': has('07'), '08': has('08') } as Record<string, boolean>;
 }
 const doneCount = (p: Full) => Object.values(stagesDone(p)).filter(Boolean).length;
-const consent = (p: Full, kind: string) => p.consents.find((c) => c.kind === kind);
-const given = (p: Full, kind: string) => consent(p, kind)?.given ?? false;
+export const consent = (p: Full, kind: string) => p.consents.find((c) => c.kind === kind);
+export const given = (p: Full, kind: string) => consent(p, kind)?.given ?? false;
 
 /** 'On screen' | 'Waiting' | 'Hidden' | 'Withdrawn' | '—' */
 function galleryState(p: Full) {
@@ -72,7 +72,7 @@ function lastActivity(p: Full, passName: string) {
   return `${hm(items[0][0])} · ${items[0][1]}`;
 }
 
-function rowOf(p: Full, passName: string) {
+export function rowOf(p: Full, passName: string) {
   const shared = given(p, 'share_with_brand');
   const ans = (p.answers ?? {}) as Answers;
   const dist = DISTANCES.find((d) => d.key === ans.distance);
@@ -286,8 +286,11 @@ export async function galleryOf(slug: string) {
       state: 'withdrawn', consentVersion: c.version, hiddenNote: `Guest withdrew consent ${hm(c.withdrawnAt ?? c.givenAt)} · removed from the list, can’t be restored`, at: (c.withdrawnAt ?? c.givenAt).getTime() });
   }
   items.sort((a, b) => b.at - a.at);
-  const exportLog = logs.length ? null : null; // exports are not stored yet — the page keeps its sample "last export" line
-  return { items, approved: items.filter((i) => i.state === 'approved').length, exportLog };
+  // the last projector list export (D3 kind "gallery"), and how many approve / hide / restore happened after it
+  const exp = (await db.auditLog.findMany({ where: { action: 'admin.export' }, orderBy: { at: 'desc' }, take: 60 })).find((l) => { const d = l.detail as { slug?: string; kind?: string }; return d.slug === slug && d.kind === 'gallery'; });
+  const since = exp ? logs.filter((l) => l.at > exp.at && (l.detail as { slug?: string }).slug === slug).length + (await db.auditLog.count({ where: { action: 'admin.gallery.approveAll', at: { gt: exp.at } } })) : 0;
+  const lastExport = exp ? { time: hm(exp.at), by: exp.actor, rows: Number((exp.detail as { rows?: number }).rows ?? 0), changesSince: since } : null;
+  return { items, approved: items.filter((i) => i.state === 'approved').length, lastExport };
 }
 
 /** E1 — every event with its live counts; E4/E6/W1 — one event with point rules and its change log. */
@@ -316,6 +319,7 @@ export async function eventDetail(slug: string) {
     retentionUntil: e.retentionUntil ? e.retentionUntil.toISOString().slice(0, 10) : null, retentionText: e.retentionUntil ? enDate(e.retentionUntil) : null,
     registered: e._count.participations,
     pointRules: e.pointRules.map((r) => ({ stage: r.stage, points: r.points, limitKind: r.limitKind, cap: r.cap })),
+    journey: (e.journey ?? {}) as { stagesOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[] },
     log, sources,
   };
 }

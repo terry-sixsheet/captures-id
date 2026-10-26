@@ -2,7 +2,7 @@
 /** W1 — Points: rules for this event, read from and saved to PointRule (admin.pointRules.save); the guest's C1 and P6 read the same numbers. Design: design/project/W1-PointRules.dc.html */
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Note, PhonePreview, Section, Setting, SoftCard, Stats, Table, TitleBlock, ToggleRow } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, PhonePreview, Section, Setting, SoftCard, Stats, Table, TitleBlock } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
 import { eventBySlug } from '@/data/sample';
 import { useDemo, type PointRule } from '@/lib/demo';
@@ -77,14 +77,8 @@ export default function PointRules() {
       </>}>
       <TitleBlock title="Points — rules for this event"
         sub={`Points belong to ${event.name} only — they never move to another event or brand. Guests earn them automatically when a stage is done and spend them on coupons (W2). Off by default for new events.`}
-        right={<Chip kind="ok">On for this event</Chip>} />
-      <Section title="Points for this event" num={1}>
-        <ToggleRow label="Turn on points and coupons" sub="Guests see “แต้มและคูปอง” in their Profile tab (C1)" />
-        {/* sample: the redeem-until date and the per-guest ceiling are not in the database yet */}
-        <Setting label="Coupons can be redeemed until" sub="Unused points expire then"><Chip kind="ink">30 Nov 2026</Chip></Setting>
-        <Setting label="Most points one guest can earn" sub="Stops farming; staff can still adjust"><Chip kind="ink">150</Chip></Setting>
-      </Section>
-      <Section title="Earn rules — Captures photos, Play and Game only" sub="No other stage gives points (Register, AI, Live Gallery and Profile earn nothing). Points are given only on success and stay in this event. Change a number and save." num={2}>
+        right={<Chip kind={saved.length ? 'ok' : 'muted'}>{saved.length ? 'On for this event' : 'Off — no earn rules yet'}</Chip>} />
+      <Section title="Earn rules — Captures photos, Play and Game only" sub="No other stage gives points (Register, AI, Live Gallery and Profile earn nothing). Points are given only on success and stay in this event. Saving the rules turns points on for this event." num={1}>
         <Table cols="36px 110px 90px 1.3fr 1.5fr" head={['', 'Stage', 'Points', 'Limit', 'Comes in when']} highlight={3}
           rows={EARN.map((e) => [
             <span key="c" style={{ color: '#5A5654' }}>{e.stage}</span>, <b key="n">{e.name}</b>,
@@ -101,17 +95,11 @@ export default function PointRules() {
         </div>
         <Note>Changes apply to points earned from now on; points already given stay as they are. An empty limit means no cap.</Note>
       </Section>
-      <Section title="CAPTURES booth → points" sub="The booth never sends points itself; it reports a finished session and the system adds the points." num={3}>
-        <Setting label="Trigger" sub="Booth API: session complete (first photo ready)"><Chip kind="ink">Booth API</Chip></Setting>
+      <Section title="How points come in" sub="The booth never sends points itself; it reports a finished session and the system adds the points. Same for the staff QR and the games." num={2}>
         <Setting label="Same session reported twice" sub="Points are added once — keyed on the session ID"><Chip kind="ink">Once per session</Chip></Setting>
-        <Setting label="Booth offline" sub="Points arrive when the booth syncs; the guest sees them then"><Chip kind="muted">Delayed, not lost</Chip></Setting>
-        <ToggleRow label="Extra points for a print" sub="Off: printing is free and earns nothing extra" initial={false} />
         <Setting label="Phone number typed at the booth" sub="Points are held for that number and arrive when the owner claims with an SMS code (H10); dropped after 7 days"><Chip kind="ink">Held until claimed</Chip></Setting>
-        <Note>Shown to the guest on the Captures booth tab (“+{current('04').points} แต้ม จากตู้ CAPTURES”) and in the points history (C1).</Note>
-      </Section>
-      <Section title="Corrections" num={4}>
-        <Setting label="Add or remove points by hand" sub="Event Admin only · needs a reason · written to the audit log"><Btn>Adjust a guest</Btn></Setting>
-        <Setting label="Guest leaves the event" sub="Points and unused coupons are removed with the rest of the event data"><Chip kind="muted">Removed</Chip></Setting>
+        <Setting label="Guest leaves the event" sub="Points and unused coupons go with the rest of their event data"><Chip kind="muted">Removed</Chip></Setting>
+        <Note>Shown to the guest on the Captures booth tab (“+{current('04').points} แต้ม จากตู้ CAPTURES”) and in the points history (C1). Coupons: <a href={ae('/points/coupons', slug)} style={{ color: '#231F20' }}>W2</a>.</Note>
       </Section>
     </AdminShell>
   );

@@ -20,7 +20,7 @@ const CONSENT_LABEL: Record<string, string> = { share_with_brand: 'Share with th
 const BAND: Record<string, [string, string, string]> = { 'Half 21K': ['#DEFF4C', '#111111', 'HALF 21K'], Speed: ['#111111', '#DEFF4C', 'SPEED'], 'Nike Move': ['#FFFFFF', '#111111', 'NIKE MOVE'] };
 const KIND_LABEL: Record<string, string> = { photo: 'Photo', gif: 'GIF', ai: 'AI', video: 'Video' };
 
-function Header({ p, sent, onResend }: { p: Detail; sent: string; onResend: (s: string) => void }) {
+function Header({ p }: { p: Detail }) {
   return (
     <section style={sx('background: #FFFFFF; border-radius: 24px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center')}>
       <span style={sx('width: 56px; height: 56px; border-radius: 50%; background: #DEFF4C; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; flex: none')}>{p.nick[0]}</span>
@@ -35,10 +35,7 @@ function Header({ p, sent, onResend }: { p: Detail; sent: string; onResend: (s: 
           {p.gallery !== '—' && <Chip kind={p.gallery === 'On screen' ? 'ok' : 'warn'}>Live Gallery: {p.gallery.toLowerCase()}</Chip>}
           <Chip kind="muted">{p.points} points</Chip>
         </div>
-        {sent && <span style={{ fontSize: 12, color: '#2F6B4F' }}>{sent}</span>}
       </div>
-      <Btn icon="chat" onClick={() => onResend('Same pass sent again by SMS · just now')}>Resend pass</Btn>
-      <Btn onClick={() => onResend('New pass issued · the old QR and link stop working')}>Re-issue pass</Btn>
     </section>
   );
 }
@@ -48,7 +45,6 @@ export default function Participant360() {
   const { id } = useParams<{ id: string }>();
   const { act } = useDemo();
   const [p, setP] = useState<Detail | null | undefined>(undefined);
-  const [sent, setSent] = useState('');
   const [phone, setPhone] = useState<string | null>(null); // full number, only after "Show full number (logged)"
   const crumbs: [string, string][] = [['Participants', ae('/participants', slug)]];
 
@@ -97,13 +93,8 @@ export default function Participant360() {
           <Setting label="Distance · how often" sub="From 02 Register"><Chip>{p.answers.distance} · {p.answers.freq}</Chip></Setting>
           <Setting label="LINE follow" sub={p.line ? 'Followed' : 'Not yet'}><Chip kind={p.line ? 'ok' : 'muted'}>{p.line ? 'Yes' : 'No'}</Chip></Setting>
         </Section>
-        <Section title="Requests">
-          <Setting label="Copy of my data" sub="None" />
-          <Setting label="Delete my data" sub="None" />
-          <Note icon="lock">Delete removes the Event Participation, media and consents for this event; the Member ID stays only if other events use it.</Note>
-        </Section>
       </>}>
-      <Header p={p} sent={sent} onResend={setSent} />
+      <Header p={p} />
       <Section title="Journey" sub={`Joined ${p.joinedAt} · ${p.done} of 8 stages · every stage writes one Stage Activity record`}>
         {p.timeline.map(([c, s, t, d]) => (
           <div key={c} style={sx('display: grid; grid-template-columns: 34px 110px 54px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid #E4E1DA')}>

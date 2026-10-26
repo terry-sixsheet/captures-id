@@ -7,6 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Action, ActionResult } from './actions';
 import { EMPTY, type DemoState } from './state';
+import { setEventsCache } from '@/data/sample';
 
 export { EMPTY };
 export type { Coupon, DemoState, Gender, PointEntry, PointRule, Redemption } from './state';
@@ -30,7 +31,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const r = await fetch('/api/state', { cache: 'no-store' });
-      if (r.ok) setDemo(await r.json());
+      if (r.ok) { const st = (await r.json()) as DemoState; setEventsCache(st.events); setDemo(st); }
     } finally { setReady(true); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -38,7 +39,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const act = useCallback(async (action: Action): Promise<ActionResult> => {
     const r = await fetch('/api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(action) });
     const data = (await r.json()) as ActionResult & { state?: DemoState };
-    if (data.state) setDemo(data.state);
+    if (data.state) { setEventsCache(data.state.events); setDemo(data.state); }
     return data;
   }, []);
 

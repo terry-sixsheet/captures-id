@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react';
 import { Chip, Icon } from '@/components/admin/ui';
 import { sx } from '@/lib/sx';
-import type { Tile } from '@/data/admin-results';
 
 export function Kpis({ items }: { items: [string, string, string][] }) {
   return (
@@ -35,7 +34,7 @@ const TONE: Record<string, 'ok' | 'warn' | 'blue' | 'muted' | 'volt' | 'line'> =
 };
 export function Status({ children }: { children: string }) { return <Chip kind={TONE[children.split(' ·')[0]] ?? 'line'}>{children}</Chip>; }
 
-export function MiniMedia({ t, label }: { t: Pick<Tile, 'bg' | 'band' | 'ai'>; label: string }) {
+export function MiniMedia({ t, label }: { t: { bg: string; band?: [string, string, string]; ai?: boolean }; label: string }) {
   return (
     <span style={{ position: 'relative', display: 'block', aspectRatio: '3 / 4', background: t.bg, overflow: 'hidden', borderRadius: 14 }}>
       <span style={sx('position: absolute; left: 8px; top: 8px; font-size: 10px; font-weight: 600; background: #FFFFFF; color: #231F20; padding: 2px 6px; border-radius: 6px')}>{label}</span>

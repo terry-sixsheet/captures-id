@@ -2,7 +2,7 @@
 /** P4 — Quest: the 8 stages on a curvy track; each stop opens its stage. Design: design/project/P4-Quests.dc.html */
 import Link from 'next/link';
 import { EB, H1, Icon, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
-import { NEXT_INFO, TRACK, stagesDone } from '@/data/event-screens';
+import { NEXT_INFO, TRACK, stageOn, stagesDone } from '@/data/event-screens';
 import { STAGES, eventBySlug } from '@/data/sample';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -22,12 +22,13 @@ export default function Quests() {
   const { demo } = useDemo();
   const e = eventBySlug(slug);
   const done = stagesDone(demo, slug);
-  const count = Object.values(done).filter(Boolean).length;
-  const cur = TRACK.findIndex((s) => !done[s.stage]); // -1 = all done
-  const doneUpTo = cur === -1 ? TRACK.length - 1 : cur; // dark path reaches the current stop
-  const next = cur === -1 ? null : TRACK[cur];
-  const h = TRACK.length * ROW - 4;
-  const full = Array.from({ length: TRACK.length - 1 }, (_, i) => seg(i)).join('');
+  const TRACK_ON = TRACK.filter((s) => stageOn(demo, slug, s.code === '01–02' ? '02' : s.code)); // stages the organizer turned off (J1) are not on the map
+  const count = Object.entries(done).filter(([k, v]) => v && (k === 'attract' || k === 'register' || TRACK_ON.some((s) => s.stage === k))).length;
+  const cur = TRACK_ON.findIndex((s) => !done[s.stage]); // -1 = all done
+  const doneUpTo = cur === -1 ? TRACK_ON.length - 1 : cur; // dark path reaches the current stop
+  const next = cur === -1 ? null : TRACK_ON[cur];
+  const h = TRACK_ON.length * ROW - 4;
+  const full = Array.from({ length: TRACK_ON.length - 1 }, (_, i) => seg(i)).join('');
   const dark = Array.from({ length: doneUpTo }, (_, i) => seg(i)).join('');
   const circ = 2 * Math.PI * 32;
 
@@ -69,7 +70,7 @@ export default function Quests() {
             {dark && <path d={dark} fill="none" stroke="var(--fg)" strokeWidth="14" strokeLinecap="round" />}
           </svg>
           <ol style={{ position: 'absolute', inset: 0, listStyle: 'none', margin: 0, padding: 0 }}>
-          {TRACK.map((s, i) => {
+          {TRACK_ON.map((s, i) => {
             const isDone = done[s.stage];
             const isCur = i === cur;
             const size = isCur ? 52 : 40;

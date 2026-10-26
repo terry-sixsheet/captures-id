@@ -20,7 +20,12 @@ export const EVENTS: EventInfo[] = [
   { slug: 'trailhead-2026', name: 'Trailhead Expo 2026', brand: 'Kinetic Apparel', date: 'ส. 14 พ.ย. 2569', dateEn: 'Sat 14 Nov 2026', place: 'ไบเทค บางนา', placeEn: 'BITEC Bang Na',
     status: 'open', public: true, look: { bg: '#2E3B2A', fg: '#F2EAD3', accent: '#E8D9B5', mark: 'word', word: 'TRAILHEAD', cover: '/covers/trailhead-2026.svg' } },
 ];
-export const eventBySlug = (slug: string) => EVENTS.find((e) => e.slug === slug) ?? EVENTS[0];
+/** Events from the database, set by the client store when the state loads (lib/demo.tsx) — so new events made in the admin work on the guest side too. */
+let DB_EVENTS: EventInfo[] = [];
+export const setEventsCache = (list: EventInfo[]) => { DB_EVENTS = list; };
+/** Every event: the database list when loaded, else the sample list. */
+export const allEvents = (): EventInfo[] => (DB_EVENTS.length ? DB_EVENTS : EVENTS);
+export const eventBySlug = (slug: string) => allEvents().find((e) => e.slug === slug) ?? EVENTS.find((e) => e.slug === slug) ?? EVENTS[0];
 
 /** The 8 stages of the Nike journey (J1). */
 export const STAGES = [

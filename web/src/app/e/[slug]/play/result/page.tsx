@@ -1,10 +1,11 @@
 'use client';
-/** T5c — 03 Play: scan the staff QR, then the saved result (Move Type). Design: design/project/T5c-Quiz-Result.dc.html */
-import { useParams } from 'next/navigation';
-import { useState } from 'react';
-import { BackHeader, Btn, H1, Hl, Icon, Main, NikeLogo, Phone, QR, Sim, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
+/** T5c — 03 Play: scan the staff QR (B7) — the QR is a link to this page with a signed token (?r=…) that saves the result once — then the Move Type. Design: design/project/T5c-Quiz-Result.dc.html */
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { BackHeader, Btn, H1, Hl, Icon, Main, NikeLogo, Phone, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
 import { MOVE_LINES, MOVE_TYPES, playGameOf, type PlayResult } from '@/data/stage-screens';
-import type { DemoState } from '@/lib/demo';
+import { stagesDone } from '@/data/event-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -16,25 +17,32 @@ const CORNERS = [
   'right: 22px; bottom: 22px; border-width: 0 3px 3px 0; border-radius: 0 0 12px 0',
 ];
 
-/** Stages done out of 8, from what the demo store knows. */
-function stagesDone(d: DemoState, slug: string) {
-  const joined = d.joined[slug] ? 2 : 0; // 01 Attract + 02 Register
-  return joined + [d.playDone, d.captureStep >= 5, d.aiDone, d.liveGallery.sent, Object.keys(d.games).length > 0].filter(Boolean).length;
-}
-
-export default function PlayResultPage() {
+function PlayResultInner() {
   const { slug } = useParams<{ slug: string }>();
+  const token = useSearchParams().get('r');
   const { t } = useLang();
   const { demo, act } = useDemo();
   const [stamped, setStamped] = useState(false);
+  const [err, setErr] = useState('');
+  const tried = useRef<string | null>(null);
   const game = playGameOf(demo.extra.playGame);
   const saved = demo.extra.playResult as PlayResult | undefined;
+  const joined = !!demo.joined[slug];
 
-  // the staff QR carries the booth score; the server works out the Move Type and gives the points once
-  const scan = async () => { await act({ type: 'play.scan', slug }); setStamped(true); };
+  // opened from the staff QR: save the result once (the server checks the token — one use, 2 minutes)
+  useEffect(() => {
+    if (!token || !joined || tried.current === token) return;
+    tried.current = token;
+    act({ type: 'play.scan', slug, token }).then((r) => {
+      if (r.ok) setStamped(true);
+      else setErr(r.error === 'used' ? t('QR นี้ถูกใช้ไปแล้ว ขอ QR ใหม่จากทีมงาน', 'This QR was already used — ask staff for a new one')
+        : r.error === 'qr' ? t('QR หมดอายุแล้ว (ใช้ได้ 2 นาที) หรือไม่ใช่ของงานนี้ ขอ QR ใหม่จากทีมงาน', 'This QR expired (2 minutes) or is not for this event — ask staff for a new one')
+          : t('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง', 'Could not save — please try again'));
+    });
+  }, [token, joined, slug, act, t]);
 
-  const r = stamped ? saved : undefined;
-  const done = stagesDone(demo, slug);
+  const r = saved && (stamped || !token) ? saved : undefined;
+  const done = Object.values(stagesDone(demo, slug)).filter(Boolean).length;
   const unit = (n: number) => t(`${n} ${game.unitTh}`, `${n} ${game.unitEn}`);
 
   return (
@@ -45,24 +53,26 @@ export default function PlayResultPage() {
           <div style={sx('flex: 1; display: flex; flex-direction: column; gap: 12px')}>
             <div style={sx('display: flex; flex-direction: column; gap: 4px')}>
               <h1 style={sx(`${H1}; font-size: 28px; line-height: 1.2`)}>{t('สแกน QR จากทีมงาน')}</h1>
-              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('ขอ QR ผลเกมจากทีมงานที่ Play Booth แล้วสแกนเพื่อบันทึกผลและคำตอบ')}</span>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('ขอ QR ผลเกมจากทีมงานที่ Play Booth แล้วสแกนด้วยกล้องมือถือเพื่อบันทึกผลและคำตอบ', 'Ask staff at the Play Booth for the result QR and scan it with your phone camera to save your result and answers')}</span>
             </div>
+            {token && !joined && (
+              <div role="status" style={sx('background: var(--surface); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px')}>
+                <b>{t('ต้องเข้าร่วมงานก่อน', 'Join the event first')}</b>
+                <span style={{ color: 'var(--muted)' }}>{t('ลงทะเบียนด้วย CAPTURES ID แล้วสแกน QR อีกครั้ง', 'Register with your CAPTURES ID, then scan the QR again')}</span>
+                <Link href={ev('/register', slug)} style={sx('min-height: 44px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; text-decoration: none')}>{t('ลงทะเบียน', 'Register')}</Link>
+              </div>
+            )}
+            {token && joined && !err && <div role="status" style={sx('font-size: 14px; color: var(--muted); text-align: center')}>{t('กำลังบันทึกผล…', 'Saving your result…')}</div>}
+            {err && <div role="alert" style={sx('background: var(--surface); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: var(--fg)')}>{err}</div>}
             <div style={sx('flex: 1; min-height: 300px; background: #231F20; color: #FFFFFF; border-radius: 24px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; overflow: hidden; padding: 20px')}>
               {CORNERS.map((c) => <span key={c} aria-hidden="true" style={sx(`position: absolute; width: 36px; height: 36px; border-color: #FFFFFF; border-style: solid; ${c}`)} />)}
-              <div style={sx('position: relative; background: #FFFFFF; color: #231F20; border-radius: 20px; padding: 12px 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: rotate(-3deg); box-shadow: 0 10px 30px rgba(0,0,0,.35)')}>
-                <span style={sx('display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600')}>
-                  <span style={sx('height: 22px; padding: 0 8px; border-radius: 999px; background: #DEFF4C; display: inline-flex; align-items: center')}>Staff</span>Play Booth
-                </span>
-                <QR size={132} label={t('QR ผลเกมจากทีมงาน (ตัวอย่าง)')} />
-                <span style={sx('font-size: 14px; color: #5A5654')}>{t(`ผลเกม · ${game.name} ${game.score} ${game.unitTh}`, `Game result · ${game.name} ${game.score} ${game.unitEn}`)}</span>
-                <span aria-hidden="true" style={sx('position: absolute; left: 8px; right: 8px; top: 46%; height: 3px; border-radius: 999px; background: #DEFF4C; box-shadow: 0 0 12px #DEFF4C')} />
-              </div>
-              <span style={sx('font-size: 15px; color: #E4E1DA; text-align: center')}>{t('เล็ง QR ของทีมงานให้อยู่ในกรอบ')}</span>
+              <span style={sx('display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; background: #FFFFFF; color: #231F20; border-radius: 999px; padding: 6px 12px')}>
+                <span style={sx('height: 22px; padding: 0 8px; border-radius: 999px; background: #DEFF4C; display: inline-flex; align-items: center')}>Staff</span>Play Booth
+              </span>
+              <Icon name="scan" size={56} sw={1.5} />
+              <span style={sx('font-size: 15px; color: #E4E1DA; text-align: center')}>{t('เปิดกล้องมือถือ เล็ง QR ของทีมงาน แล้วแตะลิงก์ที่ขึ้นมา', 'Open your phone camera, point it at the staff QR and tap the link that appears')}</span>
             </div>
-            <div style={sx('display: flex; flex-direction: column; gap: 10px')}>
-              <Sim onClick={scan}>{t('สแกน QR ทีมงานสำเร็จ')}</Sim>
-              <span style={sx('font-size: 14px; color: var(--muted); text-align: center')}>{t('สแกนไม่ได้? ให้ทีมงานสแกน Move Pass ของคุณแทน')}</span>
-            </div>
+            <span style={sx('font-size: 14px; color: var(--muted); text-align: center')}>{t('กล้องเปิดไม่ได้? ให้ทีมงานส่งลิงก์ผลเกมให้แทน', 'Camera won’t open? Ask staff to send you the result link instead')}</span>
           </div>
         ) : (
           <div style={sx('flex: 1; display: flex; flex-direction: column; gap: 12px')}>
@@ -124,4 +134,8 @@ export default function PlayResultPage() {
       <TabBar active="quests" slug={slug} />
     </Phone>
   );
+}
+
+export default function PlayResultPage() {
+  return <Suspense fallback={null}><PlayResultInner /></Suspense>;
 }

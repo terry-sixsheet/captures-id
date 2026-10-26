@@ -3,10 +3,9 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
 import { REPORT_TABS } from '@/data/admin-results';
-import { eventBySlug } from '@/data/sample';
-import { HBar, Kpis, Status } from './kit';
+import { HBar, Kpis } from './kit';
 import { sx } from '@/lib/sx';
 import type { Reports } from '@/server/admin';
 
@@ -17,29 +16,26 @@ const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 export default function EventDashboard() {
   const { slug } = useParams<{ slug: string }>();
-  const event = eventBySlug(slug);
-  const [r, setR] = useState<Reports | null>(null);
-  useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
+  const event = useEventHead(slug);
+  const [r, setR] = useState<(Reports & { booths: { code: string; sessions: number; held: number; last: string }[] }) | null>(null);
+  useEffect(() => { fetch(`/api/admin/reports?event=${slug}&extra=1`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
 
   const reg = r?.registered ?? 0;
   const maxHour = Math.max(1, ...(r?.perHour.map((h) => h.n) ?? [1]));
   return (
     <AdminShell crumbs={[['Reports', ae('/reports', slug)], 'Dashboard']} current="Reports" subtabs={REPORT_TABS(slug)} currentTab={ae('/reports', slug)}
       aside={<>
-        <Section title="Live now" sub="Booth heartbeats are not connected yet — sample statuses">
-          {/* sample: booth online / queue status needs the booth software's heartbeat (Phase 1) */}
-          {[['K1 LED portal', 'Entrance', 'Online'], ['B-06 Play Booth', '2 staff phones', 'Online'], ['B-04 Captures booth', r ? `${n(r.sessions.done)} sessions so far` : 'Queue 4 min', 'Online'],
-            ['AI page (phones)', r ? `${n(r.perStage['05'])} AI images` : '3 in queue · avg 7.8 s', 'Online'], ['K4 Game Booth', 'Tap challenge', 'Online']].map(([nm, s, st]) => (
-            <Setting key={nm} label={nm} sub={s}><Status>{st}</Status></Setting>
-          ))}
-          <Btn icon="booth" href={ae('/booths', slug)}>Booths & Media</Btn>
+        <Section title="Booths" sub="Booth codes reported by the booth software · online status comes with Phase 1">
+          {r && r.booths.length === 0 && <Note>No booth session yet.</Note>}
+          {(r?.booths ?? []).map((b) => <Setting key={b.code} label={b.code} sub={`${n(b.sessions)} session${b.sessions === 1 ? '' : 's'}${b.held ? ` · ${b.held} waiting to be claimed` : ''} · last ${b.last}`}><Chip kind="ink">{n(b.sessions)}</Chip></Setting>)}
+          <Btn icon="booth" href={ae('/booths/sessions', slug)}>Booths & Media</Btn>
         </Section>
         <Section title="Definitions">
           <Note>Registered = passes issued for this event. A stage is done as defined in Journey (J1). Guests can do 03–08 in any order, so stages don’t add up like a classic funnel. Every number on this page is counted from the database.</Note>
         </Section>
       </>}>
       <TitleBlock title="Event dashboard"
-        sub={`${event.name} · numbers come straight from the database when the page opens. Stages give play data, not prizes — this is the whole journey at a glance.`}
+        sub={`${event?.name ?? '…'} · numbers come straight from the database when the page opens. Stages give play data, not prizes — this is the whole journey at a glance.`}
         right={<Btn icon="up" href={ae('/reports/export', slug)}>Export</Btn>} />
       <Kpis items={[
         ['Registered', r ? n(reg) : '…', r ? `${n(r.finishedAll)} finished all stages` : ''],

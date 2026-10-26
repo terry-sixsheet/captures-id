@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Btn, Chip, EB, H1, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
 import { PLAY_GAMES, playGameOf } from '@/data/stage-screens';
+import { playGamesOn } from '@/data/event-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -27,6 +28,8 @@ export default function PlayIntro() {
   const { t } = useLang();
   const { demo, act } = useDemo();
   const picked = playGameOf(demo.extra.playGame).key;
+  const on = playGamesOn(demo, slug);
+  const games = PLAY_GAMES.filter((g) => !on || on.includes(g.key)); // the organizer's list (J3)
   return (
     <Phone>
       <div style={sx('height: 236px; flex: none; background: var(--surface-2); border-radius: 0 0 24px 24px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 20px')}>
@@ -40,7 +43,7 @@ export default function PlayIntro() {
       <Main pad="18px 20px 24px" gap={12}>
         <span style={sx('font-size: 17px; font-weight: 600')}>{t('เลือกเกมที่จะเล่นที่บูธ')}</span>
         <span style={sx('font-size: 14px; color: var(--muted); margin-top: -6px')}>{t('เกมออฟไลน์ เล่นกับทีมงานที่ Play Booth — ไม่ต้องใช้มือถือตอนเล่น')}</span>
-        {PLAY_GAMES.map((g) => {
+        {games.map((g) => {
           const on = g.key === picked;
           return (
             <button key={g.key} type="button" aria-pressed={on} onClick={() => act({ type: 'pref.set', slug, key: 'playGame', value: g.key })}

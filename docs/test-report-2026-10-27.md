@@ -74,22 +74,35 @@ Legend: **in** = the screen where the value is entered (guest / admin / booth) �
 | done → points once per session | `POST /api/booth/session/<id>/done` | PointEntry | points back to the booth; C1, P6 | ✅ |
 | Claim of a held session by SMS code | H10 | BoothSession.participationId, claimedAt | H10 done, P6, C1 | ✅ |
 
-### Admin
+### Admin (28 Oct 2026 — lean and minimal pass: every control left does something real)
 
-| Screen | What it should take in / show | Today | |
+| Screen | What it takes in / shows | Today | |
 |---|---|---|---|
-| W2 Coupons | add / edit / switch off / remove coupons per event | **database** (removing a redeemed coupon only switches it off) | ✅ |
-| W3 Redemptions & code check | every code, mark used, export | **database** — every code of the event (`GET /api/admin/redemptions`), mark used through `code.used` | ✅ (export CSV not built) |
-| W1 Point rules | points per stage, caps | **database** (28 Oct) — reads `PointRule`, saves with `admin.pointRules.save`; C1 "how to earn" and P6 "+20 per session" read the same rows; stats from `PointEntry` | ✅ (redeem-until date and per-guest ceiling are sample) |
-| R3 Participants, R4 participant 360 | participants + answers + consents + stages + points out · search | **database** (28 Oct) — `GET /api/admin/participants` (+ `&id=`): nickname, masked phone, pass number, joined date / source, group · zone, Move Type, stages done, Live Gallery state, marketing, last activity, points; 360 = timeline, quiz answers, media, consents with versions, points, coupons. Common fields only while share-with-brand is given. "Show full number" = `admin.participant.reveal` (logged) | ✅ (resend / re-issue pass and "same person" are still prototype buttons) |
-| R1 Registration form, R2 pass design | questions + pass message in | sample — nothing stored yet (each guest's answers are stored in `EventParticipation.answers`) | ⚠️ |
-| E1 Events, E3 overview, E4 settings, E6 look & link | event name, dates, place, status, public/private, pass name / prefix, consent versions, delete date in · counts out | **database** (28 Oct) — `GET /api/admin/events` (list + counts) and `?event=` (fields, point rules, change log from `AuditLog`); saves with `admin.event.save`; E6 public switch and name save; "where guests came from" from `EventParticipation.source` | ✅ (capacity, opening hours, hub sub-line, look switches, invite code are sample) |
-| E2 Create event, E5 status rules | wizard · doc page | prototype / document — not stored | ⚠️ |
-| J1–J7 Journey stage setups | which stages are on, their settings | sample — nothing stored yet | ⚠️ |
-| B5 Capture sessions, B6 Live Gallery review | sessions + media out · approve / hide / restore in | **database** (28 Oct) — `GET /api/admin/sessions` (booth sessions incl. held-by-phone + AI results), `GET /api/admin/gallery` (sent / approved / hidden / withdrawn); approve / hide / restore = `admin.gallery.set` → `Media.liveGallery`, logged; the guest's P6 / P7 show "on screen" at once | ✅ (projector export is sample) |
-| B1 registry, B2 assignment, B3/B4 console, B7 Play staff phone | devices, heartbeats · staff score in | sample — no device table; B7 score → guest scan is simulated | ⚠️ |
-| D1 Reports dashboard | counts | **database** (28 Oct) — `GET /api/admin/reports`: registered, finished all 8, per-stage completion, booth sessions, media by kind, Live Gallery states, points given / spent, coupons issued / used, runner groups, Move Types, top quiz answers, registrations per hour, games, profile, marketing % | ✅ ("Live now" booth statuses are sample) |
-| D2 media gallery, D3 export | media tiles, consent-checked export | sample — Media holds the real rows | ⚠️ |
-| A1 Members (CAPTURES staff), A2 team sign-in, S1–S3 settings, consent texts, integrations | staff accounts, consent versions | sample — no Staff table yet; consent versions live on Event (shareVersion / mktVersion) | ⚠️ |
+| E1 Events | every event with counts | **database** (`GET /api/admin/events`) | ✅ |
+| E2 Create event | name, brand, dates, venue, pass, look → a real event | **database** (`admin.event.create`), 3 steps | ✅ |
+| E3 Overview | KPIs, stages, checklist, activity, booths | **database** (`/api/admin/reports?extra=1`) | ✅ |
+| E4 Event settings | status, basics, pass, consent versions, delete date, change log, delete all event data | **database** (`admin.event.save`, `admin.event.purge`) | ✅ |
+| E6 Look & link | public switch, name, colours + cover (read), QR download, where guests came from | **database** (`admin.event.save`, `/api/admin/link-qr`) | ✅ |
+| R1 Form | what the form asks + how guests answered | read-only + **database** counts | ✅ (form fixed for Phase 1) |
+| R2 Pass | pass name + prefix | **database** (`admin.event.save`) | ✅ |
+| R3 / R4 Participants | list, search, saved-view filters, 360, logged phone reveal | **database** | ✅ |
+| J1 Journey | stage on/off, counts | **database** (`Event.journey`, `admin.journey.save`) → P4 / P7 / P6 follow | ✅ |
+| J2 Attract | previews, real link + QR download | **database** | ✅ |
+| J3 Play | booth games on/off, quiz (read), rules | **database** → T5a follows | ✅ |
+| J4 Capture | frames on/off, Live Gallery (06) switch, booth API facts | **database** → P6 follows | ✅ |
+| J5 AI | stage on/off, facts | **database** | ✅ (no AI provider) |
+| J6 Game | games on/off, rules | **database** → T6a follows | ✅ |
+| J7 Profile | result cards follow J1, points state | **database** | ✅ |
+| B5 Capture sessions | sessions + AI results, held-by-phone | **database** | ✅ |
+| B6 Live Gallery | approve / hide / restore, CSV list export, last export + changes since | **database** (`admin.gallery.*`, `/api/admin/export?kind=gallery`) | ✅ |
+| B7 Play Booth staff phone | game + score → real QR (signed link, one use, 2 min), sees the scan | **database** (`/api/admin/play-qr`, `play.scan` with token) | ✅ |
+| W1 Point rules | points + caps per stage | **database** → C1 / P6 | ✅ |
+| W2 Coupons | add / edit / off / remove | **database** | ✅ |
+| W3 Redemptions | every code, mark used, CSV export | **database** | ✅ |
+| D1 Dashboard | counts, booths | **database** | ✅ |
+| D2 Media gallery | every media row with filters and details | **database** (`/api/admin/media`) | ✅ (no files until the booth uploads them) |
+| D3 Export center | 6 CSV exports, consent filter, audit log | **database** (`/api/admin/export`) | ✅ |
+| A1 Members | every CAPTURES ID, search, events joined, logged phone reveal | **database** (`/api/admin/members`) | ✅ (CAPTURES staff only — no sign-in yet) |
+| Removed 28 Oct | A2 sign-in, E5, B1–B4, S1–S3, M1/M2 and the dead controls listed in `docs/decisions.md` | — | — |
 
 **Summary:** every guest-facing input is stored and shown back (guest side = 100 % wired). The admin side writes only coupons and code checks; the other admin screens still read sample data although the tables behind them are filled by the guests' real actions. That is the next build step if Krit wants the admin side live: participants (R2/R3), reports (D1), booths & Live Gallery (B1/B6), point rules (W1), event settings (E1–E6), then team sign-in (A2).

@@ -1,5 +1,5 @@
 /** Builds the guest's state (the DemoState shape every page reads) from the database. */
-import { EMPTY, type Coupon, type DemoState, type PointRule } from '@/lib/state';
+import { EMPTY, type Coupon, type DemoState, type EventPublic, type JourneyConfig, type PointRule } from '@/lib/state';
 import { db } from './db';
 
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -16,18 +16,22 @@ export const MAIN_EVENT = 'nike-move-bkk';
 
 type Prefs = Record<string, unknown>;
 
-export async function couponsByEvent(): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]> }> {
-  const events = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } }, pointRules: { orderBy: { stage: 'asc' } } } });
+export async function couponsByEvent(): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]>; journey: Record<string, JourneyConfig>; events: EventPublic[] }> {
+  const events = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } }, pointRules: { orderBy: { stage: 'asc' } } }, orderBy: { dateEn: 'asc' } });
   const coupons: Record<string, Coupon[]> = {};
   const pointRules: Record<string, PointRule[]> = {};
+  const journey: Record<string, JourneyConfig> = {};
+  const list: EventPublic[] = [];
   for (const e of events) {
+    journey[e.slug] = (e.journey ?? {}) as JourneyConfig;
+    list.push({ slug: e.slug, name: e.name, brand: e.brand, date: e.dateTh, dateEn: e.dateEn, place: e.placeTh, placeEn: e.placeEn, status: e.status as EventPublic['status'], public: e.isPublic, look: e.look as EventPublic['look'], passName: e.passName });
     coupons[e.slug] = e.coupons.map((c) => ({
       id: c.id, th: c.th, en: c.en, whereTh: c.whereTh, whereEn: c.whereEn, cost: c.cost, stock: c.stock,
       left: Math.max(0, c.stock - c.issuedBase - c._count.codes), perPerson: c.perPerson, on: c.on, icon: c.icon, prefix: c.prefix,
     }));
     pointRules[e.slug] = e.pointRules.map((r) => ({ stage: r.stage, points: r.points, limitKind: r.limitKind, cap: r.cap }));
   }
-  return { coupons, pointRules };
+  return { coupons, pointRules, journey, events: list };
 }
 
 /** Best result per game for every guest at an event, excluding one member — nickname only, top 10. */
@@ -52,10 +56,10 @@ async function leaderboards(eventSlug: string, exceptMemberId: string | null) {
 }
 
 export async function buildState(memberId: string | null): Promise<DemoState> {
-  const { coupons, pointRules } = await couponsByEvent();
+  const { coupons, pointRules, journey, events } = await couponsByEvent();
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
-  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
+  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
   if (!memberId) return base;
   const m = await db.member.findUnique({
     where: { id: memberId },

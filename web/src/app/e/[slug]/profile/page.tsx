@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
-import { distanceOf, freqOf, maskPhone, moveTypeOf, regOf, stagesDone } from '@/data/event-screens';
+import { distanceOf, freqOf, maskPhone, moveTypeOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
 import { GAMES, QUIZ, eventBySlug } from '@/data/sample';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -125,26 +125,26 @@ export default function Profile() {
         </Link>
 
         <Box title={t('ผลจากแต่ละ Quest')} right={t('6 จาก 8 สเตจ').replace('6', String(count))} pad="12px 16px 6px">
-          <Result code="03" name="Play" done={done.play}
+          {stageOn(demo, slug, '03') && <Result code="03" name="Play" done={done.play}
             value={done.play ? <><Hl>{mt.type}</Hl> {mt.pct}%</> : notYet}
             detail={done.play ? t(`Touch Reaction 32 ครั้ง · Quiz 4 ข้อ: ${quizBits} …`, `Touch Reaction 32 taps · 4-question quiz: ${quizBits} …`) : t('Play Booth · Quiz 4 ข้อ')}
-            link={done.play ? undefined : { href: ev('/play', slug), label: t('ไปเล่น →', 'Go play →') }} />
+            link={done.play ? undefined : { href: ev('/play', slug), label: t('ไปเล่น →', 'Go play →') }} />}
           <Result code="04" name="Capture" done={done.capture}
             value={done.capture ? t('4 รูป + GIF') : notYet}
             detail={done.capture ? t('กรอบ Half 21K · พิมพ์ 1 ใบ · 14:15') : t('Captures booth B-04')}
             link={{ href: ev('/captures', slug), label: done.capture ? t('ดาวน์โหลดรูป →') : t('ไปที่ตู้ →', 'Go to the booth →') }} />
-          <Result code="05" name="AI" done={done.ai}
+          {stageOn(demo, slug, '05') && <Result code="05" name="AI" done={done.ai}
             value={done.ai ? 'City Runner' : notYet}
             detail={done.ai ? t('รูป AI + วิดีโอ 6 วินาที · 14:20') : t('อัปโหลดรูป · AI ทำให้')}
-            link={done.ai ? { href: ev('/ai/result', slug), label: t('ดาวน์โหลด →') } : { href: ev('/ai', slug), label: t('ทำรูป AI →', 'Make an AI image →') }} />
-          <Result code="06" name="Live Gallery" done={done.gallery}
+            link={done.ai ? { href: ev('/ai/result', slug), label: t('ดาวน์โหลด →') } : { href: ev('/ai', slug), label: t('ทำรูป AI →', 'Make an AI image →') }} />}
+          {stageOn(demo, slug, '06') && <Result code="06" name="Live Gallery" done={done.gallery}
             value={galleryOnScreen ? t('ขึ้นจอแล้ว') : demo.liveGallery.sent ? t('ส่งแล้ว · รอทีมงานเลือก') : notYet}
             detail={galleryOnScreen ? t('รูป 3 · ทีมงานเลือกขึ้นจอ 14:30') : demo.liveGallery.sent ? t(`รูป ${demo.liveGallery.photo ?? 3} · รอทีมงานเลือก`, `Photo ${demo.liveGallery.photo ?? 3} · waiting for staff`) : t('เลือกรูปในแท็บ Captures booth')}
-            link={{ href: ev('/captures', slug), label: t('ดูในแท็บ Captures booth →') }} />
-          <Result code="07" name="Game" done={done.game}
+            link={{ href: ev('/captures', slug), label: t('ดูในแท็บ Captures booth →') }} />}
+          {stageOn(demo, slug, '07') && <Result code="07" name="Game" done={done.game}
             value={demo.games.tap ? `Tap challenge ${demo.games.tap}` : done.game ? Object.entries(demo.games)[0].join(' ') : notYet}
             detail={GAMES.map((g) => `${lang === 'en' ? g.typeEn : g.typeTh} ${g.key === 'spin' ? '' : demo.games[g.key] ?? '—'}`.trim()).join(' · ') + (lang === 'en' ? ' (no score)' : ' ไม่มีคะแนน')}
-            link={{ href: ev(done.game ? '/games/results' : '/games', slug), label: done.game ? t('ดูผลเกม →') : t('ไปเล่นเกม →', 'Play a game →') }} />
+            link={{ href: ev(done.game ? '/games/results' : '/games', slug), label: done.game ? t('ดูผลเกม →') : t('ไปเล่นเกม →', 'Play a game →') }} />}
         </Box>
 
       </Main>

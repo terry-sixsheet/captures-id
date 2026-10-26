@@ -24,19 +24,18 @@ export default function CaptureSessions() {
   const rows = (all ?? []).filter((s) => (f.Stage === '04 + 05' || s.stage === f.Stage) && (f.Booth === 'All' || s.booth === f.Booth) && (f.Status === 'All' || s.status.startsWith(f.Status)));
 
   return (
-    <AdminShell crumbs={[['Booths & Media', a('/booths')], 'Capture sessions']} current="Booths & Media" subtabs={boothTabs(a)} currentTab={a('/booths/sessions')}
+    <AdminShell crumbs={[['Booths & Media', a('/booths/sessions')], 'Capture sessions']} current="Booths & Media" subtabs={boothTabs(a)} currentTab={a('/booths/sessions')}
       aside={<>
         <Section title="Waiting to be claimed" sub="Phone number typed at the booth (H10)">
           <Setting label="Held sessions" sub="Photos + points arrive when the owner claims with an SMS code; dropped after 7 days"><Chip kind={stats.waitingClaim ? 'warn' : 'muted'}>{n(stats.waitingClaim)}</Chip></Setting>
           <Setting label="AI results" sub="Made on the guest’s phone (05) — no booth"><Chip kind="ink">{n(stats.ai)}</Chip></Setting>
         </Section>
         <Section title="If a booth goes offline">
-          <Note>Photos stay on the booth and upload when it is back. The guest’s phone shows “กำลังส่งรูป” until then. See B4 for every state.</Note>
-          <Btn href={a('/booths/states')}>Console states (B4)</Btn>
+          <Note>Photos stay on the booth and upload when it is back; every call carries the session ID, so nothing is lost or counted twice. Booth status and heartbeats come with the booth software (Phase 1).</Note>
         </Section>
       </>}>
       <TitleBlock title="Capture sessions" sub="One session per guest per booth visit. Calls from booths carry the session ID, so a repeat never makes a second session." />
-      <Kpis big={26} items={[['Sessions', all ? n(stats.total) : '…', `04 Capture ${n(stats.capture)} · 05 AI ${n(stats.ai)}`], ['Processing now', all ? n(stats.processing) : '…', 'started, no photos yet'], ['Waiting · claim by phone', all ? n(stats.waitingClaim) : '…', 'typed number at the booth'], ['Failed', '0', 'nothing waiting for staff']]} />
+      <Kpis big={26} items={[['Sessions', all ? n(stats.total) : '…', `04 Capture ${n(stats.capture)} · 05 AI ${n(stats.ai)}`], ['Processing now', all ? n(stats.processing) : '…', 'started, no photos yet'], ['Waiting · claim by phone', all ? n(stats.waitingClaim) : '…', 'typed number at the booth']]} />
       <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
         {Object.keys(FILTERS).map((k) => (
           <button key={k} type="button" onClick={() => next(k)} aria-label={`${k}: ${f[k]} (click to change)`}

@@ -58,10 +58,26 @@ export const nowHM = () => {
   return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
 };
 
+/** J1–J7 switches for this event (Event.journey): which stages, frames, games and booth games are on. */
+export function journeyOf(demo: DemoState, slug: string) {
+  return demo.journey[slug] ?? {};
+}
+export const stageOn = (demo: DemoState, slug: string, code: string) => !(journeyOf(demo, slug).stagesOff ?? []).includes(code);
+/** The frames guests can pick on P6 (J4). */
+export function framesOf(demo: DemoState, slug: string): Frame[] {
+  const keys = journeyOf(demo, slug).frames;
+  const list = keys ? FRAMES.filter((f) => keys.includes(f.key)) : FRAMES;
+  return list.length ? list : FRAMES;
+}
+/** The games on the T6a list (J6). */
+export const gamesOn = (demo: DemoState, slug: string) => journeyOf(demo, slug).games ?? null;
+/** The booth games on the T5a list (J3). */
+export const playGamesOn = (demo: DemoState, slug: string) => journeyOf(demo, slug).playGames ?? null;
+
 /** W1 earn rules as the guest reads them on C1 / P6 (from `demo.pointRules[slug]`; the sample wording when the event has none). */
 export function earnRulesOf(demo: DemoState, slug: string) {
   const rules = demo.pointRules[slug] ?? [];
-  if (!rules.length) return EARN_RULES;
+  if (!rules.length) return [] as typeof EARN_RULES; // points are off for this event (no earn rules yet)
   const r = (stage: string) => rules.find((x) => x.stage === stage);
   const out: typeof EARN_RULES = [];
   const cap = r('04'); if (cap) out.push({ th: 'ถ่ายรูปที่ตู้ CAPTURES', en: 'Photos at the CAPTURES booth', points: `+${cap.points} / รอบ${cap.cap ? ` · สูงสุด ${cap.cap} รอบ` : ''}`, pointsEn: `+${cap.points} / session${cap.cap ? ` · max ${cap.cap}` : ''}` });

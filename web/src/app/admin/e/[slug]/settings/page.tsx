@@ -5,7 +5,7 @@ import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import type { EventPatch } from '@/lib/actions';
 import type { EventDetail } from '@/server/admin';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock, ToggleRow } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { Status, useSlug } from '@/app/admin/events/_kit';
 
 const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
@@ -27,6 +27,7 @@ export default function EventSettings() {
   const [ev, setEv] = useState<EventDetail | null>(null);
   const [draft, setDraft] = useState<EventPatch>({});
   const [msg, setMsg] = useState('');
+  const [purge, setPurge] = useState<string | null>(null); // the typed event name, while the danger box is open
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/admin/events?event=${slug}`).then((x) => x.json()).catch(() => null);
@@ -59,8 +60,8 @@ export default function EventSettings() {
           {ev.status === 'open' && <Btn kind="primary" onClick={() => save({ status: 'live' }, 'Status')}>Go live</Btn>}
           {ev.status === 'live' && <Btn onClick={() => save({ status: 'ended' }, 'Status')}>End event now</Btn>}
           {ended && <Btn onClick={() => save({ status: 'live' }, 'Status')}>Undo — back to Live</Btn>}
-          <Btn href="/admin/events/status">See status rules (E5)</Btn>
         </div>
+        <Note>Draft: nothing is public. Published: guests can register and get a pass. Live: booths and stages run. Completed: booths stop; guests keep their photos and profile until the delete date.</Note>
       </Section>
       <Section title="Basics" num={2}>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}><Input label="Event name" value={field('name')} onChange={set('name')} /></div>
@@ -74,31 +75,36 @@ export default function EventSettings() {
           {dirty && <Btn onClick={() => { setDraft({}); setMsg(''); }}>Cancel</Btn>}
         </div>
       </Section>
-      <Section title="Language, brand, links" num={3}>
-        <Setting label="Language" sub="Thai and English · guests switch in the header"><Chip kind="ink">TH · EN</Chip></Setting>
-        <Setting label="Look" sub={`${ev.brand} colours on key moments`}><Btn href={ae('/settings/look', slug)}>Event look & link (E6)</Btn></Setting>
+      <Section title="Look & link" num={3}>
+        <Setting label="Look" sub={`${ev.brand} colours and cover on key moments`}><Btn href={ae('/settings/look', slug)}>Event look & link (E6)</Btn></Setting>
         <Setting label="Direct link" sub={ev.isPublic ? 'Public · listed on the CAPTURES ID events hub' : 'Private · only the link or QR opens it'}><span style={sx('font-variant-numeric: tabular-nums; font-size: 13px')}>captures.id/e/{slug}</span></Setting>
       </Section>
-      <Section title="Guest media" num={4}>
-        <ToggleRow label="Guests can download their photos and videos" sub={`From the Captures booth tab${ev.retentionText ? `; originals kept until ${ev.retentionText}` : ''}`} />
-        <ToggleRow label="Small event mark on downloads" sub={`Bottom corner, ${ev.name}`} />
-        <Note>Social sharing was removed from the journey; guests share by saving their own files.</Note>
-      </Section>
-      <Section title="Data & consent" num={5}>
+      <Section title="Data & consent" num={4}>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
           <Input label="Share-with-brand consent version" value={field('shareVersion')} onChange={set('shareVersion')} mono />
           <Input label="Marketing consent version" value={field('mktVersion')} onChange={set('mktVersion')} mono />
           <Input label="Delete event data on (YYYY-MM-DD, empty = keep)" value={(draft.retentionUntil ?? ev.retentionUntil ?? '') as string} onChange={(v) => { setMsg(''); setDraft((d) => ({ ...d, retentionUntil: v.trim() || null })); }} mono />
         </div>
-        <Setting label="Consents" sub={`Share with ${ev.brand} ${ev.shareVersion} · marketing ${ev.mktVersion} · Live Gallery v1.0 (CAPTURES ID privacy is platform-wide)`}><Btn href="/admin/settings/consent">Consent & privacy</Btn></Setting>
+        <Setting label="Consents" sub={`Share with ${ev.brand} ${ev.shareVersion} (required to join) · marketing ${ev.mktVersion} (optional) · Live Gallery display v1.0 (per photo) · CAPTURES ID privacy is platform-wide`} />
         <Setting label="Delete event data on" sub="Photos, profiles, stage activity"><Chip kind="ink">{ev.retentionText ?? 'Not set'}</Chip></Setting>
         <Note>A new consent version asks guests again the next time they open the event; what they agreed to before stays recorded with its version.</Note>
       </Section>
-      <Section title="Danger zone" sub="Event Admin only · logged" num={6}>
-        <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-          <Btn>Archive event</Btn>
-          <button type="button" style={sx('height: 40px; padding: 0 16px; background: #FFFFFF; color: #9B3B2F; border: 1px solid #9B3B2F; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer')}>Delete all event data…</button>
-        </div>
+      <Section title="Danger zone" sub="Logged · cannot be undone" num={5}>
+        {purge === null ? (
+          <div>
+            <button type="button" onClick={() => setPurge('')} style={sx('height: 40px; padding: 0 16px; background: #FFFFFF; color: #9B3B2F; border: 1px solid #9B3B2F; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer')}>Delete all event data…</button>
+          </div>
+        ) : (
+          <div style={sx('display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #FBF1E2; border-radius: 16px')}>
+            <span style={{ fontSize: 13, lineHeight: '18px' }}>Removes every guest record of <b>{ev.name}</b>: {ev.registered} participation{ev.registered === 1 ? '' : 's'} with their answers, consents, stage results, photos, points and coupon codes. CAPTURES IDs, the event itself, its point rules and coupon list stay. Type the event name to confirm.</span>
+            <div style={sx('display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end')}>
+              <Input label="Event name" value={purge} onChange={setPurge} />
+              <button type="button" disabled={purge.trim() !== ev.name} onClick={async () => { const r = await act({ type: 'admin.event.purge', slug, confirm: purge, by: STAFF }); setMsg(r.ok ? `Deleted ${r.removed ?? 0} guest record${r.removed === 1 ? '' : 's'}` : `Could not delete: ${r.error}`); setPurge(null); await load(); }}
+                style={sx(`height: 42px; padding: 0 16px; background: #9B3B2F; color: #FFFFFF; border: 0; border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer${purge.trim() !== ev.name ? '; opacity: .45' : ''}`)}>Delete everything</button>
+              <Btn onClick={() => setPurge(null)}>Cancel</Btn>
+            </div>
+          </div>
+        )}
       </Section>
     </AdminShell>
   );

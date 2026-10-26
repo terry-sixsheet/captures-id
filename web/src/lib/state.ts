@@ -9,6 +9,14 @@ export type Coupon = {
 export type Gender = 'หญิง' | 'ชาย' | 'ไม่ระบุ';
 /** W1 earn rule as the guest sees it: stage 03 / 04 / 07, points, once | per_session | per_game, cap (sessions or points). */
 export type PointRule = { stage: string; points: number; limitKind: string; cap: number | null };
+/** J1–J7 switches per event (Event.journey). A missing key means everything is on. */
+export type JourneyConfig = { stagesOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[] };
+/** An event as the guest screens need it (from the Event table). */
+export type EventPublic = {
+  slug: string; name: string; brand: string; date: string; dateEn: string; place: string; placeEn: string;
+  status: 'live' | 'ended' | 'open' | 'draft'; public: boolean; look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word'; word?: string; cover: string };
+  passName: string;
+};
 
 export type DemoState = {
   signedIn: boolean;
@@ -32,6 +40,10 @@ export type DemoState = {
   coupons: Record<string, Coupon[]>;
   /** earn rules per event slug (what W1 set up; what C1 "how to earn" and P6 show) */
   pointRules: Record<string, PointRule[]>;
+  /** journey switches per event slug (what J1–J7 set up: stages off, frames, games) */
+  journey: Record<string, JourneyConfig>;
+  /** every event in the database (name, dates, look) — guest pages read the event from here */
+  events: EventPublic[];
   /** per-event choices and small results: reg:<slug>, frame:<slug>, playGame, playResult, aiSource, gameMeta, line:<slug>, idLiveGallery, idTrailheadAnswers, idClaimDone, boothSessions:<slug>, profileDone:<slug>, leaderboards:<slug> */
   extra: Record<string, unknown>;
 };
@@ -40,5 +52,5 @@ export const EMPTY: DemoState = {
   signedIn: false,
   member: { nickname: '', phone: '', email: '', birthYear: '', gender: 'ไม่ระบุ', memberCode: '' },
   joined: {}, captureStep: 1, liveGallery: { photo: null, consent: false, sent: false, onScreen: false },
-  points: {}, history: [], redemptions: [], playDone: false, quizAnswers: {}, aiDone: false, games: {}, claimStep: 1, coupons: {}, pointRules: {}, extra: {},
+  points: {}, history: [], redemptions: [], playDone: false, quizAnswers: {}, aiDone: false, games: {}, claimStep: 1, coupons: {}, pointRules: {}, journey: {}, events: [], extra: {},
 };

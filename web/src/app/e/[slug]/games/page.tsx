@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { EB, H1, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
 import { GAMES } from '@/data/sample';
 import { GAME_INFO } from '@/data/stage-screens';
+import { gamesOn } from '@/data/event-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -13,6 +14,8 @@ export default function GameIntro() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
   const { demo } = useDemo();
+  const on = gamesOn(demo, slug);
+  const games = GAMES.filter((g) => !on || on.includes(g.key)); // the organizer's list (J6)
   return (
     <Phone>
       <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 2px')}>
@@ -21,9 +24,9 @@ export default function GameIntro() {
       </header>
       <Main pad="14px 20px 20px" gap={10}>
         <span style={sx('font-size: 15px; color: var(--fg-2)')}>
-          <b style={{ color: 'var(--fg)' }}>{t('4 เกม · 4 ประเภท')}</b>{t(': ความเร็ว · ความไว · ความจำ · เล่นสนุก — เล่นได้ไม่จำกัด จบเกมแล้วดูผลได้ทันที')}
+          <b style={{ color: 'var(--fg)' }}>{t(`${games.length} เกม`, `${games.length} games`)}</b>{t(': ความเร็ว · ความไว · ความจำ · เล่นสนุก — เล่นได้ไม่จำกัด จบเกมแล้วดูผลได้ทันที')}
         </span>
-        {GAMES.map((g) => {
+        {games.map((g) => {
           const fun = g.key === 'spin';
           const info = GAME_INFO[g.key];
           const best = demo.games[g.key] ?? '—';

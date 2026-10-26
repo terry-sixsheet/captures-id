@@ -2,7 +2,7 @@
 /** W3 — Redemptions & code check (staff at a pickup point). Design: design/project/W3-Redemptions.dc.html */
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Field, Note, PhonePreview, QR, Section, Setting, Stats, Table, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Field, Note, PhonePreview, QR, Section, Stats, Table, TitleBlock } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
 import { useDemo } from '@/lib/demo';
 import { sx } from '@/lib/sx';
@@ -49,7 +49,7 @@ export default function Redemptions() {
       </>}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."
-        right={<Btn icon="up">Export CSV</Btn>} />
+        right={<Btn icon="download" href={`/api/admin/export?event=${slug}&kind=redemptions&by=${encodeURIComponent(STAFF)}`}>Export CSV</Btn>} />
       <Section title="Check a code" sub="Type or scan the guest’s code (QR on their coupon page, C3)." num={1}>
         <form onSubmit={(e) => { e.preventDefault(); setChecked(code); }} style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <Field key={fk} label="Code" value={code} mono onChange={(v) => { setCode(v); setChecked(null); }} />
@@ -73,7 +73,7 @@ export default function Redemptions() {
         {checked && !hit && (
           <div role="status" style={sx('background: #F5F4EF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px')}>
             <b style={{ fontSize: 15 }}>Code not found</b>
-            <span style={{ fontSize: 13, color: '#5A5654' }}>“{checked}” isn’t a code from Nike Move Bangkok. Check the letters, or ask the guest to open their coupon (C3).</span>
+            <span style={{ fontSize: 13, color: '#5A5654' }}>“{checked}” isn’t a code from this event. Check the letters, or ask the guest to open their coupon (C3).</span>
           </div>
         )}
         <Note>A used, expired or unknown code shows why in plain words — e.g. “Used at 14:49 by Fah J.” — and can’t be used again.</Note>
@@ -89,10 +89,6 @@ export default function Redemptions() {
             <Chip key="s" kind={r.used ? 'ok' : 'warn'}>{r.used ? 'Used' : 'Issued'}</Chip>,
             <span key="b" style={{ color: '#5A5654' }}>{r.by}</span>,
           ])} />
-      </Section>
-      <Section title="Store codes" sub="Codes Nike checks at its own till." num={3}>
-        <Setting label="How we learn a store code was used" sub="Nike sends a daily CSV of used codes (or an API later)"><Chip kind="warn">Open — agree with Nike</Chip></Setting>
-        <Setting label="Report to the brand" sub="Redeemed and used per coupon, every day at 09:00"><Chip kind="ink">Daily</Chip></Setting>
       </Section>
     </AdminShell>
   );

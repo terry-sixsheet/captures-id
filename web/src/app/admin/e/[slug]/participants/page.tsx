@@ -17,6 +17,7 @@ const n = (x: number) => x.toLocaleString('en-US');
 export default function Participants() {
   const slug = useSlug();
   const [grp, setGrp] = useState('all');
+  const [view, setView] = useState<'' | 'all8' | 'stuck' | 'waiting' | 'marketing'>('');
   const [q, setQ] = useState('');
   const [all, setAll] = useState<Row[] | null>(null);
   const [stats, setStats] = useState<Stats>({ total: 0, finishedAll: 0, stuck: 0, waitingGallery: 0, marketing: 0 });
@@ -27,26 +28,24 @@ export default function Participants() {
   }, [slug]);
 
   const needle = q.trim().toLowerCase();
-  const rows = (all ?? []).filter((p) => (grp === 'all' || p.group === grp)
+  const byView = (p: Row) => view === '' || (view === 'all8' ? p.done === 8 : view === 'stuck' ? p.done === 2 : view === 'waiting' ? p.gallery === 'Waiting' : p.marketing);
+  const rows = (all ?? []).filter((p) => (grp === 'all' || p.group === grp) && byView(p)
     && (!needle || p.nick.toLowerCase().includes(needle) || p.contact.includes(needle) || p.passNo.toLowerCase().includes(needle) || p.passNo.toLowerCase().replace('#', '').includes(needle.replace('#', ''))));
 
   return (
     <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Participants']} current="Participants" subtabs={regTabs()} currentTab={ae('/participants')}
       aside={<>
-        <Section title="Saved views">
-          {([['Finished all stages', 'Stages done = 8', stats.finishedAll], ['Stuck after Register', 'Only 01–02 done', stats.stuck], ['Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['Marketing opt-in', 'For news by SMS / LINE', stats.marketing]] as const).map(([a, b, c]) => (
-            <Setting key={a} label={a} sub={b}><Chip kind="muted">{n(c)}</Chip></Setting>
+        <Section title="Saved views" sub="Click one to filter the list">
+          {([['all8', 'Finished all stages', 'Stages done = 8', stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (
+            <button key={k} type="button" onClick={() => setView(view === k ? '' : k)} aria-pressed={view === k} style={{ all: 'unset', cursor: 'pointer', display: 'block', borderRadius: 12, background: view === k ? '#F2F8D9' : 'transparent', margin: '0 -8px', padding: '0 8px' }}>
+              <Setting label={a} sub={b}><Chip kind={view === k ? 'ink' : 'muted'}>{n(c)}</Chip></Setting>
+            </button>
           ))}
-        </Section>
-        <Section title="Pass actions" sub="Pick guests in the list first">
-          <Setting label="Resend pass" sub="Same pass again by SMS (or email)" />
-          <Setting label="Re-issue pass" sub="New QR + link; the old one stops working" />
-          <Setting label="Mark as same person" sub="Merge duplicates under one Member ID" />
         </Section>
       </>}>
       <TitleBlock title="Participants"
         sub={<><b style={{ color: '#231F20', fontWeight: 600 }}>{n(stats.total)}</b> with a {passName} · {n(stats.finishedAll)} finished all stages · contact details masked unless your role allows them</>}
-        right={<><Btn icon="chat">Resend pass (SMS)</Btn><Btn href={ae('/reports/export', slug)} icon="up">Export</Btn></>} />
+        right={<Btn href={ae('/reports/export', slug)} icon="download">Export</Btn>} />
       <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
         <label style={sx('height: 36px; width: 240px; padding: 0 12px; border: 1px solid #E4E1DA; border-radius: 999px; background: #FFFFFF; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #5A5654')}>
           <Icon name="eye" size={14} />
@@ -60,11 +59,6 @@ export default function Participants() {
               style={{ height: 36, padding: '0 14px', borderRadius: 999, background: on ? '#231F20' : '#FFFFFF', color: on ? '#FFFFFF' : '#231F20', border: `1px solid ${on ? '#231F20' : '#E4E1DA'}`, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>{l}</button>
           );
         })}
-        {['Move Type', 'Stages done', 'Live Gallery', 'Marketing'].map((k) => (
-          <span key={k} style={sx('height: 36px; padding: 0 12px; background: #FFFFFF; border: 1px solid #E4E1DA; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px')}>
-            <span style={{ color: '#5A5654' }}>{k}</span><b style={{ fontWeight: 600 }}>Any</b>
-          </span>
-        ))}
       </div>
       <div style={sx('background: #FFFFFF; border-radius: 20px; overflow-x: auto')}>
         <div style={{ minWidth: 760 }}>
@@ -89,7 +83,7 @@ export default function Participants() {
           {all !== null && rows.length === 0 && <div style={sx('padding: 14px; border-top: 1px solid #E4E1DA; font-size: 13px; color: #5A5654')}>{all.length ? 'No guest matches this filter.' : 'No one has joined this event yet.'}</div>}
         </div>
       </div>
-      <Note>Showing {rows.length} of {n(stats.total)}. Marking two records as the same person merges their Event Participations under one Member ID (logged).</Note>
+      <Note>Showing {rows.length} of {n(stats.total)}. Contact details are masked; a full number is shown only on the guest’s 360 and logged.</Note>
     </AdminShell>
   );
 }

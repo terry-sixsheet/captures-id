@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { CapturesLogo, Chip, Icon, Main, NikeLogo, Phone, QR, TabBar, ev } from '@/components/guest/ui';
-import { FRAMES, boothSessions, captureRuleOf, distanceOf, frameOf, regOf, type Frame } from '@/data/event-screens';
+import { boothSessions, captureRuleOf, distanceOf, frameOf, framesOf, regOf, stageOn, type Frame } from '@/data/event-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -109,7 +109,7 @@ export default function CapturesBooth() {
           <Chip kind="accent">{t('แนะนำจากกลุ่ม Half').replace('Half', group)}</Chip>
         </div>
         <div role="radiogroup" aria-label={t('เลือกกรอบรูป')} style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px')}>
-          {FRAMES.map((f) => {
+          {framesOf(demo, slug).map((f) => {
             const on = frame.key === f.key;
             return (
               <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => pickFrame(f.key)}
@@ -160,7 +160,7 @@ export default function CapturesBooth() {
               })}
             </div>
 
-            <section aria-labelledby="lg-title" style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px')}>
+            {stageOn(demo, slug, '06') && <section aria-labelledby="lg-title" style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px')}>
               <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 8px')}>
                 <b id="lg-title" style={sx('font-size: 16px; font-weight: 600')}>{t('ส่งขึ้นจอ Live Gallery')}</b>
                 <Chip>06 Live Gallery</Chip>
@@ -200,7 +200,7 @@ export default function CapturesBooth() {
                   </span>
                 </div>
               )}
-            </section>
+            </section>}
           </div>
         )}
 

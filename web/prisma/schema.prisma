@@ -89,6 +89,7 @@ model Event {
   mktVersion     String               @default("v1.0")
   liveGallery    Boolean              @default(false)
   retentionUntil DateTime?
+  journey        Json                 @default("{}") // J1–J7: { stagesOff: ['05'], frames: ['half', …], games: ['tap', …], playGames: ['touch', …] } — missing key = everything on
   participations EventParticipation[]
   pointRules     PointRule[]
   coupons        Coupon[]

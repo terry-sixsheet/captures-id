@@ -2,7 +2,7 @@
   "name": "captures-id-web",
   "version": "0.1.0",
   "private": true,
-  "description": "CAPTURES ID \u2014 local clickable app (no database yet). Sample data in src/data, guest clicks kept in the browser.",
+  "description": "CAPTURES ID — local clickable app (no database yet). Sample data in src/data, guest clicks kept in the browser.",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -19,11 +19,13 @@
     "@prisma/client": "6.19.3",
     "next": "15.5.28",
     "prisma": "6.19.3",
+    "qrcode": "^1.5.4",
     "react": "19.1.10",
     "react-dom": "19.1.10"
   },
   "devDependencies": {
     "@types/node": "20.17.58",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "19.1.17",
     "@types/react-dom": "19.1.11",
     "tsx": "4.19.2",

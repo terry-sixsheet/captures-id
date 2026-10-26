@@ -20,7 +20,7 @@ export type Action =
   | { type: 'pref.set'; slug: string; key: string; value: unknown } // frame, playGame, aiSource, line …
   // stages
   | { type: 'quiz.answer'; slug: string; idx: number; answer: string | null }
-  | { type: 'play.scan'; slug: string }
+  | { type: 'play.scan'; slug: string; token: string } // the staff QR (B7) — a signed link that carries game + score, one use, 2 minutes
   | { type: 'ai.done'; slug: string }
   | { type: 'gallery.pick'; slug: string; photo: number }
   | { type: 'gallery.send'; slug: string }
@@ -36,6 +36,10 @@ export type Action =
   | { type: 'admin.pointRules.save'; slug: string; rules: PointRuleInput[]; by?: string } // W1
   | { type: 'admin.event.save'; slug: string; patch: EventPatch; by?: string } // E4 / E6
   | { type: 'admin.participant.reveal'; slug: string; id: string; by?: string } // R4 "Show full number (logged)"
+  | { type: 'admin.member.reveal'; id: string; by?: string } // A1
+  | { type: 'admin.journey.save'; slug: string; journey: JourneyInput; by?: string } // J1–J7 switches
+  | { type: 'admin.event.create'; event: EventCreate; by?: string } // E2
+  | { type: 'admin.event.purge'; slug: string; confirm: string; by?: string } // E4 danger zone: every guest record of the event
   // booth claim (H10)
   | { type: 'claim.verify'; phone: string; code: string }
   | { type: 'claim.create'; nickname: string; share: boolean; marketing: boolean }
@@ -58,6 +62,16 @@ export type EventPatch = Partial<{
   look: Record<string, string>;
 }>;
 
+/** J1–J7 — which stages, frames, games and play games are on. Missing key = everything on; 01, 02, 04 and 08 cannot be turned off. */
+export type JourneyInput = { stagesOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[] };
+
+/** E2 — a new event. */
+export type EventCreate = {
+  name: string; slug?: string; brand: string; dateEn: string; dateTh: string; placeEn: string; placeTh: string;
+  look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word'; word?: string; cover: string };
+  passName: string; passPrefix: string; status: 'draft' | 'open';
+};
+
 /** What an action returns besides the new state. */
 export type ActionResult = {
   ok: boolean;
@@ -70,6 +84,10 @@ export type ActionResult = {
   already?: boolean;
   /** coupon.redeem: the code the guest got */
   code?: string;
-  /** admin.participant.reveal: the full phone number (the reveal is written to the audit log) */
+  /** admin.participant.reveal / admin.member.reveal: the full phone number (the reveal is written to the audit log) */
   phone?: string;
+  /** admin.event.create: the new event's slug */
+  slug?: string;
+  /** admin.event.purge: how many guest records were removed */
+  removed?: number;
 };

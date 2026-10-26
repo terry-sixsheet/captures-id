@@ -41,7 +41,7 @@ export default function Home() {
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
           <Link href="/id" style={pill(true)}>Start as a guest (events hub)</Link>
           <Link href="/e/nike-move-bkk" style={pill(false)}>Nike event link</Link>
-          <Link href="/admin/sign-in" style={pill(false)}>Admin sign-in</Link>
+          <Link href="/admin/events" style={pill(false)}>Admin · events</Link>
           <Link href="/admin/e/nike-move-bkk" style={pill(false)}>Admin event overview</Link>
           <button type="button" onClick={() => reset()} style={pill(false)} title="Best, signed in, joined Nike Move Bangkok, 70 points">Reset demo (Best)</button>
           <button type="button" onClick={() => reset(true)} style={pill(false)} title="Signed out, nothing joined — click the journey from the start">Start fresh (new guest)</button>

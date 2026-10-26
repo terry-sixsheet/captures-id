@@ -3,8 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, Table, TitleBlock } from '@/components/admin/ui';
-import { TEMPLATES } from '@/data/admin-events';
+import { AdminShell, ae, Btn, Note, Section, Table, TitleBlock } from '@/components/admin/ui';
 import { Status } from './_kit';
 
 const FILTERS = ['All', 'Live', 'Published', 'Draft', 'Completed'];
@@ -22,15 +21,10 @@ export default function EventsOverview() {
 
   return (
     <AdminShell nav="org" rail="Events" crumbs={['Events']}
-      aside={<>
-        <Section title="Start from a template">
-          {TEMPLATES.map(([a, b, c]) => <Setting key={a} label={a} sub={b}><Chip kind="ink">{c}</Chip></Setting>)}
-          <Btn href="/admin/events/new">Create from template</Btn>
-        </Section>
-        <Section title="Across events">
-          <Note icon="lock">Each event stands alone: a guest who attends two events keeps one Member ID but has two separate event records. Cross-event matching is off (S2).</Note>
-        </Section>
-      </>}>
+      aside={<Section title="Across events">
+        <Note icon="lock">Each event stands alone: a guest who attends two events keeps one CAPTURES ID but has two separate event records. Nothing crosses events.</Note>
+        <Btn href="/admin/members">Members — CAPTURES ID</Btn>
+      </Section>}>
       <TitleBlock title="Events" sub={events ? `${orgs.join(' · ')} · ${all.length} event${all.length === 1 ? '' : 's'}` : 'Loading…'} right={<Btn kind="primary" icon="plus" href="/admin/events/new">Create event</Btn>} />
 
       {hero && (

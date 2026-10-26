@@ -9,6 +9,7 @@ import { boothTabs, useAe, type LgState } from '@/data/admin-journey';
 
 type Filter = 'all' | LgState;
 type Item = { id: string; name: string; time: string; kind: 'booth' | 'upload' | 'ai'; source: string; band?: string; photo: number; state: LgState; consentVersion: string; hiddenNote?: string };
+type LastExport = { time: string; by: string; rows: number; changesSince: number };
 const MEDIA = { booth: '#F2F8D9', upload: '#3D3D44', ai: '#2F3550' };
 const TAG = { booth: ['Booth', '#FFFFFF', INK], upload: ['Upload', '#FFF1D6', '#9A5B00'], ai: ['AI', '#E3EAFF', '#1F4FD6'] } as const;
 const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
@@ -19,13 +20,11 @@ export default function LiveGallery() {
   const { act } = useDemo();
   const [items, setItems] = useState<Item[] | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
-  const [exp, setExp] = useState<{ at: string; n: number; by: string } | null>(null);
-  const [csv, setCsv] = useState(false);
-  const [changes, setChanges] = useState(0); // approvals / hides since the last export (this browser)
+  const [exp, setExp] = useState<LastExport | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/admin/gallery?event=${slug}`).then((x) => x.json()).catch(() => null);
-    if (r?.ok) setItems(r.items);
+    if (r?.ok) { setItems(r.items); setExp(r.lastExport); }
   }, [slug]);
   useEffect(() => { load(); }, [load]);
 
@@ -33,11 +32,11 @@ export default function LiveGallery() {
   const count = (v: LgState) => list.filter((x) => x.state === v).length;
   const n = { all: list.length, waiting: count('waiting'), approved: count('approved'), hidden: count('hidden'), withdrawn: count('withdrawn') };
   const total = n.approved;
-  const set = async (id: string, v: 'approved' | 'hidden') => { await act({ type: 'admin.gallery.set', slug, mediaId: id, state: v, by: STAFF }); setChanges((c) => c + 1); await load(); };
-  const approveAll = async () => { if (!n.waiting) return; await act({ type: 'admin.gallery.approveAll', slug, by: STAFF }); setChanges((c) => c + n.waiting); await load(); };
-  const doExport = () => { setExp({ at: 'just now', n: total, by: STAFF }); setChanges(0); }; // the ZIP itself is made by the projector export (not built yet) — sample
-  const dirty = changes > 0 || (!exp && n.approved > 0);
-  const exported = !!exp && !dirty;
+  const set = async (id: string, v: 'approved' | 'hidden') => { await act({ type: 'admin.gallery.set', slug, mediaId: id, state: v, by: STAFF }); await load(); };
+  const approveAll = async () => { if (!n.waiting) return; await act({ type: 'admin.gallery.approveAll', slug, by: STAFF }); await load(); };
+  // the projector list = the approved photos as a CSV (order, media id, guest, photo, booth, frame) — logged like every export
+  const doExport = () => { window.location.href = `/api/admin/export?event=${slug}&kind=gallery&only=display&by=${encodeURIComponent(STAFF)}`; setTimeout(load, 1500); };
+  const dirty = total > 0 && (!exp || exp.changesSince > 0);
 
   const fbtn = (id: Filter, label: string, c: number) => {
     const on = filter === id;
@@ -56,36 +55,18 @@ export default function LiveGallery() {
   );
 
   return (
-    <AdminShell crumbs={[['Booths & Media', a('/booths')], 'Live Gallery']} current="Booths & Media" subtabs={boothTabs(a)} currentTab={a('/booths/live-gallery')}
+    <AdminShell crumbs={[['Booths & Media', a('/booths/sessions')], 'Live Gallery']} current="Booths & Media" subtabs={boothTabs(a)} currentTab={a('/booths/live-gallery')}
       right={<span style={sx('display: inline-flex; align-items: center; gap: 6px; color: #5A5654')}><Icon name="lock" size={13} />Approve, hide and export are logged · Event Admin, Organizer</span>}
       aside={
         <section aria-label="Slideshow list" style={sx('background: #FFFFFF; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden')}>
           <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 4, borderBottom: `1px solid ${LINE}` }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: MUTED }}>Slideshow list</span>
             <div style={sx('display: flex; align-items: baseline; gap: 8px')}><span style={sx('font-size: 44px; line-height: 48px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums')}>{total}</span><span style={{ fontSize: 14, color: MUTED }}>photos on the list</span></div>
-            <span style={{ fontSize: 13, color: MUTED }}>{exp ? `Last export ${exp.at} · ${exp.n} photos · ${exp.by}` : 'Not exported yet'}</span>
+            <span style={{ fontSize: 13, color: MUTED }}>{exp ? `Last export ${exp.time} · ${exp.rows} photos · ${exp.by}` : 'Not exported yet'}</span>
           </div>
           <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: `1px solid ${LINE}` }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: MUTED }}>What the screen shows</span>
-            <div style={sx('height: 140px; background: #231F20; border-radius: 14px; padding: 12px; display: flex; gap: 8px; align-items: center; justify-content: center; overflow: hidden')}>
-              <span style={sx('width: 66px; height: 88px; background: #F2F8D9; opacity: .5; flex: none; border-radius: 6px')} />
-              <span style={sx('width: 87px; height: 116px; background: #3D3D44; position: relative; flex: none; border-radius: 6px; overflow: hidden')}>
-                <span style={sx('position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; background: #DEFF4C; text-align: center; font-size: 9px; font-weight: 600; color: #231F20')}>{list.find((x) => x.state === 'approved')?.name ?? '—'}</span>
-              </span>
-              <span style={sx('width: 66px; height: 88px; background: #2F3550; opacity: .5; flex: none; border-radius: 6px')} />
-            </div>
-            <span style={{ fontSize: 12, color: MUTED }}>Sample only — the projector software draws the real slideshow.</span>
-          </div>
-          <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 0, borderBottom: `1px solid ${LINE}` }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: MUTED, paddingBottom: 6 }}>Export settings</span>
-            {[['Name under photo', 'Nickname'], ['Seconds per photo', '8 s'], ['Order', 'Newest approved first'], ['AI photos', 'Included'], ['Format', 'ZIP · photos + order.csv']].map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: `1px solid ${LINE}`, fontSize: 13 }}><span style={{ color: MUTED }}>{k}</span><b style={{ fontWeight: 600, textAlign: 'right' }}>{v}</b></div>
-            ))}
-          </div>
-          <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: `1px solid ${LINE}` }}>
-            <Btn kind="primary" icon={exported ? 'check' : 'download'} onClick={doExport} style={{ height: 44 }}>{exported ? 'Exported · ZIP ready' : 'Export for projector'}</Btn>
-            <Btn icon={csv ? 'check' : undefined} onClick={() => setCsv(true)}>{csv ? 'order.csv downloaded' : 'Download order.csv only'}</Btn>
-            <span style={{ fontSize: 12, color: MUTED, lineHeight: '17px' }}>Each export checks display consent again — withdrawn photos are left out and listed in removed.csv.</span>
+            <Btn kind="primary" icon="download" onClick={doExport} style={{ height: 44 }}>Export the list (CSV)</Btn>
+            <span style={{ fontSize: 12, color: MUTED, lineHeight: '17px' }}>Order, media id, nickname, photo number, booth and frame — newest approved first. The projector software plays the files; each export checks display consent again, so withdrawn photos are left out. Logged.</span>
           </div>
           <div style={sx('padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; background: #F5F4EF; font-size: 12px; color: #5A5654; line-height: 17px')}>
             <b style={{ color: INK, fontWeight: 600 }}>Rules</b>
@@ -102,8 +83,8 @@ export default function LiveGallery() {
       {dirty && (
         <div role="status" style={sx('display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; background: #F3E6D8; border-radius: 16px; color: #5C3A00; font-size: 13px')}>
           <span style={{ color: '#8A5A17', display: 'inline-flex' }}><Icon name="warn" size={18} /></span>
-          <span style={{ flex: 1, minWidth: 220 }}><b>The projector is out of date.</b> {exp
-            ? `${changes} change${changes === 1 ? '' : 's'} since the last export — export again so the projector shows the current list.`
+          <span style={{ flex: 1, minWidth: 220 }}><b>The projector list is out of date.</b> {exp
+            ? `${exp.changesSince} change${exp.changesSince === 1 ? '' : 's'} since the last export — export again so the projector shows the current list.`
             : `${n.approved} on the list and not exported yet${n.withdrawn ? ` · ${n.withdrawn} withdrawn by guests` : ''} — export so the projector shows the current list.`}</span>
           <Btn icon="download" onClick={doExport}>Export now</Btn>
         </div>
