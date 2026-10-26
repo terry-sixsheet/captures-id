@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quest detail and performance — Volt Portrait</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F1;color:#0B0B0C;font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C}a:hover{color:#4D6600}
+:focus-visible{outline:2px solid #0B0B0C;outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F4F1">
+
+  <nav aria-label="Organization" style="width: 64px; flex: none; background: #0B0B0C; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; align-self: stretch">
+    <a href="E1-EventsOverview.dc.html" aria-label="{{productName}} home" style="width: 40px; height: 40px; background: #CCFF00; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; color: #0B0B0C; letter-spacing: -0.04em; text-decoration: none; margin-bottom: 12px">C</a>
+    <a href="E1-EventsOverview.dc.html" aria-label="Events" aria-current="page" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #2A2A2E; color: #CCFF00; border-radius: 2px; box-shadow: inset 3px 0 0 #CCFF00"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
+    <a href="B1-BoothRegistry.dc.html" aria-label="Booths" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #A4A4AC; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="12"/><path d="M12 15v6M8 21h8"/></svg></a>
+    <span aria-label="Audience, planned" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #5C5C66"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+    <a href="S1-TeamRoles.dc.html" aria-label="Settings" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #A4A4AC; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+    <a href="#account" aria-label="Account: Krit C." style="margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; color: #0B0B0C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; text-decoration: none">KC</a>
+  </nav>
+
+  <nav aria-label="Event workspace" style="width: 240px; flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid #E3E3E0; display: flex; flex-direction: column; align-self: stretch">
+    <div style="padding: 20px 16px 16px; border-bottom: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 8px">
+      <a href="E1-EventsOverview.dc.html" style="font-size: 12px; color: #5C5C66; text-decoration: none">← All events</a>
+      <div style="font-weight: 800; font-size: 15px; line-height: 20px; letter-spacing: -0.01em">Kinetic Night Run — Bangkok</div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: #CCFF00; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase"><span style="width: 6px; height: 6px; background: #0B0B0C; border-radius: 50%"></span>Live</span><span style="font-size: 12px; color: #5C5C66">Sat 17 Oct 2026</span></div>
+      <a href="P1-Landing.dc.html" style="margin-top: 6px; height: 36px; border: 1px solid #0B0B0C; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #0B0B0C">View participant experience<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v6H4V5h6"/></svg></a>
+    </div>
+    <div style="padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+      <a href="E3-EventOverview.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Overview</a>
+      <a href="R1-FormBuilder.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Registration<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">2,418</span></a>
+      <a href="Q1-QuestList.dc.html" aria-current="page" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; background: #0B0B0C; color: #FFFFFF; font-weight: 700; border-radius: 2px">Quests<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A4A4AC">5</span></a>
+      <a href="B2-BoothAssignment.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Booths &amp; Media<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">3</span></a>
+      <a href="M1-Promotions.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Promotions<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">3</span></a>
+      <a href="R3-Participants.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Participants</a>
+      <a href="D1-EventDashboard.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Reports</a>
+      <a href="E4-EventSettings.dc.html" style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; text-decoration: none; color: #0B0B0C; border-radius: 2px">Event settings</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="background: #FFFFFF; border-bottom: 1px solid #E3E3E0; display: flex; flex-direction: column">
+      <div style="min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 32px; gap: 12px">
+        <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5C5C66; flex-wrap: wrap"><a href="E3-EventOverview.dc.html" style="color: #5C5C66; text-decoration: none">Kinetic Night Run — Bangkok</a><span>/</span><a href="Q1-QuestList.dc.html" style="color: #5C5C66; text-decoration: none">Quests</a><span>/</span><span style="color: #0B0B0C; font-weight: 600">Volt Portrait</span></nav>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><a href="T1a-Photo-Detail.dc.html" style="height: 36px; padding: 0 12px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none; color: #0B0B0C">Preview</a><button type="button" style="height: 36px; padding: 0 12px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-weight: 600; cursor: pointer">Duplicate</button><button type="button" style="height: 36px; padding: 0 12px; background: #FFFFFF; border: 1px solid #0B0B0C; border-radius: 2px; font-weight: 600; cursor: pointer">Pause</button><a href="D3-ExportCenter.dc.html" style="height: 36px; padding: 0 14px; background: #0B0B0C; color: #FFFFFF; border-radius: 2px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export results</a></div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; padding: 8px 32px 0; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 14px; padding-bottom: 12px">
+          <span style="width: 44px; height: 44px; background: #0B0B0C; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+          <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><h1 style="margin: 0; font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -0.03em">Volt Portrait</h1><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: #CCFF00; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase"><span style="width: 6px; height: 6px; background: #0B0B0C; border-radius: 50%"></span>Live</span></div><div style="font-size: 13px; color: #5C5C66">Photo mission · photo + GIF · print · Volt Wall B-01 · 20 pts · 2 completions, 30 min cooldown · live since 16:00</div></div>
+        </div>
+        <div role="tablist" aria-label="Quest sections" style="display: flex; gap: 24px; font-size: 14px; font-weight: 600">
+          <a href="Q5-QuestDetail.dc.html" role="tab" aria-selected="true" style="padding: 10px 0 12px; border-bottom: 2px solid #0B0B0C; margin-bottom: -1px; text-decoration: none; color: #0B0B0C">Performance</a>
+          <a href="Q3-PhotoMissionConfig.dc.html" role="tab" aria-selected="false" style="padding: 10px 0 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; color: #5C5C66">Configuration</a>
+          <a href="B5-CaptureSessions.dc.html" role="tab" aria-selected="false" style="padding: 10px 0 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; color: #5C5C66; display: inline-flex; gap: 6px; align-items: center">Sessions <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #ECECE8; padding: 1px 6px">1,402</span></a>
+        </div>
+      </div>
+    </header>
+
+    <div style="padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; max-width: 1280px; width: 100%; box-sizing: border-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><span style="font-size: 13px; color: #5C5C66">Today 16:00 → now (18:42) · counters refresh every 30 s</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: #9A5B00; border: 1px solid #9A5B00; padding: 2px 8px">Sample data</span></div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px">
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Starts</span><span style="font-size: 32px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">1,402</span><span style="font-size: 12px; color: #5C5C66">pass scans at the booth</span></div>
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Unique participants</span><span style="font-size: 32px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">1,251</span><span style="font-size: 12px; color: #5C5C66">72% of checked-in</span></div>
+        <div style="background: #0B0B0C; color: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A4A4AC; font-weight: 700">Completions</span><span style="font-size: 32px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: #CCFF00; font-variant-numeric: tabular-nums">1,284</span><span style="font-size: 12px; color: #A4A4AC">91.6% of starts</span></div>
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Media created</span><span style="font-size: 32px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">3,295</span><span style="font-size: 12px; color: #5C5C66">2,106 photos · 1,189 GIFs</span></div>
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Scan → ready</span><span style="font-size: 32px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">84 s</span><span style="font-size: 12px; color: #5C5C66">median · p90 131 s</span></div>
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Points awarded</span><span style="font-size: 32px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums">25,680</span><span style="font-size: 12px; color: #5C5C66">fed 1,203 Finisher Tee unlocks</span></div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 20px; align-items: start">
+        <!-- Completions per half hour -->
+        <section style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 800">Completions per 30 min</h2><span style="font-size: 12px; color: #5C5C66">peak 18:00–18:30</span></div>
+          <div role="img" aria-label="Bar chart of completions per half hour: 16:00 42, 16:30 118, 17:00 171, 17:30 204, 18:00 318, 18:30 so far 431" style="display: flex; align-items: flex-end; gap: 10px; height: 160px; padding-top: 8px">
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end"><span style="font-size: 11px; font-variant-numeric: tabular-nums">42</span><span style="width: 100%; height: 10%; background: #0B0B0C"></span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end"><span style="font-size: 11px; font-variant-numeric: tabular-nums">118</span><span style="width: 100%; height: 27%; background: #0B0B0C"></span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end"><span style="font-size: 11px; font-variant-numeric: tabular-nums">171</span><span style="width: 100%; height: 40%; background: #0B0B0C"></span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end"><span style="font-size: 11px; font-variant-numeric: tabular-nums">204</span><span style="width: 100%; height: 47%; background: #0B0B0C"></span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end"><span style="font-size: 11px; font-variant-numeric: tabular-nums">318</span><span style="width: 100%; height: 74%; background: #0B0B0C"></span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end"><span style="font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 700">431</span><span style="width: 100%; height: 100%; background: #CCFF00; outline: 1px solid #0B0B0C; outline-offset: -1px"></span></div>
+          </div>
+          <div style="display: flex; gap: 10px; font-size: 11px; color: #5C5C66"><span style="flex: 1; text-align: center">16:00</span><span style="flex: 1; text-align: center">16:30</span><span style="flex: 1; text-align: center">17:00</span><span style="flex: 1; text-align: center">17:30</span><span style="flex: 1; text-align: center">18:00</span><span style="flex: 1; text-align: center; color: #0B0B0C; font-weight: 700">18:30 →</span></div>
+        </section>
+
+        <!-- Why not completed -->
+        <section style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 800">118 starts without completion</h2><span style="font-size: 12px; color: #5C5C66">8.4%</span></div>
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between"><span>Capture failed on the booth</span><b style="font-variant-numeric: tabular-nums">71</b></div><span style="height: 8px; background: #ECECE8"><span style="display: block; width: 60%; height: 8px; background: #C2102A"></span></span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between"><span>Participant left before confirming a shot</span><b style="font-variant-numeric: tabular-nums">29</b></div><span style="height: 8px; background: #ECECE8"><span style="display: block; width: 25%; height: 8px; background: #3D3D44"></span></span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between"><span>Booth went offline mid-session</span><b style="font-variant-numeric: tabular-nums">12</b></div><span style="height: 8px; background: #ECECE8"><span style="display: block; width: 10%; height: 8px; background: #3D3D44"></span></span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between"><span>No attempts left (2 of 2 used)</span><b style="font-variant-numeric: tabular-nums">6</b></div><span style="height: 8px; background: #ECECE8"><span style="display: block; width: 5%; height: 8px; background: #3D3D44"></span></span></div>
+          </div>
+          <div style="font-size: 12px; color: #5C5C66; border-top: 1px solid #E3E3E0; padding-top: 10px">Also seen, not counted as starts: 23 duplicate scans ignored · 6 passes from another event rejected. None of these consumed an attempt.</div>
+        </section>
+
+        <!-- Attempts & reward -->
+        <section style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 800">Attempts &amp; outcomes</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; font-size: 13px">
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid #E3E3E0"><span style="color: #5C5C66">Second attempts</span><b style="font-size: 20px; letter-spacing: -0.02em">151</b><span style="font-size: 12px; color: #5C5C66">12% came back after cooldown</span></div>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid #E3E3E0"><span style="color: #5C5C66">Prints</span><b style="font-size: 20px; letter-spacing: -0.02em">1,097</b><span style="font-size: 12px; color: #5C5C66">85% of completions</span></div>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid #E3E3E0"><span style="color: #5C5C66">Downloads</span><b style="font-size: 20px; letter-spacing: -0.02em">1,866</b><span style="font-size: 12px; color: #5C5C66">57% of assets</span></div>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid #E3E3E0"><span style="color: #5C5C66">Shares</span><b style="font-size: 20px; letter-spacing: -0.02em">604</b><span style="font-size: 12px; color: #5C5C66">watermarked links</span></div>
+          </div>
+          <div style="font-size: 13px; line-height: 18px; color: #3D3D44; border-top: 1px solid #E3E3E0; padding-top: 12px">Frame choice: <b>Volt Stripe 58%</b> · Night Run 31% · none 11%. GIF taken in 93% of sessions.</div>
+        </section>
+      </div>
+
+      <!-- Recent sessions -->
+      <section style="background: #FFFFFF; border: 1px solid #E3E3E0; display: flex; flex-direction: column">
+        <div style="padding: 16px 20px; border-bottom: 1px solid #E3E3E0; display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 800">Latest sessions</h2><a href="B5-CaptureSessions.dc.html" style="font-size: 12px; font-weight: 600">All 1,402 sessions →</a></div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px">
+            <thead><tr style="background: #F4F4F1; text-align: left">
+              <th style="padding: 0 20px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Session</th>
+              <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Participant</th>
+              <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Scanned</th>
+              <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Status</th>
+              <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Assets</th>
+              <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700; text-align: right">Duration</th>
+            </tr></thead>
+            <tbody>
+              <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; font-family: 'JetBrains Mono', monospace"><a href="B5-CaptureSessions.dc.html" style="text-decoration: none">CS-20261017-04812</a></td><td style="padding: 0 12px"><a href="R4-Participant360.dc.html" style="text-decoration: none; font-weight: 600">Nattaya S.</a> <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">CAP-7K2M-Q9X4</span></td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px">18:40:21</td><td style="padding: 0 12px"><span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; background: #EDFFAD; color: #3B5200; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">Ready</span></td><td style="padding: 0 12px">2 photo · 1 GIF · printed</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">91 s</td></tr>
+              <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; font-family: 'JetBrains Mono', monospace"><a href="B5-CaptureSessions.dc.html" style="text-decoration: none">CS-20261017-04811</a></td><td style="padding: 0 12px"><span style="font-weight: 600">Thanakorn P.</span> <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">CAP-1RM8-DQ5V</span></td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px">18:38:50</td><td style="padding: 0 12px"><span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; background: #EDFFAD; color: #3B5200; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">Ready</span></td><td style="padding: 0 12px">2 photo · 1 GIF</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">78 s</td></tr>
+              <tr style="border-top: 1px solid #E3E3E0; background: #FFF7F7"><td style="padding: 0 20px; height: 44px; font-family: 'JetBrains Mono', monospace"><a href="B5-CaptureSessions.dc.html" style="text-decoration: none">CS-20261017-04808</a></td><td style="padding: 0 12px"><span style="font-weight: 600">Kamol T.</span> <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">CAP-7PX2-QA4L</span></td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px">18:36:12</td><td style="padding: 0 12px"><span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; background: #FDE3E3; color: #C2102A; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">Capture failed</span></td><td style="padding: 0 12px; color: #5C5C66">— · attempt not consumed</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">—</td></tr>
+              <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; font-family: 'JetBrains Mono', monospace"><a href="B5-CaptureSessions.dc.html" style="text-decoration: none">CS-20261017-04801</a></td><td style="padding: 0 12px"><span style="font-weight: 600">Chanida P.</span> <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">CAP-2XV7-KQ3N</span></td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px">18:12:04</td><td style="padding: 0 12px"><span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; background: #EDFFAD; color: #3B5200; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">Ready</span></td><td style="padding: 0 12px">2 photo · printed</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">66 s</td></tr>
+              <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; font-family: 'JetBrains Mono', monospace"><a href="B5-CaptureSessions.dc.html" style="text-decoration: none">CS-20261017-04790</a></td><td style="padding: 0 12px"><span style="font-weight: 600">Siriporn T.</span> <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5C66">CAP-8LC3-PW6D</span></td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px">18:05:30</td><td style="padding: 0 12px"><span style="display: inline-flex; align-items: center; height: 20px; padding: 0 6px; background: #ECECE8; color: #3D3D44; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">Duplicate scan ignored</span></td><td style="padding: 0 12px; color: #5C5C66">— · 40 s after her session</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"productName":{"editor":"text","default":"CAPTURES ID","section":"Brand"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { productName: this.props.productName ?? 'CAPTURES ID' };
+  }
+}
+</script>
+</body>
+</html>

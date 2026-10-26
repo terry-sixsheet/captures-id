@@ -1,0 +1,103 @@
+# CAPTURES ID — notes for Claude Code
+
+Read this first, then `docs/product.md`. This folder is the hand-off from the design phase (done in Claude on claude.ai, Oct 2026) to development.
+
+## What this project is
+
+CAPTURES ID is CAPTURES' web-based, event-first Engagement Relationship Management platform: event → registration & consent → Member ID QR pass → quests (photo booths first) → booth matches the guest → media in "My Moments" → rewards → results. Owner: **Krit** (CAPTURES team).
+
+**Status:** the UX/UI design is complete. **Since 26 Oct 2026 a local clickable app is built in `web/`** (Next.js 15 + TypeScript, all 80 designed screens, sample data, no database yet). Run: double-click `Open Web App.bat`, or `npm --prefix web run dev` → http://localhost:3000 (the home page opens with **objective & goal** — market, position, competitors, revenue goal; see `docs/market-positioning-draft.md` — then shows the **customer journey** — each stage's guest screens ↔ admin setup, done-when and points — and the **admin journey** in work order, plus every screen A–Z; buttons *Reset demo (Best)* / *Start fresh (new guest)*). How screens are built: `web/BUILD-NOTES.md`. Checks: `python web/scripts/check-routes.py [--fresh]` (every route: errors + sideways overflow) `python web/scripts/walk-new-guest.py` (sign-up → pass → points as a new guest) and `python web/scripts/test-games.py` (plays all 4 games + the K4 booth game for real and checks scores, leaderboards and points). Set `APP_URL` if the app is not on port 3000.
+
+## Working with Krit
+
+- Explain in plain language and keep status updates short (bullet points). Avoid jargon.
+- Say clearly when something is a guess or unverified.
+- Make forward-compatible decisions up front instead of patching later — but **ask before choosing the tech stack, adding a framework, or adding screens/features** that aren't in the designs.
+- When a product decision is made, record it in `docs/decisions.md`.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `docs/product.md` | Product overview, 12-step flow, IA, quest types, product rules, sample data, data-model proposal |
+| `docs/data-model.md` | **CAPTURES ID data structure (24 Oct 2026):** common profile vs event data, entities, who sees what |
+| `docs/screens.md` | Inventory of all 114 artboards (77 incl. the cover + 37 English twins; M1/M2 on hold in archive) in two parts — A Frontend (customer), B Backend (admin) |
+| `docs/features-summary.html` (+ `.pdf`) | Feature summary: page 1 overview, page 2 types & logic per stage + Capture ↔ booth software |
+| `docs/phase1-map.html` (+ `.pdf`) | Thai Phase 1 map: accounts ↔ events hub ↔ events ↔ CAPTURES touchless booth (API + pre-config), quest types, Phase 1 scope (decided 26 Oct 2026) |
+| `docs/client-brief.html` (+ `.pdf`) | Thai brief for the client: CAPTURES ID platform + each stage + points & coupons + the client’s answers (updated 27 Oct 2026: points only from Captures / Play / Game, simple coupon list) |
+| `archive/2026-10-22-cleanup/` | Screens, previews, tools and docs no longer used — kept, not deleted (see its README) |
+| `docs/design-system.md` | Type, colours, participant dark/light theming, spacing, layout, motion |
+| `docs/decisions.md` | Decided / proposed / open decisions |
+| `docs/admin-gap-audit.md` | Admin side vs customer journey: gaps and the A–E build plan (all done 22 Oct) |
+| `docs/journey-mapping.md` | PDF journey stages ↔ screens ↔ quest types (participant side) |
+| `design/project/` | Snapshot of the design canvas: `canvas.json` + one `.dc.html` per artboard |
+| `design/previews/<part>/` | PNG render of every artboard, in `A · Frontend — customer` and `B · Backend — admin` |
+| `design/tokens/` | `soft-tokens.css` = CAPTURES soft UI (use this everywhere); `tokens.json` / `tokens.css` = the older admin look, no longer used since 25 Oct 2026 |
+| `.claude/skills/captures-soft-ui/` | The designer's soft UI system (colours, type, components, screen recipes, copy voice). Follow it for any CAPTURES screen. |
+| `web/` | **The app** — Next.js 15 + TypeScript. `src/app` routes (guest `/id`, `/e/[slug]`, `/booth`; admin `/admin`), kits in `src/components/{guest,admin}/ui.tsx`, sample data `src/data`, guest clicks in the browser `src/lib/demo.tsx`, Thai \| English `src/lib/i18n.tsx` (+ `src/data/copy-en.json`). Rules: `web/BUILD-NOTES.md` |
+| `design/tools/` | Python/Node scripts that generate some artboards and render previews |
+| `design/exports/CAPTURES-ID-cover.png` | Cover poster “CAPTURES ID — the ERM platform” (board `Cover`, `cover.py`; re-export: `python -c "from cover import export_cover; export_cover()"`) |
+
+**Live design canvas (source of truth for visuals):** https://claude.ai/artifact/CRdz26hJ5m61CE7ZSWkgXQ — **synced from this folder on 26 Oct 2026 (version 50)**: all boards + `canvas.json` uploaded (cover added in version 52; points wording on Main / J1 / E5 in version 54; 27 Oct feedback — covers, points, coupons, calm font — in version 55; promotions M1/M2 removed in version 56; playable game boards T6 + K4 in versions 57–58), old boards removed there (kept in `archive/`). Changes here still do **not** sync automatically — re-publish `design/project/` to the canvas after changes.
+
+## Screen codes
+
+- **English twins (26 Oct 2026):** every guest screen `X` has `X-EN` (generated by `english.py` from `copy_en.json`; review list `docs/copy-deck-en.md`); a ไทย | EN button links them. Edit `copy_en.json` for English copy, never the `-EN` files. `H11` = edge states for CAPTURES ID, points, coupons and the booth claim. B7 staff phone is light since 26 Oct.
+- CAPTURES ID platform (24–25 Oct 2026): guest `H1` events hub, `H2` sign in / create (phone + SMS code), `H3` My CAPTURES ID (common profile, events joined, consents per brand), `H4` event page, `H5` quick join, `H6` edit profile / change phone, `H7` manage / leave an event, `H8` delete CAPTURES ID, `H9` past event, `H10` claim booth photos typed in by phone number (SMS link + code); guest `C1` points & coupons (per event), `C2` redeem, `C3` my coupon code; admin `A2` team sign-in, `A1` Members (CAPTURES staff only, org rail), `E6` Event look & link (own look, direct link `captures.id/e/<slug>`, public / private), `W1` point rules, `W2` coupons, `W3` redemptions & code check (points + coupon codes per event, 26 Oct). One profile, many events — see `docs/data-model.md`.
+- Organizer: `E` events, `R` registration & participants, `J` Journey (J1 stage builder, J2–J7 stage setups: Attract, Play, Capture, AI, Game, Profile), `B` booths (B6 = Live Gallery review + projector export, B7 = Play Booth staff phone: score → result QR), `M` promotions **on hold since 27 Oct 2026** (M1/M2 boards in `archive/2026-10-27-promotions/`, hidden from menus and docs until Krit decides), `D` dashboard/media/export, `S` settings. (Quest Studio `Q`, rewards `W` and the old `DS` boards were archived on 22 Oct 2026.)
+The canvas and the viewer are split in **two parts**: **A · Frontend — customer** (H, P, T, K screens, J0) and **B · Backend — admin** (everything else). Each part has a main menu in work/journey order and a "more" section (nothing is on hold any more — unused screens are in `archive/`); the order lives in `design/tools/layout.py` (`CUSTOMER_MENU`, `AREAS`) and is written to `design/tools/menu.json` for the viewer.
+
+- **27 Oct 2026 (Krit's app feedback, design + app match):** one calm font on every board (IBM Plex Sans Thai Looped — `fonts.py` runs last in `build_all.sh`, also over hand-written B6/B7); each event has a cover picture (`lib.cover_bg()`, SVGs in `web/public/covers`); P6 Captures booth = points + “show your QR to the booth camera” drawing + QR + frames + photos (no step tracker); P7 has no offers block; H3 has no data-copy button or consent lines; points only from Captures photos, Play and Game (Best = 70); W2 = simple coupon list per event. Board heights: `python fit_check.py --fix` after layout or font changes (admin boards; guest heights live in the generators + `layout.SIZE` / `english.EN_H`).
+- Look: CAPTURES soft UI everywhere, plus a scoped Nike theme (`.nike` class, `NIKE` tokens and `nike_logo()` swoosh in `lib.py`) on key moments only; the CAPTURES lockup is `captures_logo()` (used on P6 Captures moment) — P1 hero, P3 pass, T5c, P11, K1–K4.
+- Participant (mobile web, **Thai copy**, NIKE sample from the PDF — see `docs/journey-mapping.md`): `P1–P9` screens (`P5` privacy, `P8` help, `P9` edge states, `P7` Profile = the Profile tab and stage 08 CRM in one page), `K1`, `K4` guest-facing booth screens (Attract LED, Game; K3 AI booth archived 25 Oct), and stage flows for the **8 stages**: T5 = 03 Play (offline booth game → quiz → guest scans the staff QR), 04 Capture = P6 Captures booth, T2 = 05 AI, 06 Live Gallery = inside the P6 Captures booth tab (pick a photo + display consent → staff choose in B6; T7 archived 23 Oct), T6 = 07 Game (hub T6a, games T6b/d/e/f, results T6c). Bottom menu: บัตร · Quest · Captures booth · โปรไฟล์ (P7 Profile = stage 08 too: registration details read-only + results per quest + promotions; no rewards or points). 02 Register has 6 steps with question types (R1); 05 AI is a custom upload page; 07 Game has 4 game types.
+- `J0` customer journey map. `Main`, `IA-ConnectedFlow` overview.
+- Participant screens have one light theme (soft UI); there are no `-Light` twins any more.
+
+## The `.dc.html` design format (only matters if you edit design files)
+
+These are design mockups for the claude.ai Design canvas, **not production code**. Each is one HTML file:
+
+- `<x-dc>` holds a `<helmet>` (fonts + CSS) and the markup with inline styles.
+- `{{name}}` holes are plain dotted lookups filled by `renderVals()`; no expressions inside holes.
+- `<sc-if value="{{flag}}" hint-placeholder-val="{{false}}">…</sc-if>` for conditionals.
+- Logic lives in `<script type="text/x-dc" data-dc-script data-props='…'>` with `class Component extends DCLogic { renderVals() { … } }`; `data-props` declares tweakable props (`productName`, `theme`).
+- `<dc-import name="X" …>` mounts sibling file `X.dc.html` with props.
+- Links between screens are plain `<a href="Other.dc.html">`. Participant screens use `href="{{to.key}}"` (keys in `lib.SCREENS`).
+
+**Generated vs hand-written.** These artboards are generated — edit the generator in `design/tools/`, then rebuild:
+H1–H10 (`hub.py`), H11 (`errors.py`), C1–C3 (`points.py`), all `-EN` twins (`english.py`, runs before `layout.py`), P1–P9, K1/K4 (`booth.py`; K3 AI booth archived 25 Oct — Nike chose AI on phones only), all T* screens, J0, DS-ParticipantThemes (`core.py`, `types_live.py`, `types_concept.py`, `journey.py`; shared helpers and theme tokens in `lib.py`), and almost all admin screens: J1–J7, R1–R4, S1–S3, E1–E5, B1–B5, D1–D3, Main, IA-ConnectedFlow, A1, A2 (`stages.py` holds the admin kit, `admin2.py` the results/booth/event screens incl. E6, `admin3.py` the points & coupons screens W1–W3). Hand-written admin files: B6, B7 (M1 archived 27 Oct; made once by scripts, now edited directly). **Admin look = CAPTURES soft UI since 25 Oct:** every admin page passes through `admin_soft.soft()`; measured board heights live in `design/tools/admin_heights.json` (re-measure after layout changes). Everything else is hand-written: edit the file directly. `lib.soften()` sentence-cases ALL-CAPS English in generated screens (keeps acronyms like AI, QR, LINE and names like Nike, Best, Move Pass) — write copy in sentence case anyway.
+
+Commands (need Python 3, Node, and for previews the `playwright` Python package with Chromium):
+
+```
+cd design/tools
+bash build_all.sh                 # regenerate + update canvas.json (layout.py) + check links and markup
+python3 render_all.py             # re-render all PNG previews (or: python3 render_all.py T4 for a subset)
+python3 mobile_check.py           # mobile-first check: every customer screen at 360x640, 375x667, 390x844, 430x932
+python3 fit_check.py --fix        # boards whose content runs past their height; --fix grows admin boards
+python3 game_check.py             # with `node play.js` running: plays T6b and K4 (3-2-1, taps, result) and switches the T6c leaderboard tabs
+python3 export_pdf.py             # customer screens -> design/exports/CAPTURES-ID-customer-screens.pdf
+node export_html.js               # customer screens -> one playable HTML file (design/exports/CAPTURES-ID-customer-prototype.html)
+```
+
+Python 3.12 is installed on Krit's PC (`%LOCALAPPDATA%/Programs/Python/Python312`; open a new terminal if `python` isn't found). Scripts read/write UTF-8 (Thai copy). Clickable viewer: `node design/tools/play.js` (home, `/customer`, `/admin`, customer link `/go`), or double-click `Open Design Viewer.bat`. Without Python, `node design/tools/play.js` opens a clickable local viewer at http://localhost:4173 (links + prototype buttons work), and `node design/tools/check.js` runs the same link/markup checks as `verify.py`.
+
+The local renderer (`preview.js`) is a simplified stand-in for the canvas runtime: good for checking layout, not pixel-exact.
+
+## Product rules that must survive into the real build
+
+See `docs/product.md` for the full list. The non-negotiables:
+
+- One CAPTURES ID (Member ID) per person with a common profile shared across events; event data lives in Event Participation and never crosses events; a brand sees common fields only for its own participants who agreed to share.
+- Pass QR = signed, event-bound token with no personal data. Duplicate registration resends the same pass.
+- Quest = shared core + type module; every type writes the same Quest Attempt record.
+- Attempts are spent only on success; booth callbacks are idempotent on session ID.
+- Privacy acknowledgement and marketing consent are separate and versioned; exports check consent + role and are audited.
+- Points + coupons (back on 26 Oct 2026, **per event only**, off by default): **only Captures booth photos, Play and Game earn points** (27 Oct); points come in only on success; coupons are a simple per-event list the event team edits (W2); the CAPTURES booth earns them via the booth API once per session ID; redeeming spends points and assigns one unique one-time code in a single step; points and coupons never cross events. Old reward screens stay archived.
+- Only verified social actions earn points (proposed).
+
+## Suggested next steps (confirm with Krit first)
+
+1. Finish and click through the local app in `web/`; then decide hosting (see `docs/decisions.md` → Open).
+2. Turn `docs/data-model.md` (common profile vs event data) into a real schema and API.
+3. Build the participant mobile web first (H1–H9 + P1–P9 + T2/T5/T6 + booth K1/K4), starting with Capture ↔ CAPTURES booth software (Phase 1) using `design/tokens/soft-tokens.css` and the captures-soft-ui skill, then the organizer workspace, then the booth connector.

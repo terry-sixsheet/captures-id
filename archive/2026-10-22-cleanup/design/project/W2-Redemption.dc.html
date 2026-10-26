@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff redemption scanner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0C;color:#FFFFFF;font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#FFFFFF}a:hover{color:#CCFF00}
+:focus-visible{outline:2px solid #CCFF00;outline-offset:2px}
+button,input{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #0B0B0C; color: #FFFFFF; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden">
+  <!-- Header -->
+  <div style="padding: 56px 20px 14px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #2A2A2E">
+    <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #A4A4AC; font-weight: 700">Reward counter A</span><span style="font-size: 18px; font-weight: 800; letter-spacing: -0.01em">Kinetic Night Run</span></div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: #A4A4AC"><span>Fah J. · Reward Staff</span><span style="font-variant-numeric: tabular-nums"><b style="color: #FFFFFF">{{redeemedLabel}}</b> redeemed tonight</span></div>
+  </div>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 20px; gap: 16px" aria-live="polite">
+
+    <sc-if value="{{isScan}}" hint-placeholder-val="{{true}}">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 20px">
+        <div style="flex: 1; min-height: 260px; background: #141416; position: relative; display: flex; align-items: center; justify-content: center">
+          <span style="position: absolute; left: 24px; top: 24px; width: 36px; height: 36px; border-top: 4px solid #CCFF00; border-left: 4px solid #CCFF00"></span>
+          <span style="position: absolute; right: 24px; top: 24px; width: 36px; height: 36px; border-top: 4px solid #CCFF00; border-right: 4px solid #CCFF00"></span>
+          <span style="position: absolute; left: 24px; bottom: 24px; width: 36px; height: 36px; border-bottom: 4px solid #CCFF00; border-left: 4px solid #CCFF00"></span>
+          <span style="position: absolute; right: 24px; bottom: 24px; width: 36px; height: 36px; border-bottom: 4px solid #CCFF00; border-right: 4px solid #CCFF00"></span>
+          <span style="font-size: 13px; color: #A4A4AC; text-align: center; padding: 0 48px; line-height: 18px">Point the camera at the reward QR in the participant’s wallet</span>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #A4A4AC">Or type the reward code</span><span style="display: flex; gap: 8px"><input type="text" placeholder="RW-••••-••••" aria-label="Reward code" style="flex: 1; height: 48px; padding: 0 12px; background: #141416; color: #FFFFFF; border: 1px solid #3D3D44; border-radius: 2px; font-family: 'JetBrains Mono', monospace; font-size: 15px; letter-spacing: 0.06em"><button type="button" onClick="{{scanValid}}" style="height: 48px; padding: 0 16px; background: transparent; color: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 2px; font-weight: 700; cursor: pointer">Look up</button></span></label>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isValid}}" hint-placeholder-val="{{false}}">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; background: #CCFF00; color: #0B0B0C; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; align-self: flex-start">Valid · this event · not yet redeemed</span>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 36px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-transform: uppercase">Finisher Tee</span><span style="font-size: 14px; color: #A4A4AC">Nattaya S. · <span style="font-family: 'JetBrains Mono', monospace">CAP-7K2M-Q9X4</span> · unlocked 18:41 (60 pts)</span></div>
+        <div style="background: #141416; padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="color: #A4A4AC">Size requested</span><span style="font-size: 24px; font-weight: 900; letter-spacing: -0.02em">M</span></div>
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="color: #A4A4AC">M in stock</span><span style="color: #FFD27A; font-weight: 700">38 left</span></div>
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="color: #A4A4AC">Valid until</span><span>Today 22:00</span></div>
+          <div style="display: flex; gap: 6px; padding-top: 4px"><span style="font-size: 12px; color: #A4A4AC; align-self: center">Swap size:</span><button type="button" style="height: 36px; padding: 0 12px; background: transparent; color: #FFFFFF; border: 1px solid #3D3D44; border-radius: 2px; font-weight: 700; font-size: 13px; cursor: pointer">S</button><button type="button" style="height: 36px; padding: 0 12px; background: #FFFFFF; color: #0B0B0C; border: 1px solid #FFFFFF; border-radius: 2px; font-weight: 700; font-size: 13px; cursor: pointer">M</button><button type="button" style="height: 36px; padding: 0 12px; background: transparent; color: #FFFFFF; border: 1px solid #3D3D44; border-radius: 2px; font-weight: 700; font-size: 13px; cursor: pointer">L</button></div>
+        </div>
+        <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+          <button type="button" onClick="{{confirm}}" style="height: 56px; background: #CCFF00; color: #0B0B0C; border: 0; border-radius: 2px; font-weight: 900; font-size: 16px; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer">Confirm hand-over · size M</button>
+          <button type="button" onClick="{{reset}}" style="height: 48px; background: transparent; color: #A4A4AC; border: 1px solid #2A2A2E; border-radius: 2px; font-weight: 600; font-size: 14px; cursor: pointer">Cancel</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isSuccess}}" hint-placeholder-val="{{false}}">
+      <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; position: relative">
+        <span style="position: absolute; left: -20px; right: -20px; top: 42%; height: 2px; background: #CCFF00; opacity: 0.35" aria-hidden="true"></span>
+        <span style="width: 80px; height: 80px; background: #CCFF00; display: inline-flex; align-items: center; justify-content: center; position: relative"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0B0B0C" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>
+        <span style="font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-transform: uppercase; position: relative">Redeemed</span>
+        <span style="font-size: 14px; color: #A4A4AC; line-height: 20px; position: relative">Finisher Tee · M · Nattaya S.<br><span style="font-family: 'JetBrains Mono', monospace">RT-118211</span> · 18:43:02 · Fah J. · Counter A</span>
+        <button type="button" onClick="{{reset}}" style="height: 56px; width: 100%; background: #FFFFFF; color: #0B0B0C; border: 0; border-radius: 2px; font-weight: 900; font-size: 16px; text-transform: uppercase; cursor: pointer; margin-top: auto">Next</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isAlready}}" hint-placeholder-val="{{false}}">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; background: #FFE9B8; color: #9A5B00; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; align-self: flex-start">Already redeemed</span>
+        <span style="font-size: 36px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-transform: uppercase">This tee was handed over</span>
+        <div style="background: #141416; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px"><span>Finisher Tee · L · Methinee R.</span><span style="color: #A4A4AC">Redeemed <b style="color: #FFFFFF">18:12:44</b> by Fah J. at Counter A · <span style="font-family: 'JetBrains Mono', monospace">RT-117902</span></span><span style="color: #A4A4AC">One per participant. If this is a mistake, an Event Admin can reverse it from Transactions.</span></div>
+        <button type="button" onClick="{{reset}}" style="height: 56px; background: #FFFFFF; color: #0B0B0C; border: 0; border-radius: 2px; font-weight: 900; font-size: 16px; text-transform: uppercase; cursor: pointer; margin-top: auto">Scan next</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isExpired}}" hint-placeholder-val="{{false}}">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; background: #2A2A2E; color: #FFFFFF; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; align-self: flex-start">Expired</span>
+        <span style="font-size: 36px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-transform: uppercase">Voucher window closed</span>
+        <div style="background: #141416; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px"><span>Sunrise Yoga Fest · Mat voucher</span><span style="color: #A4A4AC">Valid until 26 Sep 2026 09:00 · unlocked 06:12 · never redeemed.</span><span style="color: #A4A4AC">Rewards belong to their event; nothing here applies to tonight.</span></div>
+        <button type="button" onClick="{{reset}}" style="height: 56px; background: #FFFFFF; color: #0B0B0C; border: 0; border-radius: 2px; font-weight: 900; font-size: 16px; text-transform: uppercase; cursor: pointer; margin-top: auto">Scan next</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isInvalid}}" hint-placeholder-val="{{false}}">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; background: #FDE3E3; color: #C2102A; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; align-self: flex-start">Invalid code</span>
+        <span style="font-size: 36px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; text-transform: uppercase">Not a reward for this event</span>
+        <div style="background: #141416; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px"><span style="color: #A4A4AC">The QR is a Siam Square early-access code, or a pass QR rather than a reward QR. Ask the participant to open <b style="color: #FFFFFF">Rewards</b> in their event page and show the reward’s own QR.</span></div>
+        <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px"><button type="button" onClick="{{reset}}" style="height: 56px; background: #FFFFFF; color: #0B0B0C; border: 0; border-radius: 2px; font-weight: 900; font-size: 16px; text-transform: uppercase; cursor: pointer">Scan again</button><button type="button" style="height: 48px; background: transparent; color: #A4A4AC; border: 1px solid #2A2A2E; border-radius: 2px; font-weight: 600; font-size: 14px; cursor: pointer">Search by Member ID</button></div>
+      </div>
+    </sc-if>
+  </main>
+
+  <!-- prototype controls -->
+  <div style="flex: none; background: #2A2A2E; border-top: 1px solid #3D3D44; padding: 10px 12px 18px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+    <span style="font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #A4A4AC; font-weight: 800; width: 100%">Prototype · simulate scan</span>
+    <button type="button" onClick="{{scanValid}}" style="height: 32px; padding: 0 10px; background: #CCFF00; color: #0B0B0C; border: 0; border-radius: 2px; font-weight: 700; font-size: 11px; cursor: pointer">Valid</button>
+    <button type="button" onClick="{{scanAlready}}" style="height: 32px; padding: 0 10px; background: transparent; color: #FFFFFF; border: 1px solid #5C5C66; border-radius: 2px; font-weight: 600; font-size: 11px; cursor: pointer">Already redeemed</button>
+    <button type="button" onClick="{{scanExpired}}" style="height: 32px; padding: 0 10px; background: transparent; color: #FFFFFF; border: 1px solid #5C5C66; border-radius: 2px; font-weight: 600; font-size: 11px; cursor: pointer">Expired</button>
+    <button type="button" onClick="{{scanInvalid}}" style="height: 32px; padding: 0 10px; background: transparent; color: #FFFFFF; border: 1px solid #5C5C66; border-radius: 2px; font-weight: 600; font-size: 11px; cursor: pointer">Invalid</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'scan', redeemed: 876 };
+  }
+  renderVals() {
+    const v = this.state.view;
+    const go = (view) => () => this.setState({ view });
+    return {
+      isScan: v === 'scan', isValid: v === 'valid', isSuccess: v === 'success',
+      isAlready: v === 'already', isExpired: v === 'expired', isInvalid: v === 'invalid',
+      redeemedLabel: this.state.redeemed.toLocaleString('en-US'),
+      scanValid: go('valid'), scanAlready: go('already'), scanExpired: go('expired'), scanInvalid: go('invalid'),
+      confirm: () => this.setState({ view: 'success', redeemed: this.state.redeemed + 1 }),
+      reset: go('scan')
+    };
+  }
+}
+</script>
+</body>
+</html>

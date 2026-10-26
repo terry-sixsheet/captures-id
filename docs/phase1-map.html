@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPTURES ID — Phase 1 map</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #F5F4EF; --card: #FFFFFF; --ink: #231F20; --ink-2: #5A5654; --line: #E4E1DA; --lime: #DEFF4C; --lime-wash: #F2F8D9; --teal-wash: #E7EDED; --peach: #F3E6D8; --ok: #2F6B4F; --warn: #8A5A17; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 'DM Sans', 'IBM Plex Sans Thai', sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1240px; margin: 0 auto; padding: 36px 32px; display: flex; flex-direction: column; gap: 20px; }
+  h1, h2, h3 { font-family: 'Figtree', 'IBM Plex Sans Thai', sans-serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
+  h1 { font-size: 34px; } h2 { font-size: 21px; } h3 { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  p { margin: 0; color: var(--ink-2); }
+  .eyebrow { font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--lime); display: inline-block; flex: none; }
+  .hl { background: var(--lime); padding: 0 6px; border-radius: 8px; }
+  .card { background: var(--card); border-radius: 22px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .tint-teal { background: var(--teal-wash); } .tint-lime { background: var(--lime-wash); } .tint-peach { background: var(--peach); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+  ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.45; }
+  th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--ink-2); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 10px; vertical-align: top; border-top: 1px solid var(--line); }
+  tbody tr:first-child td { border-top: 0; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .p1 { background: var(--ink); color: #fff; } .p2 { background: var(--paper); color: var(--ink-2); }
+  .flow { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: f; }
+  .flow li { counter-increment: f; display: grid; grid-template-columns: 26px 150px 1fr; gap: 10px; font-size: 14px; align-items: start; }
+  .flow li::before { content: counter(f); width: 24px; height: 24px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .flow b { font-weight: 600; }
+  code { font-size: 12.5px; background: var(--paper); border-radius: 6px; padding: 1px 6px; }
+  svg text { font-family: 'DM Sans', 'IBM Plex Sans Thai', sans-serif; }
+  .note { font-size: 13px; color: var(--ink-2); }
+  footer { font-size: 12.5px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; }
+  .pb { break-before: page; }
+  @media screen and (max-width: 900px) { .grid3, .grid2 { grid-template-columns: 1fr; } .flow li { grid-template-columns: 26px 1fr; } .flow li span:first-of-type { grid-column: 2; } main { padding: 24px 16px; } }
+  @page { size: A4 landscape; margin: 10mm; }
+  @media print { body { background: #fff; } main { padding: 0; zoom: 0.72; gap: 14px; } .card { border: 1px solid var(--line); break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+  <span class="eyebrow"><span class="dot"></span>CAPTURES ID · Phase 1 · ภาพความสัมพันธ์ · 27 ต.ค. 2569 · ขอบเขตตกลงแล้ว</span>
+  <h1>บัญชีลูกค้าจริง · รวมทุกงาน · <span class="hl">ตู้ CAPTURES เก็บข้อมูลได้</span></h1>
+  <p style="max-width: 80ch">Phase 1 ทำ 4 อย่างให้ใช้งานได้จริง: (1) CAPTURES ID เป็นบัญชีลูกค้าจริง สมัครครั้งเดียวใช้ได้ทุกงาน (2) หน้ารวมงาน และแต่ละงานปรับหน้าตา ลิงก์ และฟอร์มได้เอง
+  (3) ตู้ CAPTURES แบบไม่ต้องสัมผัส (touchless) ต่อกับระบบผ่าน API ตั้งค่าล่วงหน้าจากหลังบ้าน ทุกรูปผูกกับตัวคนและงาน จึงกลายเป็นข้อมูลลูกค้า (4) แต้ม + คูปองโค้ด แยกตามงาน โดยตู้ CAPTURES ให้แต้มอัตโนมัติ</p>
+</header>
+
+<!-- ============================================================ map -->
+<section class="card">
+  <h2>ภาพรวมความสัมพันธ์</h2>
+  <div class="scroll">
+  <svg viewBox="0 0 1180 560" width="100%" role="img" aria-label="Phase 1: guest, CAPTURES ID account, events hub, events, CAPTURES booth connected by API">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#231F20"/></marker>
+    </defs>
+    <!-- guest -->
+    <rect x="10" y="40" width="190" height="120" rx="20" fill="#F5F4EF"/>
+    <text x="30" y="72" font-size="15" font-weight="600" fill="#231F20">แขก (มือถือตัวเอง)</text>
+    <text x="30" y="96" font-size="12.5" fill="#5A5654">เว็บ ไม่ต้องลงแอป</text>
+    <text x="30" y="116" font-size="12.5" fill="#5A5654">เข้าจากลิงก์งาน / QR /</text>
+    <text x="30" y="134" font-size="12.5" fill="#5A5654">หน้ารวมงาน · ไทย | EN</text>
+
+    <!-- CAPTURES ID account -->
+    <rect x="10" y="210" width="190" height="300" rx="20" fill="#231F20"/>
+    <circle cx="34" cy="240" r="6" fill="#DEFF4C"/>
+    <text x="48" y="245" font-size="15" font-weight="600" fill="#FFFFFF">CAPTURES ID</text>
+    <text x="30" y="270" font-size="12.5" fill="#E4E1DA">บัญชีลูกค้าจริง · 1 คน 1 บัญชี</text>
+    <text x="30" y="300" font-size="12.5" fill="#FFFFFF">• เข้าระบบ: เบอร์ + รหัส SMS</text>
+    <text x="30" y="322" font-size="12.5" fill="#FFFFFF">• ข้อมูลกลาง: ชื่อเล่น เบอร์</text>
+    <text x="40" y="340" font-size="12.5" fill="#FFFFFF">อีเมล ปีเกิด เพศ</text>
+    <text x="30" y="362" font-size="12.5" fill="#FFFFFF">• นโยบาย CAPTURES ID v1.0</text>
+    <text x="30" y="384" font-size="12.5" fill="#FFFFFF">• งานที่เข้าร่วม + ความยินยอม</text>
+    <text x="40" y="402" font-size="12.5" fill="#FFFFFF">แยกตามแบรนด์</text>
+    <text x="30" y="424" font-size="12.5" fill="#FFFFFF">• แก้ / เปลี่ยนเบอร์ / ลบบัญชี</text>
+    <text x="30" y="482" font-size="11.5" fill="#E4E1DA">หน้าจอ H1–H11 · หลังบ้าน A1 A2</text>
+
+    <line x1="105" y1="160" x2="105" y2="206" stroke="#231F20" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="114" y="188" font-size="11.5" fill="#5A5654">สมัคร / เข้าระบบ</text>
+
+    <!-- hub -->
+    <rect x="250" y="40" width="250" height="100" rx="20" fill="#F2F8D9"/>
+    <text x="270" y="72" font-size="15" font-weight="600" fill="#231F20">หน้ารวมงาน (H1)</text>
+    <text x="270" y="96" font-size="12.5" fill="#5A5654">งานของฉัน · งานสาธารณะที่เปิดอยู่</text>
+    <text x="270" y="116" font-size="12.5" fill="#5A5654">งานส่วนตัว → เข้าได้จากลิงก์ / QR</text>
+    <line x1="200" y1="300" x2="246" y2="100" stroke="#231F20" stroke-width="1.6" marker-end="url(#ar)"/>
+
+    <!-- events -->
+    <rect x="250" y="170" width="250" height="100" rx="18" fill="#111111"/>
+    <text x="270" y="200" font-size="14" font-weight="600" fill="#FFFFFF">Nike Move Bangkok</text>
+    <text x="270" y="222" font-size="12" fill="#D4D4D4">หน้าตา Nike · captures.id/e/nike-move-bkk</text>
+    <text x="270" y="244" font-size="12" fill="#CEFF00">สาธารณะ · กำลังจัด</text>
+    <rect x="250" y="285" width="250" height="90" rx="18" fill="#1F2A44"/>
+    <text x="270" y="315" font-size="14" font-weight="600" fill="#FFFFFF">Kinetic Night Run</text>
+    <text x="270" y="337" font-size="12" fill="#D4D4D4">หน้าตา Kinetic · จบแล้ว</text>
+    <rect x="250" y="390" width="250" height="90" rx="18" fill="#2E3B2A"/>
+    <text x="270" y="420" font-size="14" font-weight="600" fill="#F2EAD3">Trailhead Expo 2026</text>
+    <text x="270" y="442" font-size="12" fill="#E8D9B5">หน้าตา Trailhead · เปิดลงทะเบียน</text>
+    <line x1="375" y1="140" x2="375" y2="166" stroke="#231F20" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="250" y="502" font-size="12" fill="#5A5654">แต่ละงาน custom ได้: โลโก้ สี รูปหลัก ลิงก์</text>
+    <text x="250" y="520" font-size="12" fill="#5A5654">สาธารณะ / ส่วนตัว · หน้า static แบบบล็อก (E6, J2)</text>
+
+    <!-- inside one event -->
+    <rect x="550" y="40" width="330" height="490" rx="22" fill="#FFFFFF" stroke="#E4E1DA"/>
+    <text x="572" y="72" font-size="15" font-weight="600" fill="#231F20">ข้างใน 1 งาน (เช่น Nike)</text>
+    <rect x="570" y="88" width="290" height="70" rx="14" fill="#F5F4EF"/>
+    <text x="586" y="112" font-size="13" font-weight="600" fill="#231F20">ฟอร์มของงาน (R1)</text>
+    <text x="586" y="132" font-size="12" fill="#5A5654">คำถามเฉพาะงาน · 10 ประเภทคำถาม</text>
+    <text x="586" y="149" font-size="12" fill="#5A5654">+ ยินยอมแชร์ให้แบรนด์ / รับข่าวสาร</text>
+    <rect x="570" y="168" width="290" height="150" rx="14" fill="#F5F4EF"/>
+    <text x="586" y="192" font-size="13" font-weight="600" fill="#231F20">Quest ของงาน (เปิด/ปิดได้ — J1)</text>
+    <rect x="586" y="204" width="258" height="30" rx="10" fill="#231F20"/>
+    <text x="598" y="224" font-size="12" font-weight="600" fill="#FFFFFF">Capture · ตู้ CAPTURES touchless</text>
+    <text x="806" y="224" font-size="11" fill="#DEFF4C">P1</text>
+    <text x="590" y="254" font-size="12" fill="#5A5654">Attract (static) · Play · AI · Live Gallery</text>
+    <text x="590" y="274" font-size="12" fill="#5A5654">Game (4 ประเภท) · Profile</text>
+    <text x="590" y="300" font-size="11.5" fill="#5A5654">ทุกประเภทเขียน “ผลการเล่น” แบบเดียวกัน</text>
+    <rect x="570" y="328" width="290" height="110" rx="14" fill="#F2F8D9"/>
+    <text x="586" y="352" font-size="13" font-weight="600" fill="#231F20">ข้อมูลของแขกในงานนี้</text>
+    <text x="586" y="374" font-size="12" fill="#5A5654">Move Pass (QR ไม่มีข้อมูลส่วนตัว)</text>
+    <text x="586" y="394" font-size="12" fill="#5A5654">คำตอบ · ผลแต่ละ Quest · รูป / GIF</text>
+    <text x="586" y="414" font-size="12" fill="#5A5654">แต้ม + คูปองโค้ด · ความยินยอม · ไม่ข้ามงาน</text>
+    <rect x="570" y="448" width="290" height="66" rx="14" fill="#F5F4EF"/>
+    <text x="586" y="472" font-size="13" font-weight="600" fill="#231F20">ผลลัพธ์ (D1–D3 · W3)</text>
+    <text x="586" y="494" font-size="12" fill="#5A5654">แดชบอร์ด · คลังรูป · คูปองที่แลก · export</text>
+    <line x1="500" y1="220" x2="546" y2="220" stroke="#231F20" stroke-width="1.6" marker-end="url(#ar)"/>
+    <path d="M200 470 L215 470 L215 545 L525 545 L525 400 L564 400" fill="none" stroke="#231F20" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+
+    <!-- booth -->
+    <rect x="940" y="40" width="230" height="250" rx="22" fill="#231F20"/>
+    <circle cx="964" cy="70" r="6" fill="#DEFF4C"/>
+    <text x="978" y="75" font-size="15" font-weight="600" fill="#FFFFFF">ตู้ CAPTURES</text>
+    <text x="960" y="98" font-size="12.5" fill="#E4E1DA">Touchless photobooth</text>
+    <text x="960" y="128" font-size="12.5" fill="#FFFFFF">• ไม่ต้องแตะจอ: สแกน QR</text>
+    <text x="970" y="146" font-size="12.5" fill="#FFFFFF">แล้วถ่ายอัตโนมัติ</text>
+    <text x="960" y="168" font-size="12.5" fill="#FFFFFF">• รู้ว่าใคร → ผูกรูปกับคน</text>
+    <text x="960" y="190" font-size="12.5" fill="#FFFFFF">• ไม่มีบัตร? ใส่เบอร์ที่ตู้</text>
+    <text x="970" y="208" font-size="12.5" fill="#FFFFFF">→ รับรูปทางลิงก์ SMS</text>
+    <text x="960" y="230" font-size="12.5" fill="#FFFFFF">• +20 แต้ม · ออฟไลน์ได้</text>
+    <text x="960" y="268" font-size="11.5" fill="#E4E1DA">หลังบ้าน B1 B3 B5 · J4 · W1 · S3</text>
+
+    <rect x="940" y="320" width="230" height="194" rx="22" fill="#F3E6D8"/>
+    <text x="960" y="350" font-size="14" font-weight="600" fill="#231F20">API ระหว่างตู้กับระบบ</text>
+    <text x="960" y="374" font-size="12" fill="#5A5654">1 Pre-config ก่อนงาน</text>
+    <text x="960" y="394" font-size="12" fill="#5A5654">2 สแกน QR / ใส่เบอร์ → ใคร</text>
+    <text x="960" y="414" font-size="12" fill="#5A5654">3 เปิด session ถ่ายรูป</text>
+    <text x="960" y="434" font-size="12" fill="#5A5654">4 ส่งรูป (ส่งซ้ำไม่ซ้ำ)</text>
+    <text x="960" y="454" font-size="12" fill="#5A5654">5 ปิด session → จบสเตจ + แต้ม</text>
+    <text x="960" y="474" font-size="12" fill="#5A5654">+ สถานะตู้ทุก 30 วินาที</text>
+    <text x="960" y="500" font-size="11" fill="#8A5A17">รูปแบบ API ยังไม่ได้คุยกับทีมตู้</text>
+
+    <line x1="880" y1="130" x2="936" y2="130" stroke="#231F20" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="884" y="120" font-size="11" fill="#5A5654">ตั้งค่า</text>
+    <line x1="936" y1="190" x2="864" y2="380" stroke="#231F20" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="884" y="262" font-size="11" fill="#5A5654">รูป +</text>
+    <text x="884" y="276" font-size="11" fill="#5A5654">ข้อมูล</text>
+    <line x1="1055" y1="290" x2="1055" y2="316" stroke="#231F20" stroke-width="1.6" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  </svg>
+  </div>
+  <p class="note">เส้นประ = แขกคนเดียวกันมีข้อมูลในหลายงานได้ แต่ข้อมูลของแต่ละงาน (รวมแต้มและคูปอง) แยกกัน · แบรนด์เห็นเฉพาะคนในงานตัวเองที่ยินยอมแชร์</p>
+</section>
+
+<div class="grid3">
+  <section class="card tint-lime">
+    <h3>1 · CAPTURES ID = บัญชีลูกค้าจริง</h3>
+    <ul>
+      <li>สมัคร / เข้าระบบด้วยเบอร์ + รหัส SMS</li>
+      <li>ข้อมูลกลางกรอกครั้งเดียว ทุกงานใช้ร่วม</li>
+      <li>เห็นงานทั้งหมดของตัวเอง จัดการความยินยอมทีละแบรนด์</li>
+      <li>แก้ข้อมูล เปลี่ยนเบอร์ ออกจากงาน ลบบัญชีได้เอง</li>
+      <li>ทีม CAPTURES เห็นรายชื่อทั้งหมด (A1) แบรนด์ไม่เห็น</li>
+    </ul>
+  </section>
+  <section class="card tint-teal">
+    <h3>2 · รวมงาน + แต่ละงาน custom ได้</h3>
+    <ul>
+      <li>หน้ารวมงาน: งานของฉัน + งานสาธารณะ</li>
+      <li>ต่องาน: โลโก้ สี รูปหลัก ลิงก์ตรง สาธารณะ/ส่วนตัว (E6)</li>
+      <li>หน้า static เป็นบล็อก เปิด/ปิด ลากเรียงได้ (J2)</li>
+      <li>ฟอร์มคำถามของงาน 10 ประเภท (R1)</li>
+      <li>เลือกว่าจะเปิด Quest อะไรบ้าง (J1) · ไทย | EN</li>
+    </ul>
+  </section>
+  <section class="card tint-peach">
+    <h3>3 · ตู้ CAPTURES ต่อ API = เก็บข้อมูลได้</h3>
+    <ul>
+      <li>จับคู่ตู้กับงานด้วยรหัส แล้วตู้ดึงการตั้งค่าเอง</li>
+      <li>แขกยื่น QR (หรือใส่เบอร์) → ตู้รู้ว่าใคร → ถ่าย → รูปเข้าบัญชีแขก</li>
+      <li>ทุก session บันทึก: ใคร งานไหน ตู้ไหน กรอบ เวลา</li>
+      <li>รูปเข้าโปรไฟล์ + แต้ม + รายงาน + export ตามความยินยอม</li>
+      <li>เน็ตหลุด: ตู้เก็บไว้ ส่งทีหลัง ไม่ซ้ำ</li>
+    </ul>
+  </section>
+</div>
+
+<!-- ============================================================ quest types -->
+<section class="card">
+  <h2>ประเภท Quest ในแต่ละงาน</h2>
+  <p class="note">ทุกประเภทใช้แกนเดียวกัน (เปิด/ปิด, “จบเมื่อ…”, บันทึกผลแบบเดียวกัน) ต่างกันแค่ส่วนของประเภทนั้น · <b>Phase 1</b> = สร้างจริงก่อน · <b>ตั้งค่าได้</b> = ออกแบบแล้ว สร้างตามหลัง</p>
+  <table>
+    <thead><tr><th style="width: 14%">ประเภท</th><th style="width: 9%">Phase</th><th style="width: 24%">แขกทำอะไร</th><th style="width: 22%">ตั้งค่าในหลังบ้าน</th><th style="width: 18%">ข้อมูลที่ได้</th><th style="width: 13%">จบเมื่อ</th></tr></thead>
+    <tbody>
+      <tr><td><b>Register</b><br><span class="note">ฟอร์ม</span></td><td><span class="tag p1">Phase 1</span></td><td>เข้าระบบ CAPTURES ID แล้วตอบคำถามของงาน + ยินยอม</td><td>คำถาม 10 ประเภท · ข้อมูลกลางช่องไหนที่แบรนด์ได้ (R1)</td><td>คำตอบ · ความยินยอม · Move Pass</td><td>ได้ Move Pass</td></tr>
+      <tr><td><b>Capture</b><br><span class="note">ตู้ CAPTURES</span></td><td><span class="tag p1">Phase 1</span></td><td>ยื่น QR ให้กล้องตู้ (หรือใส่เบอร์) → ถ่าย → รูปเข้ามือถือ · มือถือแสดงแบบง่าย: แต้ม + QR + รูป</td><td>จับคู่ตู้ · กรอบรูป · จำนวนช็อต · GIF · พิมพ์ · ใส่เบอร์ที่ตู้ (J4, B1)</td><td>รูป · GIF · กรอบ · ตู้ · เวลา · session · แต้ม</td><td>รูปแรกพร้อม</td></tr>
+      <tr><td><b>Points + coupons</b><br><span class="note">แยกตามงาน</span></td><td><span class="tag p1">Phase 1</span></td><td>ได้แต้มจากตู้ CAPTURES · Play · Game เท่านั้น → แลกคูปอง → ได้โค้ดใช้ครั้งเดียว</td><td>กติกาแต้ม · รายการคูปองต่องาน · ตรวจโค้ด (W1–W3)</td><td>แต้ม · คูปองที่แลก · โค้ดใช้แล้วหรือยัง</td><td>—</td></tr>
+      <tr><td><b>Attract</b><br><span class="note">static</span></td><td><span class="tag p1">Phase 1</span></td><td>เห็นจอ LED / หน้าแคมเปญ แล้วกดเข้า</td><td>บล็อกเนื้อหา · หน้าตา · ลิงก์ (J2, E6)</td><td>จำนวนคนเปิด · มาจากช่องทางไหน</td><td>เปิดหน้า</td></tr>
+      <tr><td><b>Profile</b><br><span class="note">CRM</span></td><td><span class="tag p1">Phase 1</span></td><td>ดูข้อมูลของตัวเอง + ผลทุก Quest + รูป + แต้ม</td><td>ส่วนที่แสดง (J7)</td><td>การเปิดดู</td><td>เปิดหน้า</td></tr>
+      <tr><td><b>Live Gallery</b></td><td><span class="tag p2">ตั้งค่าได้</span></td><td>เลือกรูปจากตู้ + ยินยอมขึ้นจอ</td><td>จำนวนรูปต่อคน · admin คัด + export (J4, B6)</td><td>รูปที่ส่ง · ยินยอมแสดงบนจอ</td><td>ส่งรูป</td></tr>
+      <tr><td><b>Play</b><br><span class="note">เกมออฟไลน์</span></td><td><span class="tag p2">ตั้งค่าได้</span></td><td>เลือกเกมจากรายการ → เล่นที่บูธ → Quiz → สแกน QR ทีมงาน</td><td>รายการเกม · คำถาม Quiz · Move Type (J3, B7)</td><td>คะแนน · คำตอบ · Move Type</td><td>สแกน QR ทีมงาน</td></tr>
+      <tr><td><b>AI</b><br><span class="note">หน้า custom</span></td><td><span class="tag p2">ตั้งค่าได้</span></td><td>อัปโหลดรูป (หรือใช้รูปจากตู้) → รูป AI + วิดีโอ</td><td>ช่องทางใส่รูป · ผลลัพธ์ · กันพลาด (J5)</td><td>รูป AI · วิดีโอ</td><td>บันทึกรูป AI</td></tr>
+      <tr><td><b>Game</b><br><span class="note">4 ประเภท</span></td><td><span class="tag p2">ตั้งค่าได้</span></td><td>เล่นเกมบนมือถือ ดูผล + กระดานผู้นำ</td><td>ประเภทเกม · กระดานผู้นำ (J6)</td><td>ผลดีที่สุดต่อเกม</td><td>เล่น 1 เกม</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ booth -->
+<div class="grid2 pb">
+  <section class="card">
+    <h2>ตู้ CAPTURES ต่อกับระบบอย่างไร (ข้อเสนอ)</h2>
+    <ol class="flow">
+      <li><b>จับคู่ตู้</b><span>ทีมงานกดจับคู่ในหลังบ้าน (B1) ได้รหัส เช่น <code>NMV-4F7Q</code> ใส่ที่ตู้ → ตู้ได้กุญแจของตัวเอง</span></li>
+      <li><b>Pre-config</b><span>ตู้ดึงการตั้งค่าของงานผ่าน API ก่อนงานเริ่ม: งานไหน · หน้าตา · กรอบรูป · จำนวนช็อต / GIF / พิมพ์ · ข้อความหน้าจอรอ · QR สมัคร · เปิดช่องใส่เบอร์ไหม · เวอร์ชันความยินยอม — เปลี่ยนในหลังบ้านแล้วตู้อัปเดตเอง</span></li>
+      <li><b>แขกยื่น QR</b><span>ตู้สแกน Move Pass → ถามระบบว่าใคร → ได้ชื่อเล่น + กรอบที่เลือก (ไม่มีข้อมูลส่วนตัวใน QR) · <b>ไม่มีบัตร → ใส่เบอร์มือถือที่ตู้ได้</b>: รูป + แต้มถูกเก็บไว้ให้เบอร์นั้น ส่งลิงก์ SMS ไปให้ เจ้าของเบอร์ใส่รหัสแล้วรูปเข้า CAPTURES ID (H10) · ไม่รับใน 7 วัน = ลบ</span></li>
+      <li><b>ถ่าย (touchless)</b><span>นับถอยหลังแล้วถ่ายเอง ไม่ต้องแตะจอ · 1 รอบ = 1 session ID · มือถือแขกเห็นสถานะตามไปด้วย</span></li>
+      <li><b>ส่งรูป</b><span>ส่งทีละรูปพร้อม session ID — ส่งซ้ำไม่เกิดรูปซ้ำ · เน็ตหลุด เก็บในตู้แล้วส่งทีหลัง</span></li>
+      <li><b>ปิด session</b><span>รูปแรกพร้อม = จบสเตจ Capture · ระบบให้ +20 แต้ม ครั้งเดียวต่อ session · รูปเข้าแท็บ Captures booth ของแขก โปรไฟล์ และรายงาน</span></li>
+      <li><b>สถานะตู้</b><span>ตู้ส่งสัญญาณทุก 30 วินาที · เงียบ 90 วินาที = ออฟไลน์ แจ้งทีมงาน (B3, B5)</span></li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>ข้อมูลที่ได้จากตู้ 1 ครั้ง</h2>
+    <table>
+      <tbody>
+        <tr><td><b>ใคร</b></td><td>CAPTURES ID ของแขก (ผ่าน Move Pass หรือเบอร์ที่ยืนยันแล้ว)</td></tr>
+        <tr><td><b>งาน / สเตจ</b></td><td>Nike Move Bangkok · 04 Capture</td></tr>
+        <tr><td><b>ตู้ / เวลา</b></td><td>B-04 · 14:15 · ใช้เวลา 52 วินาที</td></tr>
+        <tr><td><b>สิ่งที่ได้</b></td><td>4 รูป + GIF · กรอบ Half 21K · พิมพ์ 1 ใบ · +20 แต้ม</td></tr>
+        <tr><td><b>ความยินยอม</b></td><td>เวอร์ชันที่แขกให้ไว้ ณ ตอนนั้น</td></tr>
+        <tr><td><b>ใช้ต่อ</b></td><td>โปรไฟล์แขก · แต้มและคูปอง · แดชบอร์ด · คลังรูป · export (เฉพาะคนที่ยินยอม)</td></tr>
+      </tbody>
+    </table>
+    <div class="card tint-peach" style="padding: 14px 16px; gap: 6px">
+      <h3>ต้องคุยกับทีมโปรแกรมตู้ก่อนเริ่ม</h3>
+      <ul>
+        <li>ตู้รุ่นปัจจุบันอ่าน QR และเรียก API ได้ไหม (โหมด Event / Kiosk / Photohouse)</li>
+        <li>ทำช่องใส่เบอร์บนหน้าจอตู้ได้ไหม</li>
+        <li>รูปแบบข้อมูลที่ส่งได้ · ขนาดรูป · เน็ตในงาน</li>
+        <li>ตู้เก็บรูปตอนออฟไลน์ได้กี่รูป และส่งทีหลังอย่างไร</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>แต้ม + คูปองโค้ด แยกตามงาน — อยู่ใน Phase 1</h2>
+  <div class="grid3" style="gap: 10px">
+    <div><h3>ได้แต้ม</h3><ul><li><b>ได้จาก 3 อย่างเท่านั้น</b> (27 ต.ค.): ถ่ายรูปที่ตู้ CAPTURES +20 / รอบ (สูงสุด 3) · Play +15 · Game +5 / เกม (สูงสุด 25) · อย่างอื่นไม่มีแต้ม</li><li><b>ตู้ CAPTURES:</b> ตู้แจ้ง “session จบ” ผ่าน API → ระบบให้ +20 แต้ม ครั้งเดียวต่อ session (ส่งซ้ำ / ตู้ออฟไลน์ก็ไม่ซ้ำ)</li><li>ใส่เบอร์ที่ตู้: แต้มพักไว้จนเจ้าของเบอร์ยืนยันรหัส SMS</li><li>แต้มของแต่ละงานแยกกัน ไม่ข้ามงาน</li></ul></div>
+    <div><h3>แลกคูปอง</h3><ul><li>แขกเลือกคูปอง (C1) → ยืนยัน (C2) → ได้โค้ดไม่ซ้ำ (C3)</li><li>โค้ดร้านค้า: แบรนด์อัปโหลดมา (CSV) ใช้ที่ร้าน / ออนไลน์</li><li>โค้ดรับของ: ระบบสร้าง ทีมงานตรวจและกด “ใช้แล้ว” (W3)</li></ul></div>
+    <div><h3>หลังบ้าน</h3><ul><li>W1 กติกาแต้ม: ตู้ CAPTURES · Play · Game</li><li>W2 รายการคูปองง่ายๆ ต่องาน: เพิ่ม · แก้ · ปิด · ลบ (ชื่อ · แต้ม · จำนวน · ต่อคน · ใช้ที่ไหน)</li><li>W3 รายการแลก + ตรวจโค้ด · export</li></ul></div>
+  </div>
+  <p class="note">อยู่ใน Phase 1 (ตกลง 26 ต.ค. · กติกาแต้มปรับ 27 ต.ค.) · ใน Phase 1 แต้มจะมาจากตู้ CAPTURES ก่อน — Play และ Game ให้แต้มเมื่อสร้างสองส่วนนี้ (ทำตามหลัง) · ตัวเลขแต้มและคูปองเป็นตัวอย่าง</p>
+</section>
+
+<section class="card tint-lime">
+  <h2>Phase 1 ทำอะไรบ้าง (ตกลงแล้ว 26 ต.ค.)</h2>
+  <div class="grid3" style="gap: 10px">
+    <div><h3>ฝั่งแขก</h3><ul><li>CAPTURES ID: สมัคร เข้าระบบ โปรไฟล์ (H1–H9) · รับรูปจากเบอร์ที่ใส่ที่ตู้ (H10) · กรณีพิเศษ (H11)</li><li>หน้าแคมเปญ + ลงทะเบียนเข้างาน (P1–P3)</li><li>แท็บ Captures booth: แต้ม + ยื่น QR ให้กล้องตู้ + โหลดรูป (P6)</li><li>โปรไฟล์ในงาน (P7) · ไทย | EN</li><li>แต้ม + คูปองโค้ด (C1–C3)</li></ul></div>
+    <div><h3>ฝั่งหลังบ้าน</h3><ul><li>เข้าระบบทีมงาน (A2) · สมาชิก (A1)</li><li>สร้างงาน · หน้าตา + ลิงก์ (E1–E6)</li><li>ฟอร์ม + ความยินยอม (R1, R2, S2)</li><li>ตู้: จับคู่ · ตั้งค่า · ใส่เบอร์ · session · รูป (B1–B5, J4)</li><li>แดชบอร์ด · คลังรูป · export (D1–D3)</li><li>กติกาแต้ม · คูปอง · ตรวจโค้ด (W1–W3)</li></ul></div>
+    <div><h3>ทำตามหลัง (ออกแบบแล้ว)</h3><ul><li>Play + มือถือทีมงาน (J3, B7)</li><li>AI หน้า custom (J5, T2)</li><li>Live Gallery (B6)</li><li>Game 4 ประเภท (J6, T6)</li></ul></div>
+  </div>
+</section>
+
+<footer><span>CAPTURES ID · Phase 1 map · 27 ต.ค. 2569 · ขอบเขตตกลงแล้ว · รูปแบบ API ยังไม่ได้ยืนยันกับทีมโปรแกรมตู้ · ตัวเลขเป็นตัวอย่าง</span><span>รหัสหน้าจออ้างอิงไฟล์ดีไซน์ใน design/project</span></footer>
+</main>
+</body>
+</html>

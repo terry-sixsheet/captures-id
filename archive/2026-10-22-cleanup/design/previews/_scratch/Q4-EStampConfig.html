@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F1;color:#0B0B0C;font-family:'Archivo',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#0B0B0C}a:hover{color:#4D6600}
+:focus-visible{outline:2px solid #0B0B0C;outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+</style>
+</head><body>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F4F1">
+
+  <nav aria-label="Organization" style="width: 64px; flex: none; background: #0B0B0C; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; align-self: stretch">
+    <a href="E1-EventsOverview.dc.html" aria-label="CAPTURES ID home" style="width: 40px; height: 40px; background: #CCFF00; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; color: #0B0B0C; letter-spacing: -0.04em; text-decoration: none; margin-bottom: 12px">C</a>
+    <a href="E1-EventsOverview.dc.html" aria-label="Events" aria-current="page" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #2A2A2E; color: #CCFF00; border-radius: 2px; box-shadow: inset 3px 0 0 #CCFF00"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a>
+    <a href="B1-BoothRegistry.dc.html" aria-label="Booths" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #A4A4AC; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="12"/><path d="M12 15v6M8 21h8"/></svg></a>
+    <span aria-label="Audience, planned" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #5C5C66"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+    <a href="S1-TeamRoles.dc.html" aria-label="Settings" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #A4A4AC; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+    <a href="#account" aria-label="Account: Krit C." style="margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; color: #0B0B0C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; text-decoration: none">KC</a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="min-height: 56px; background: #FFFFFF; border-bottom: 1px solid #E3E3E0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 32px; gap: 12px">
+      <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5C5C66; flex-wrap: wrap"><a href="E3-EventOverview.dc.html" style="color: #5C5C66; text-decoration: none">Kinetic Night Run — Bangkok</a><span>/</span><a href="Q1-QuestList.dc.html" style="color: #5C5C66; text-decoration: none">Quests</a><span>/</span><span style="color: #0B0B0C; font-weight: 600">5K Lap Stamps</span><span style="display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; background: #CCFF00; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase"><span style="width: 6px; height: 6px; background: #0B0B0C; border-radius: 50%"></span>Live</span><span style="font-size: 10px; color: #9A5B00; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 800; border: 1px solid #9A5B00; padding: 2px 6px">Beta type</span></nav>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="color: #5C5C66">Editing a live quest — changes apply on save</span><button type="button" style="height: 36px; padding: 0 14px; background: #FFFFFF; border: 1px solid #0B0B0C; border-radius: 2px; font-weight: 600; cursor: pointer">Pause quest</button><button type="button" style="height: 36px; padding: 0 14px; background: #0B0B0C; color: #FFFFFF; border: 1px solid #0B0B0C; border-radius: 2px; font-weight: 600; cursor: pointer">Save changes</button></div>
+    </header>
+
+    <div style="padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; max-width: 1280px; width: 100%; box-sizing: border-box">
+      <section style="flex: 1 1 560px; min-width: 0; max-width: 800px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: -0.03em">5K Lap Stamps</h1><div style="font-size: 14px; color: #5C5C66">E-Stamp mission · 5 checkpoints on the course · 1,240 started · 377 full cards · 25 pts</div></div>
+
+        <!-- Shared core, collapsed -->
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; display: flex; flex-direction: column">
+          <div style="padding: 14px 20px; border-bottom: 1px solid #E3E3E0; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Shared core · same for every quest type</span><button type="button" style="height: 28px; padding: 0 10px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-size: 12px; font-weight: 600; cursor: pointer">Expand</button></div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0; font-size: 13px">
+            <div style="padding: 12px 20px; border-right: 1px solid #E3E3E0; border-bottom: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 2px"><span style="color: #5C5C66">Schedule</span><span style="font-weight: 600">Whole event · 16:00–22:00</span></div>
+            <div style="padding: 12px 20px; border-right: 1px solid #E3E3E0; border-bottom: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 2px"><span style="color: #5C5C66">Eligibility</span><span style="font-weight: 600">Registered + checked in</span></div>
+            <div style="padding: 12px 20px; border-bottom: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 2px"><span style="color: #5C5C66">Points</span><span style="font-weight: 600">25 on full card · 0 per stamp</span></div>
+            <div style="padding: 12px 20px; border-right: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 2px"><span style="color: #5C5C66">Success message</span><span style="font-weight: 600">“Five laps, five stamps. Voucher unlocked.”</span></div>
+            <div style="padding: 12px 20px; border-right: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 2px"><span style="color: #5C5C66">Instructions</span><span style="font-weight: 600">Scan the QR flag at the end of each lap.</span></div>
+            <div style="padding: 12px 20px; display: flex; flex-direction: column; gap: 2px"><span style="color: #5C5C66">Cover</span><span style="font-weight: 600">lap-stamps-cover.jpg</span></div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0 0"><span style="width: 10px; height: 10px; background: #CCFF00; border: 1px solid #0B0B0C"></span><span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5C5C66; font-weight: 700">E-Stamp module · settings only this type needs</span></div>
+
+        <!-- Card rules -->
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 800">Stamp card</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px">
+            <div style="display: flex; flex-direction: column; gap: 6px"><label for="es-req" style="font-size: 13px; font-weight: 600">Stamps needed to complete</label><select id="es-req" style="height: 40px; padding: 0 12px; border: 1px solid #C9C9C4; border-radius: 2px; background: #FFFFFF; font-size: 14px"><option>All 5</option><option>Any 4 of 5</option><option>Any 3 of 5</option></select></div>
+            <div style="display: flex; flex-direction: column; gap: 6px"><label for="es-order" style="font-size: 13px; font-weight: 600">Order</label><select id="es-order" style="height: 40px; padding: 0 12px; border: 1px solid #C9C9C4; border-radius: 2px; background: #FFFFFF; font-size: 14px"><option>Any order</option><option>Fixed order (LAP-01 → 05)</option></select></div>
+            <div style="display: flex; flex-direction: column; gap: 6px"><label for="es-dup" style="font-size: 13px; font-weight: 600">Repeated scan of the same checkpoint</label><select id="es-dup" style="height: 40px; padding: 0 12px; border: 1px solid #C9C9C4; border-radius: 2px; background: #FFFFFF; font-size: 14px"><option>Ignore within 10 minutes, show “already stamped”</option><option>Always ignore</option><option>Count again (laps)</option></select></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #E3E3E0; padding-top: 14px; font-size: 14px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">On full card, unlock</span><span style="font-size: 12px; color: #5C5C66">Links to a reward rule; the rule owns stock and limits.</span></span><span style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #0B0B0C; padding: 8px 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="12"/><path d="M12 9v12M3 13h18M12 9c-2-4-7-3-5 0M12 9c2-4 7-3 5 0"/></svg><b>฿200 Kinetic voucher</b><a href="W1-RewardCatalog.dc.html" style="font-size: 12px; color: #5C5C66; margin-left: 6px">change</a></span></div>
+        </div>
+
+        <!-- Checkpoints -->
+        <div style="background: #FFFFFF; border: 1px solid #E3E3E0; display: flex; flex-direction: column">
+          <div style="padding: 16px 20px; border-bottom: 1px solid #E3E3E0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2 style="margin: 0; font-size: 16px; font-weight: 800">Checkpoints · 5</h2><div style="display: flex; gap: 8px"><button type="button" style="height: 32px; padding: 0 12px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M4 12h16"/></svg>Print QR sheet (A4)</button><button type="button" style="height: 32px; padding: 0 12px; background: #0B0B0C; color: #FFFFFF; border: 1px solid #0B0B0C; border-radius: 2px; font-weight: 600; font-size: 13px; cursor: pointer">+ Add checkpoint</button></div></div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px">
+              <thead><tr style="background: #F4F4F1; text-align: left">
+                <th style="padding: 0 20px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700; width: 32px"></th>
+                <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Checkpoint</th>
+                <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Location</th>
+                <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">QR code</th>
+                <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700; text-align: right">Scans today</th>
+                <th style="padding: 0 12px; height: 36px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Verification</th>
+                <th style="padding: 0 12px; height: 36px; width: 80px"></th>
+              </tr></thead>
+              <tbody>
+                <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; color: #C9C9C4" aria-hidden="true">⋮⋮</td><td style="padding: 0 12px; font-weight: 600">Lap 1 · Start flag</td><td style="padding: 0 12px; color: #3D3D44">Start arch, lane 2</td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace">LAP-01</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">1,240</td><td style="padding: 0 12px; color: #5C5C66">Self-scan</td><td style="padding: 0 12px"><button type="button" style="height: 28px; padding: 0 10px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-size: 12px; font-weight: 600; cursor: pointer">Edit</button></td></tr>
+                <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; color: #C9C9C4" aria-hidden="true">⋮⋮</td><td style="padding: 0 12px; font-weight: 600">Lap 2 · Lake bend</td><td style="padding: 0 12px; color: #3D3D44">North shore marshal</td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace">LAP-02</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">1,012</td><td style="padding: 0 12px; color: #5C5C66">Self-scan</td><td style="padding: 0 12px"><button type="button" style="height: 28px; padding: 0 10px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-size: 12px; font-weight: 600; cursor: pointer">Edit</button></td></tr>
+                <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; color: #C9C9C4" aria-hidden="true">⋮⋮</td><td style="padding: 0 12px; font-weight: 600">Lap 3 · Skywalk</td><td style="padding: 0 12px; color: #3D3D44">Skywalk mid-point</td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace">LAP-03</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">803</td><td style="padding: 0 12px; color: #5C5C66">Self-scan</td><td style="padding: 0 12px"><button type="button" style="height: 28px; padding: 0 10px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-size: 12px; font-weight: 600; cursor: pointer">Edit</button></td></tr>
+                <tr style="border-top: 1px solid #E3E3E0; background: #FFFBF2"><td style="padding: 0 20px; height: 44px; color: #C9C9C4" aria-hidden="true">⋮⋮</td><td style="padding: 0 12px; font-weight: 600">Lap 4 · Forest loop <span style="font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #9A5B00; border: 1px solid #9A5B00; padding: 1px 5px; margin-left: 6px; font-weight: 800">Low light</span></td><td style="padding: 0 12px; color: #3D3D44">Forest loop exit</td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace">LAP-04</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">541 <span style="color: #9A5B00; font-size: 12px">· 38 failed reads</span></td><td style="padding: 0 12px; color: #5C5C66">Self-scan + staff fallback</td><td style="padding: 0 12px"><button type="button" style="height: 28px; padding: 0 10px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-size: 12px; font-weight: 600; cursor: pointer">Edit</button></td></tr>
+                <tr style="border-top: 1px solid #E3E3E0"><td style="padding: 0 20px; height: 44px; color: #C9C9C4" aria-hidden="true">⋮⋮</td><td style="padding: 0 12px; font-weight: 600">Lap 5 · Finish village</td><td style="padding: 0 12px; color: #3D3D44">Beside Finish Arch B-02</td><td style="padding: 0 12px; font-family: 'JetBrains Mono', monospace">LAP-05</td><td style="padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums">377</td><td style="padding: 0 12px; color: #5C5C66">Staff verifies</td><td style="padding: 0 12px"><button type="button" style="height: 28px; padding: 0 10px; background: #FFFFFF; border: 1px solid #C9C9C4; border-radius: 2px; font-size: 12px; font-weight: 600; cursor: pointer">Edit</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding: 12px 20px; border-top: 1px solid #E3E3E0; font-size: 12px; color: #5C5C66; line-height: 16px">Each checkpoint QR is a static, event-bound code. Participants scan it with their phone camera; the pass identifies them because they are signed in on the pass page. Staff can scan a participant’s pass instead where lighting is poor.</div>
+        </div>
+      </section>
+
+      <aside style="flex: 0 1 320px; min-width: 260px; display: flex; flex-direction: column; gap: 16px">
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Participant preview · stamp card</span>
+          <div style="background: #0B0B0C; color: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #A4A4AC">E-Stamp</span><span style="font-size: 22px; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase; line-height: 1">5K Lap Stamps</span></span><span style="font-weight: 800; color: #CCFF00; font-size: 13px">+25 pts</span></div>
+            <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+              <span style="aspect-ratio: 1; background: #CCFF00; color: #0B0B0C; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">1</span>
+              <span style="aspect-ratio: 1; background: #CCFF00; color: #0B0B0C; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">2</span>
+              <span style="aspect-ratio: 1; background: #CCFF00; color: #0B0B0C; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px">3</span>
+              <span style="aspect-ratio: 1; border: 1px dashed #5C5C66; color: #5C5C66; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px">4</span>
+              <span style="aspect-ratio: 1; border: 1px dashed #5C5C66; color: #5C5C66; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px">5</span>
+            </div>
+            <span style="font-size: 13px; color: #A4A4AC">3 of 5 · any order · next: Forest loop or Finish village</span>
+            <span style="height: 44px; background: #CCFF00; color: #0B0B0C; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; letter-spacing: 0.02em; font-size: 13px">Scan a checkpoint</span>
+          </div>
+          <a href="P4-Quests.dc.html" style="font-size: 12px; font-weight: 600; align-self: flex-end">Participant quests screen →</a>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #E3E3E0; padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 18px">
+          <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5C5C66; font-weight: 700">Live today</span>
+          <div style="display: flex; justify-content: space-between"><span style="color: #5C5C66">Started (≥1 stamp)</span><b>1,240</b></div>
+          <div style="display: flex; justify-content: space-between"><span style="color: #5C5C66">Full cards</span><b>377 · 30.4%</b></div>
+          <div style="display: flex; justify-content: space-between"><span style="color: #5C5C66">Duplicate scans ignored</span><b>196</b></div>
+          <div style="display: flex; justify-content: space-between"><span style="color: #5C5C66">Failed reads (LAP-04)</span><b style="color: #9A5B00">38</b></div>
+          <a href="Q5-QuestDetail.dc.html" style="font-size: 12px; font-weight: 600; border-top: 1px solid #E3E3E0; padding-top: 10px">Quest performance →</a>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #9A5B00; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px">
+          <span style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9A5B00; font-weight: 700">Beta note</span>
+          <span>Fixed-order mode and “count again” laps are new this release. Changing the required stamp count on a live quest re-evaluates everyone’s card immediately and can unlock rewards retroactively.</span>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</body></html>

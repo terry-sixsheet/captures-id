@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPTURES ID — สรุปสำหรับลูกค้า</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=DM+Sans:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #F5F4EF; --card: #FFFFFF; --ink: #231F20; --ink-2: #5A5654; --line: #E4E1DA; --lime: #DEFF4C; --lime-wash: #F2F8D9; --teal-wash: #E7EDED; --peach: #F3E6D8; --warn: #8A5A17; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 'DM Sans', 'IBM Plex Sans Thai', sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px; display: flex; flex-direction: column; gap: 22px; }
+  h1, h2, h3 { font-family: 'Figtree', 'IBM Plex Sans Thai', sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; margin: 0; }
+  h1 { font-size: 34px; } h2 { font-size: 22px; } h3 { font-size: 16px; }
+  p { margin: 0; color: var(--ink-2); }
+  .eyebrow { font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--lime); display: inline-block; }
+  .hl { background: var(--lime); padding: 0 6px; border-radius: 8px; }
+  .card { background: var(--card); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .tint-teal { background: var(--teal-wash); } .tint-lime { background: var(--lime-wash); } .tint-peach { background: var(--peach); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .flow8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .mini { background: var(--card); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .mini b { font-size: 15px; } .mini span { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+  .num { width: 30px; height: 30px; border-radius: 999px; background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex: none; }
+  .stage-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tag { font-size: 12.5px; border-radius: 999px; padding: 2px 10px; background: var(--lime); color: var(--ink); font-weight: 500; }
+  .tag.soft { background: var(--paper); }
+  dl { margin: 0; display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; font-size: 14px; }
+  dt { color: var(--ink-2); } dd { margin: 0; }
+  ul, ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.5; }
+  th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--ink-2); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 10px; vertical-align: top; border-top: 1px solid var(--line); }
+  tbody tr:first-child td { border-top: 0; }
+  .code { font-size: 12px; color: var(--ink-2); }
+  .q { display: grid; grid-template-columns: 28px 1fr; gap: 8px; font-size: 14px; }
+  .q span:first-child { font-weight: 600; }
+  footer { font-size: 12.5px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  @media screen and (max-width: 760px) { .grid2, .flow8 { grid-template-columns: 1fr; } dl { grid-template-columns: 1fr; } main { padding: 24px 16px; } }
+  @page { size: A4; margin: 12mm; }
+  @media print { body { background: #fff; } main { padding: 0; zoom: 0.78; gap: 14px; } footer { break-before: avoid; } .card, .mini { border: 1px solid var(--line); break-inside: avoid; } .pb { break-before: page; } }
+</style>
+</head>
+<body>
+<main>
+
+<header style="display: flex; flex-direction: column; gap: 10px">
+  <span class="eyebrow"><span class="dot"></span>CAPTURES ID · สรุปฟีเจอร์เพื่อคุยกับลูกค้า · 27 ต.ค. 2569 · ขั้นออกแบบ (ยังไม่ได้พัฒนา)</span>
+  <h1>บัญชีเดียว <span class="hl">เข้าได้ทุกงาน</span></h1>
+  <p style="max-width: 72ch">CAPTURES ID คือ web app กลางสำหรับงานอีเวนต์ ไม่ต้องลงแอป แขกสร้าง CAPTURES ID ครั้งเดียว (เบอร์มือถือ + รหัส SMS)
+  แล้วใช้บัญชีนี้เข้าร่วมงานของแบรนด์ต่างๆ แต่ละงานมีหน้าตาและลิงก์ของตัวเอง ในงาน แขกได้ Move Pass (QR) ใช้เล่นได้ทุกบูธ
+  ทุกอย่างที่เล่นกลับมารวมในหน้าโปรไฟล์ และทีมงานเห็นผลทั้งหมดในหลังบ้าน ตัวอย่างในเอกสารนี้ใช้งาน <b>Nike Move Bangkok</b> (ส. 24 ต.ค. 2569 · สยามสแควร์) — ตัวเลขทั้งหมดเป็นตัวอย่าง</p>
+</header>
+
+<section class="card tint-teal">
+  <h2>CAPTURES ID — ระบบกลาง 1 บัญชี หลายงาน</h2>
+  <table>
+    <thead><tr><th></th><th>ข้อมูลกลาง (CAPTURES ID)</th><th>ข้อมูลของแต่ละงาน (เช่น Nike)</th></tr></thead>
+    <tbody>
+      <tr><td><b>มีอะไรบ้าง</b></td><td>ชื่อเล่น, เบอร์มือถือ (บังคับ) · อีเมล, ปีเกิด, เพศ (ไม่บังคับ)</td><td>คำตอบเฉพาะงาน (ระยะ, ความถี่, ความสนใจ), Move Pass, กลุ่ม · โซน, ผลการเล่น, รูป, ความยินยอมของแบรนด์</td></tr>
+      <tr><td><b>ถามเมื่อไร</b></td><td>ครั้งเดียวตอนสร้างบัญชี งานต่อไปกรอกให้อัตโนมัติ</td><td>ตอนเข้าร่วมงานนั้น — ถามแค่คำถามของงาน</td></tr>
+      <tr><td><b>ใครเห็น</b></td><td>เจ้าของบัญชี และทีม CAPTURES</td><td>แบรนด์เจ้าของงาน เฉพาะคนที่เข้าร่วมงานและยินยอมแชร์</td></tr>
+      <tr><td><b>แก้ไข</b></td><td>แขกแก้เองได้ใน “CAPTURES ID ของฉัน” (เปลี่ยนเบอร์ต้องยืนยันรหัส SMS)</td><td>แก้ไม่ได้หลังเข้าร่วม — ข้อมูลผิดให้ทีมงานแก้</td></tr>
+      <tr><td><b>ลบเมื่อไร</b></td><td>เมื่อแขกลบ CAPTURES ID</td><td>ตามวันที่งานกำหนด (Nike: 3 เดือนหลังงาน = 24 ม.ค. 2570) หรือเมื่อแขกออกจากงาน</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>หน้ารวมงาน:</b> แสดงงานที่เข้าร่วมแล้ว และงานสาธารณะที่เปิดอยู่ — งานส่วนตัวไม่แสดง เข้าได้จากลิงก์หรือ QR เท่านั้น</li>
+    <li><b>แต่ละงานมีหน้าตาของตัวเอง</b> (โลโก้, สี, รูปหลัก) และ <b>ลิงก์ตรง</b> เช่น <span class="code">captures.id/e/nike-move-bkk</span> — หน้ากลางของ CAPTURES ID ใช้หน้าตา CAPTURES</li>
+    <li><b>Nike ไม่เห็นงานอื่นของแขก</b> และงานอื่นก็ไม่เห็นข้อมูลของ Nike</li>
+    <li>หน้าจอ: <span class="code">แขก H1 หน้ารวมงาน · H2 เข้าสู่ระบบ / สร้างบัญชี · H3 CAPTURES ID ของฉัน · H4–H9 หน้างาน เข้าร่วม แก้ไข ออก ลบ งานที่จบแล้ว · หลังบ้าน A1 สมาชิก (ทีม CAPTURES เท่านั้น) · E6 หน้าตา + ลิงก์ของงาน</span></li>
+  </ul>
+</section>
+
+<section class="card tint-lime">
+  <h2>สิ่งที่ตกลงแล้ว</h2>
+  <ul>
+    <li><b>CAPTURES ID เป็นระบบกลาง</b> — แยกข้อมูลกลางของคน กับข้อมูลของแต่ละงาน · หน้ารวมงาน · แต่ละงานมีหน้าตาและลิงก์ของตัวเอง</li>
+    <li><b>ลำดับการพัฒนา:</b> เริ่มจากการเชื่อมกับโปรแกรมตู้ CAPTURES (สเตจ Capture) ก่อน ส่วนอื่นตั้งค่าในหลังบ้านได้ง่ายและเชื่อมกัน</li>
+    <li><b>แต้ม + คูปองโค้ด แยกตามงาน</b> (เพิ่ม 26 ต.ค. · ปรับ 27 ต.ค.) — ได้แต้มจาก 3 อย่างเท่านั้น: ถ่ายรูปที่ตู้ CAPTURES (ตู้ให้แต้มอัตโนมัติ) · Play · Game · หลังบ้านตั้งคูปองเองได้ง่ายๆ ทีละงาน เอาแต้มแลกคูปองเป็นโค้ด · ไม่มีสิทธิ์ลุ้นหรือจับฉลาก</li>
+    <li><b>Attract และหน้า static อื่นๆ</b> ไม่มี logic ประกอบจากบล็อก (ส่วนหัว, How it works, ปุ่ม, โลโก้, FAQ …) เปิด/ปิด เรียงลำดับ และแก้ข้อความได้ง่าย</li>
+    <li><b>Register</b> เข้าสู่ระบบด้วย CAPTURES ID ก่อน แล้วถามเฉพาะคำถามของงาน ทุกคำถามระบุประเภทชัดเจน (เช่น ข้อความ, เบอร์โทร, เลือก 1 ข้อ, เลือกได้หลายข้อ, ช่องยินยอม)</li>
+    <li><b>Play</b> เป็นเกมออฟไลน์ → แขกเลือกจากรายการที่กำหนดไว้ (static list) → จบด้วยการสแกน QR ของทีมงานเพื่อดูผล</li>
+    <li><b>Captures</b> หน้าเรียบง่าย: แต้มของงาน · ภาพบอกวิธี “ยื่น QR ให้กล้องตู้สแกน” · QR · เลือกกรอบ · รูปที่ถ่ายแล้ว (ไม่มีแถบขั้นตอน — 27 ต.ค.)</li>
+    <li><b>AI</b> เป็นหน้า custom ทั้งหมด ทำใหม่ทุกงาน: อัปโหลดรูป แล้ว AI ทำให้</li>
+    <li><b>Live Gallery</b> รวมเข้าไปในเมนู Captures booth: แขกเลือกรูป + กดยินยอม → ทีมงานเลือกอีกรอบที่หลังบ้าน</li>
+    <li><b>Game</b> แบ่งตามประเภท 4 แบบ (ระบบกลาง) ตัวเกมของแต่ละงานทำใหม่บนประเภทเหล่านี้ และดูผลได้ทุกเกม</li>
+    <li><b>Profile</b> แสดงข้อมูลกลาง (แก้ใน CAPTURES ID) + ข้อมูลงานนี้ (แก้ไม่ได้) + แต้มของงาน + ผลของแต่ละ Quest ที่เปิดใช้ · ไม่มีส่วนข้อเสนอแล้ว (27 ต.ค.)</li>
+  </ul>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; break-inside: avoid">
+  <h2>เส้นทางของแขก 8 สเตจ</h2>
+  <div class="flow8">
+    <div class="mini"><span class="num">01</span><b>Attract</b><span>เห็นแคมเปญที่จอ LED / หน้าแลนดิ้ง แล้วสแกนเข้ามา</span></div>
+    <div class="mini"><span class="num">02</span><b>Register</b><span>เข้าสู่ระบบ CAPTURES ID + ตอบคำถามของงาน ได้ Move Pass ทาง SMS</span></div>
+    <div class="mini"><span class="num">03</span><b>Play</b><span>เลือกเกมที่บูธ เล่นออฟไลน์ ตอบ Quiz สแกน QR ทีมงานดูผล</span></div>
+    <div class="mini"><span class="num">04</span><b>Capture</b><span>ยื่น QR ให้กล้องตู้สแกน ถ่ายรูป แล้วโหลดรูป · +20 แต้ม</span></div>
+    <div class="mini"><span class="num">05</span><b>AI</b><span>หน้า custom: อัปโหลดรูป → รูป AI + วิดีโอ</span></div>
+    <div class="mini"><span class="num">06</span><b>Live Gallery</b><span>เลือกรูป + ยินยอม ส่งขึ้นจอในงาน (ทีมงานคัด)</span></div>
+    <div class="mini"><span class="num">07</span><b>Game</b><span>มินิเกม 4 ประเภท เล่นได้ไม่จำกัด ดูผลทันที</span></div>
+    <div class="mini"><span class="num">08</span><b>Profile</b><span>ข้อมูลกลาง + ข้อมูลงาน + แต้ม + ผลทุก Quest</span></div>
+  </div>
+  <p style="font-size: 13.5px">เมนูล่างของแขก: <b>บัตร</b> (Move Pass) · <b>Quest</b> (แผนที่ 8 สเตจ) · <b>Captures booth</b> (ถ่ายรูป + Live Gallery) · <b>โปรไฟล์</b> — ลูกค้าเลือกเปิด/ปิดสเตจ 03–08 ได้ทีละสเตจ (01 และ 02 เปิดเสมอ)</p>
+</section>
+
+<!-- ================================================================ stage detail -->
+<section class="card">
+  <div class="stage-head"><span class="num">01</span><h2>Attract — หน้าแคมเปญ</h2><span class="tag">Static page</span></div>
+  <dl>
+    <dt>แขกทำอะไร</dt><dd>เห็นจอ LED ที่ทางเข้า (วนทุก 20 วินาที), สแกนโปสเตอร์, กดลิงก์ตรง หรือเจองานในหน้ารวมงาน CAPTURES ID → เปิดหน้าแลนดิ้ง → กด “Start your move”</dd>
+    <dt>ประเภทหน้า</dt><dd>หน้า static ไม่มีคำถาม ไม่มีการคำนวณ ไม่เก็บข้อมูลส่วนตัว</dd>
+    <dt>ประกอบจากบล็อก</dt><dd>หน้าแลนดิ้ง: ส่วนหัว (ข้อความแคมเปญ, คำเน้น, วันที่ · สถานที่) · How it works 3 ข้อ · ปุ่ม · โลโก้พาร์ทเนอร์ · FAQ — เปิด/ปิด ลากเรียง และเพิ่มบล็อกได้ (ข้อความ, รูป, วิดีโอ, โลโก้, FAQ, นับถอยหลัง)<br>หน้า static อื่นใช้วิธีเดียวกัน: จอ LED, การ์ด Move Pass, หน้าช่วยเหลือ, ข้อความ privacy</dd>
+    <dt>หน้าตา + ลิงก์</dt><dd>โลโก้ + 3 สีแบรนด์ + รูปหลัก + ลิงก์ตรงของงาน + เปิดแบบสาธารณะ / ส่วนตัว ตั้งในหน้า E6</dd>
+    <dt>เก็บข้อมูล</dt><dd>นับจำนวนคนเปิดหน้า และแขกมาจากช่องทางไหน (ลิงก์ตรง, QR ที่บูธ, หน้ารวมงาน)</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก P1 · จอ LED K1 · หลังบ้าน J2 (บล็อก), E6 (หน้าตา + ลิงก์)</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">02</span><h2>Register — เข้าร่วมงาน 6 ขั้น</h2><span class="tag">CAPTURES ID + คำถามของงาน</span></div>
+  <table>
+    <thead><tr><th>ขั้น</th><th>ส่วน</th><th>คำถาม</th><th>ประเภทคำถาม</th><th>ตัวเลือก / กติกา</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>งาน</td><td>ต้อนรับ — โชว์บัตรที่จะได้</td><td>ไม่มีคำถาม</td><td>—</td></tr>
+      <tr><td>2</td><td><b>CAPTURES ID</b></td><td>เข้าสู่ระบบ: เบอร์มือถือ + รหัส 6 หลักจาก SMS</td><td><b>Phone</b> + รหัส SMS (OTP)</td><td>บังคับ · 10 หลัก · เบอร์ที่มีบัญชีแล้ว → ระบบจำได้ · เบอร์ใหม่ → สร้างบัญชี</td></tr>
+      <tr><td>3</td><td><b>CAPTURES ID</b></td><td>โปรไฟล์กลาง</td><td>มีบัญชีแล้ว: แสดงข้อมูลให้ยืนยัน<br>บัญชีใหม่: <b>Short text</b> ชื่อเล่น · <b>Email</b> · <b>Number</b> ปีเกิด · <b>Single choice</b> เพศ · <b>Consent checkbox</b></td><td>ชื่อเล่นบังคับ (ไม่เกิน 20 ตัว ไม่ถามชื่อจริง) · อีเมล ปีเกิด เพศ ไม่บังคับ · ยอมรับนโยบาย CAPTURES ID v1.0 ครั้งเดียว</td></tr>
+      <tr><td>4</td><td>งาน</td><td>ระยะที่วิ่ง + วิ่งบ่อยแค่ไหน</td><td><b>Single choice</b> × 2 (เลือก 1 ข้อ)</td><td>ระยะ: Marathon 42K · Half 21K · 10K · Fun run 5K (บังคับ) / ความถี่: 1–2 · 3–4 · 5+ ครั้งต่อสัปดาห์ (ไม่บังคับ)</td></tr>
+      <tr><td>5</td><td>งาน</td><td>อยากเห็นอะไร</td><td><b>Multiple choice</b> (เลือกได้หลายข้อ)</td><td>Running · Sneakers · Football · Training · Nike events (ไม่บังคับ) — ช่วยให้แบรนด์รู้ว่าแขกสนใจอะไร (ดูในรายงาน)</td></tr>
+      <tr><td>6</td><td>งาน</td><td>ความยินยอมของงาน</td><td><b>Consent checkbox</b> × 2</td><td>แชร์ข้อมูลให้ Nike v3.0 (บังคับเพื่อเข้าร่วม) · รับข่าวสารจาก Nike v2.1 (ไม่บังคับ) — แยกกันและมีเวอร์ชัน</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size: 13.5px"><b>ประเภทคำถามทั้งหมดที่ระบบรองรับ (10 แบบ):</b> Short text · Long text · Phone · Email · Number · Single choice · Multiple choice · Dropdown · Date · Consent checkbox — ลูกค้าเพิ่มคำถามของงานเองได้ ส่วนข้อมูลกลางไม่ถามซ้ำ</p>
+  <dl>
+    <dt>ตัวอย่าง</dt><dd>Best เคยมี CAPTURES ID จากงาน Kinetic Night Run → ขั้น 3 ข้อมูลกรอกให้แล้ว ตอบแค่ขั้น 4–6</dd>
+    <dt>ลูกค้าเลือกได้</dt><dd>ข้อมูลกลางช่องไหนที่ Nike จะได้รับเมื่อแขกยินยอมแชร์ (ชื่อเล่นและเบอร์ได้เสมอ · อีเมล ปีเกิด เพศ เลือกเปิด/ปิด)</dd>
+    <dt>ระบบคำนวณ</dt><dd>ระยะ → กลุ่มนักวิ่ง → โซนปล่อยตัว (42K → Marathon · โซน A, 21K → Half · โซน B, 10K/5K → Fun run · โซน C) → แนะนำกรอบรูปในสเตจ 04<br>เข้าร่วมงานเดิมซ้ำ → ส่งบัตรเดิมให้ (ไม่สร้างใหม่) · เลขบัตร #NMV + 5 หลัก</dd>
+    <dt>แขกได้</dt><dd>Move Pass (QR) ทาง SMS · QR ไม่มีข้อมูลส่วนตัว</dd>
+    <dt>เก็บข้อมูล</dt><dd>ข้อมูลกลางเก็บใน CAPTURES ID · ของงาน: Move Pass, คำตอบทุกข้อตามประเภท, กลุ่ม · โซน, ความยินยอม 2 ข้อพร้อมเวอร์ชัน</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก P2, P3 (บัญชีใหม่ทาง H2) · หลังบ้าน R1 (ฟอร์ม + ประเภทคำถาม + ข้อมูลกลางที่ส่งให้แบรนด์), R2 (บัตร + SMS)</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">03</span><h2>Play — เกมออฟไลน์ที่บูธ</h2><span class="tag">Static list</span><span class="tag soft">จบที่สแกน QR ทีมงาน</span></div>
+  <ol>
+    <li>แขกเปิดสเตจ 03 → <b>เลือกเกมจากรายการที่กำหนดไว้</b> (ตัวอย่าง 2 เกม: Touch Reaction — แตะไฟให้ทันใน 30 วินาที, Movement tracking — ขยับตามท่า 20 วินาที)</li>
+    <li>เล่นที่บูธกับทีมงาน (ออฟไลน์ ไม่ต้องใช้มือถือตอนเล่น)</li>
+    <li>ตอบ Quiz บนมือถือ (ลูกค้าเลือกเปิด/ปิดได้)</li>
+    <li>ทีมงานกรอกคะแนนในมือถือทีมงาน (B7) → แสดง QR → แขกสแกน → <b>เห็นหน้าผลลัพธ์</b> ทันที</li>
+  </ol>
+  <dl>
+    <dt>ประเภทคำถาม Quiz</dt><dd><b>Single choice</b> 2–4 ตัวเลือก สูงสุด 6 ข้อ ไม่มีถูก/ผิด — ทุกคำตอบชี้ไปที่ Move Type หนึ่งแบบ (Speed · Power · Energy)</dd>
+    <dt>วิธีคิดผล</dt><dd>Move Type = แบบที่ถูกเลือกมากที่สุด · ถ้าเสมอ ใช้คะแนนบูธตัดสิน (Touch Reaction 30+ ครั้ง → Speed ไม่ถึง → Power)<br>เปอร์เซ็นต์ = สัดส่วนคำตอบ (4 ข้อ ข้อละ 25% เช่น Speed 3 + Energy 1 = Speed 75%) · ถ้าปิด Quiz ใช้คะแนนบูธอย่างเดียว</dd>
+    <dt>QR ผลลัพธ์</dt><dd>ใช้ได้ 2 นาที · สแกนได้ครั้งเดียว · เล่นซ้ำเก็บคะแนนที่ดีกว่า · กล้องเปิดไม่ได้ → ทีมงานสแกน Move Pass แทน</dd>
+    <dt>เก็บข้อมูล</dt><dd>เกมที่เล่น, คะแนนบูธ, คำตอบ Quiz, Move Type + %</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก T5a (เลือกเกม), T5b (Quiz), T5c (สแกน + ผล) · ทีมงาน B7 · หลังบ้าน J3</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">04</span><h2>Capture — ถ่ายรูปที่ตู้ CAPTURES</h2><span class="tag">แขกเห็นแบบเรียบง่าย</span><span class="tag soft">พัฒนาก่อน · Phase 1</span></div>
+  <table>
+    <thead><tr><th>ขั้น</th><th>แขกเห็นบนมือถือ (แท็บ Captures booth)</th><th>เกิดอะไรขึ้นในระบบ</th></tr></thead>
+    <tbody>
+      <tr><td>1 · ยื่น QR</td><td>แต้มของงาน · ภาพ “ยื่น QR ให้กล้องตู้สแกน” · QR ของแขก · เลือกกรอบรูป (แนะนำจากกลุ่มนักวิ่ง)</td><td>—</td></tr>
+      <tr><td>2 · ตู้สแกน</td><td>ดูที่จอตู้ (มือถือไม่แสดงขั้นนี้)</td><td>โปรแกรมตู้ CAPTURES สแกน QR และถาม CAPTURES ID ว่าเป็นใคร → ได้ชื่อเล่น + กรอบ</td></tr>
+      <tr><td>2 · หรือใส่เบอร์</td><td>ไม่มีบัตร? ใส่เบอร์มือถือที่ตู้ → ได้ลิงก์ SMS → ใส่รหัส → รูป + แต้มเข้า CAPTURES ID (สร้างบัญชีสั้นๆ ถ้ายังไม่มี)</td><td>ตู้ส่งเบอร์ผ่าน API · รูปและแต้มถูกเก็บไว้ให้เบอร์นั้น เปิดได้เฉพาะเจ้าของเบอร์ · ไม่รับใน 7 วัน = ลบ · เบอร์เดียวได้วันละ 3 รอบ</td></tr>
+      <tr><td>3 · ถ่ายรูป</td><td>ดูที่จอตู้</td><td>ถ่าย 4 ช็อตพร้อมกรอบ + ทำ GIF + พิมพ์ 1 ใบ · 1 รอบ = 1 session ID</td></tr>
+      <tr><td>4 · รอรูป</td><td>รูปเข้ามาเอง · ปกติไม่เกิน 30 วินาที</td><td>อัปโหลดทีละรูปพร้อม session ID — ส่งซ้ำไม่เกิดรูปซ้ำ · ตู้ออฟไลน์ → เก็บไว้ส่งทีหลัง</td></tr>
+      <tr><td>5 · ดาวน์โหลด</td><td>รูป 4 ใบ + GIF โหลดทีละรูปหรือทั้งหมด · แต้มเพิ่ม +20</td><td>รูปแรกพร้อม = จบสเตจ 04 + ให้แต้มครั้งเดียวต่อ session</td></tr>
+    </tbody>
+  </table>
+  <dl>
+    <dt>กรอบรูป</dt><dd>8 แบบ (Half 21K, Marathon 42K, Fun run, Speed, Power, Energy, Nike Move, ไม่มีกรอบ) · แนะนำตามกลุ่มนักวิ่ง → ถ้าไม่มี ใช้ Move Type → ถ้าไม่รู้อะไรเลย ใช้ Nike Move</dd>
+    <dt>เก็บข้อมูล</dt><dd>รูป, GIF, กรอบ, การพิมพ์, session ID</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก P6 (แท็บ Captures booth), H10 (รับรูปจากเบอร์ที่ใส่ที่ตู้) · หลังบ้าน J4, คอนโซลตู้ B3/B4, รายการ session B5</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">05</span><h2>AI — หน้า custom ทำใหม่ทุกงาน</h2><span class="tag">Full custom page</span></div>
+  <ol>
+    <li>แขกเปิดหน้า AI ของงาน (ออกแบบเฉพาะงานโดยทีม CAPTURES — ตัวอย่างธีม City Runner)</li>
+    <li>ใส่รูป 1 รูป จาก 3 ทาง: <b>ถ่ายตอนนี้</b> · <b>เลือกจากอัลบั้ม</b> · <b>ใช้รูปจาก Captures booth</b></li>
+    <li>AI ทำงาน 5–10 วินาที → ได้รูป AI + วิดีโอแนวตั้ง 6 วินาที → ดาวน์โหลด / ทำใหม่ได้ฟรี</li>
+  </ol>
+  <dl>
+    <dt>กติกา</dt><dd>ตรวจรูปก่อนส่ง (หน้าชัด 1 คน) · หมดเวลา 10 วินาที → ลองใหม่อัตโนมัติ 1 ครั้ง · ตรวจเนื้อหาก่อนแสดง · ล้มเหลวไม่เสียอะไร · รูปต้นฉบับลบใน 24 ชม. · ติดป้าย “Made with AI”</dd>
+    <dt>ที่ไหน</dt><dd>บนมือถือของแขกเท่านั้น — ไม่มีตู้ AI ในงานนี้ (ตกลง 25 ต.ค.)</dd>
+    <dt>เก็บข้อมูล</dt><dd>รูป AI, วิดีโอ, แหล่งที่มาของรูป · จบสเตจเมื่อบันทึกรูป AI ได้ 1 รูป</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก T2a (อัปโหลด), T2b (กำลังทำ), T2c (ผล) · หลังบ้าน J5</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">06</span><h2>Live Gallery — อยู่ในเมนู Captures booth</h2><span class="tag">แขกเลือก + ยินยอม → ทีมงานคัด</span></div>
+  <ol>
+    <li>หลังได้รูป (ขั้น 5 ของ Capture) แขกเลือกรูปที่อยากขึ้นจอ</li>
+    <li>ติ๊ก <b>ยินยอมให้แสดงบนจอในงาน</b> (ความยินยอมแยก v1.0 ต่อรูป) แล้วกดส่ง → สถานะ “ส่งแล้ว · รอทีมงานเลือก”</li>
+    <li>ทีมงานเปิดหลังบ้าน (B6) อนุมัติ / ซ่อน แล้ว export ไปเปิดบนจอ (ZIP + ลำดับ, รูปละ 8 วินาที)</li>
+  </ol>
+  <dl>
+    <dt>กติกา</dt><dd>ส่งได้สูงสุด 3 รูป · สถานะ: รอ / อยู่ในรายการ / ซ่อน / ถอนแล้ว · แขกถอนได้ทุกเมื่อ → ออกจากรายการทันที · โปรเจกเตอร์ไม่ใช่ระบบของเรา เราส่งไฟล์ให้</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก P6 (ส่วนล่างของแท็บ Captures booth) · หลังบ้าน B6, ตั้งค่าใน J4</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">07</span><h2>Game — มินิเกม 4 ประเภท</h2><span class="tag">ดูผลได้ทุกเกม</span></div>
+  <p style="font-size: 14px">ประเภทเกมเป็นของระบบกลาง: แต่ละประเภทกำหนดวิธีคิดผลและการแสดงผลไว้แล้ว ส่วนตัวเกมของแต่ละงานทีม CAPTURES ทำใหม่บนประเภทเหล่านี้ (เปลี่ยนหน้าตาและกติกาได้) ผล หน้าโปรไฟล์ และรายงานจึงทำงานเหมือนกันทุกงาน</p>
+  <table>
+    <thead><tr><th>ประเภท</th><th>เกม</th><th>วิธีเล่น</th><th>ผลที่แขกเห็น</th></tr></thead>
+    <tbody>
+      <tr><td><b>ความเร็ว</b></td><td>Tap challenge</td><td>แตะให้มากที่สุดใน 10 วินาที</td><td>จำนวนแตะ (ยิ่งมากยิ่งดี) เช่น 8,420</td></tr>
+      <tr><td><b>ความไว</b></td><td>Reaction</td><td>แตะเมื่อไฟติด 3 รอบ</td><td>เวลาเร็วสุด ms (ยิ่งน้อยยิ่งดี) เช่น 241 ms</td></tr>
+      <tr><td><b>ความจำ</b></td><td>Memory</td><td>จับคู่ภาพ 6 คู่</td><td>เวลาที่ใช้ (ยิ่งน้อยยิ่งดี)</td></tr>
+      <tr><td><b>เล่นสนุก</b></td><td>Spin wheel</td><td>หมุนวงล้อ 8 ช่อง</td><td>ช่องที่ได้ — ไม่มีคะแนน</td></tr>
+    </tbody>
+  </table>
+  <dl>
+    <dt>กติกา</dt><dd>เล่นได้ไม่จำกัด ไม่มีรางวัล · จบเกมเห็นผลทันที (คะแนนนี้ + ดีที่สุด) · ได้ +5 แต้มต่อเกม (สูงสุด 25) · หน้า “ผลของฉัน” รวมทุกประเภท · เก็บผลดีที่สุดต่อเกมไปที่โปรไฟล์ · จับเวลาที่เซิร์ฟเวอร์ คะแนนผิดปกติถูกตัด · <b>เปิดกระดานผู้นำ</b>: 10 อันดับต่อเกม แสดงชื่อเล่น + อักษรแรก (อันดับไม่ได้ของรางวัล)</dd>
+    <dt>ตู้เกม (K4)</dt><dd>เล่น Tap challenge บนจอใหญ่ สแกน Move Pass แล้วผลเข้าโปรไฟล์เหมือนเล่นบนมือถือ</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก T6a (เลือกเกม), T6b/d/e/f (4 เกม), T6c (ผลของฉัน) · บูธ K4 · หลังบ้าน J6</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <div class="stage-head"><span class="num">08</span><h2>Profile — โปรไฟล์ของแขกในงาน</h2><span class="tag">ข้อมูลกลาง + ข้อมูลงาน + ผลทุก Quest</span></div>
+  <dl>
+    <dt>ส่วนที่ 1</dt><dd><b>ข้อมูลกลาง (CAPTURES ID)</b>: ชื่อเล่น · เบอร์ (ปิดบางส่วน) — แก้ได้ใน “CAPTURES ID ของฉัน” และมีผลกับทุกงานที่แชร์</dd>
+    <dt>ส่วนที่ 2</dt><dd><b>ข้อมูลงานนี้ (แก้ไม่ได้)</b>: เลข Move Pass · ระยะ · ความถี่ · กลุ่ม · โซน · ความสนใจ — ข้อมูลผิดให้แจ้งทีมงานที่ Register Booth</dd>
+    <dt>ส่วนที่ 3</dt><dd><b>ผลจากแต่ละ Quest</b> แสดงเฉพาะสเตจที่ลูกค้าเปิด: 03 Move Type + คะแนน + คำตอบ · 04 จำนวนรูป + โหลด · 05 รูป AI + วิดีโอ · 06 สถานะ Live Gallery · 07 ผลดีที่สุดแต่ละเกม</dd>
+    <dt>ส่วนที่ 4</dt><dd><b>แต้มของงานนี้</b> + ปุ่มแลกคูปอง · <span style="color: #5A5654">ไม่มีส่วนข้อเสนอ / โปรโมชัน และปุ่มติดตาม LINE (27 ต.ค.)</span></dd>
+    <dt>จบสเตจ</dt><dd>เมื่อแขกเปิดหน้านี้ — ไม่มีคำถามเพิ่ม</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก P7 (แท็บโปรไฟล์) · หลังบ้าน J7</dd>
+  </dl>
+</section>
+
+<!-- ================================================================ points -->
+<section class="card tint-lime">
+  <div class="stage-head"><h2>แต้ม + คูปองโค้ด — แยกตามงาน</h2><span class="tag">Phase 1</span><span class="tag soft">เชื่อมกับตู้ CAPTURES</span></div>
+  <table>
+    <thead><tr><th>ได้แต้มจาก 3 อย่างนี้เท่านั้น (27 ต.ค.)</th><th>ได้กี่แต้ม (ตัวอย่างงาน Nike)</th><th>แต้มเข้าเมื่อ</th></tr></thead>
+    <tbody>
+      <tr><td><b>ถ่ายรูปที่ตู้ CAPTURES</b></td><td>+20 ต่อรอบ · สูงสุด 3 รอบ</td><td>ตู้แจ้งระบบผ่าน API ว่าถ่ายเสร็จ → ให้แต้มครั้งเดียวต่อรอบ (ส่งซ้ำ / เน็ตหลุดก็ไม่ได้ซ้ำ) · ถ้าใส่เบอร์ที่ตู้ แต้มเข้าเมื่อเจ้าของเบอร์ยืนยันรหัส SMS</td></tr>
+      <tr><td><b>Play</b></td><td>+15</td><td>สแกน QR ทีมงาน</td></tr>
+      <tr><td><b>Game</b></td><td>+5 ต่อเกม · สูงสุด 25</td><td>ผลจากเซิร์ฟเวอร์</td></tr>
+      <tr><td>อย่างอื่น (ลงทะเบียน · AI · Live Gallery · โปรไฟล์)</td><td>ไม่มีแต้ม</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <dl>
+    <dt>แลกคูปอง</dt><dd>แขกเลือกคูปอง → ยืนยัน → ได้ <b>โค้ดไม่ซ้ำ ใช้ได้ครั้งเดียว</b> (เช่น <span class="code">NMV20-7K2M-Q9</span>) พร้อม QR · ตัวอย่างคูปอง: ลด 20% Nike Store สยาม 80 แต้ม · ถุงผ้า 50 · Gatorade 30 · เสื้อ Nike Run Club 150</dd>
+    <dt>ตั้งคูปอง</dt><dd>หลังบ้านของแต่ละงานมี<b>รายการคูปองง่ายๆ</b>: เพิ่ม · แก้ · ปิด · ลบ — ใส่ชื่อ (ไทย / อังกฤษ) แต้มที่ใช้ จำนวน แลกได้กี่ครั้งต่อคน ใช้ที่ไหน · แขกเห็นทันที · แต่ละงานมีรายการของตัวเอง</dd>
+    <dt>โค้ด 2 แบบ</dt><dd><b>โค้ดร้านค้า</b>: Nike ส่งรายการโค้ดมา (CSV) ใช้ที่ร้าน / ออนไลน์ · <b>โค้ดรับของ</b>: ระบบสร้าง ทีมงานสแกน / พิมพ์โค้ดแล้วกด “ใช้แล้ว” ที่บูธ</dd>
+    <dt>กติกา</dt><dd>แต้มของแต่ละงานแยกกัน ไม่ข้ามงานหรือแบรนด์ · ได้แต้มเฉพาะตอนทำสำเร็จ · เพดาน 150 แต้มต่อคน · แลกได้ถึง 30 พ.ย. 2569 · แลกแล้วคืนแต้มไม่ได้ · ปรับแต้มเองได้เฉพาะ Event Admin (มีบันทึก)</dd>
+    <dt>หน้าจอ</dt><dd class="code">แขก C1 แต้มและคูปอง · C2 ยืนยันแลก · C3 โค้ดของฉัน · แท็บ Captures booth แสดงแต้มของงาน · หลังบ้าน W1 กติกาแต้ม · W2 รายการคูปอง · W3 รายการแลก + ตรวจโค้ด</dd>
+  </dl>
+</section>
+
+<!-- ================================================================ back office -->
+<section class="card tint-teal">
+  <h2>หลังบ้าน (ทีมงาน / ลูกค้า)</h2>
+  <table>
+    <thead><tr><th>กลุ่ม</th><th>ใช้ทำอะไร</th><th>หน้าจอ</th></tr></thead>
+    <tbody>
+      <tr><td><b>เข้าสู่ระบบ</b></td><td>ทีม CAPTURES และทีมแบรนด์ ใช้อีเมล + รหัส 6 หลัก · ทีมแบรนด์เห็นเฉพาะงานของตัวเอง</td><td class="code">A2</td></tr>
+      <tr><td><b>สมาชิก CAPTURES ID</b></td><td>รายชื่อบัญชีทุกงาน + งานที่แต่ละคนเข้าร่วม — เฉพาะทีม CAPTURES เห็น แบรนด์ไม่เห็นหน้านี้</td><td class="code">A1</td></tr>
+      <tr><td><b>งานอีเวนต์</b></td><td>สร้างงาน, ภาพรวมสด, ตั้งค่า, สถานะงาน, หน้าตา + ลิงก์ตรง + สาธารณะ / ส่วนตัว</td><td class="code">E1–E6</td></tr>
+      <tr><td><b>Journey</b></td><td>เปิด/ปิด 8 สเตจ, “จบเมื่อ…”, ตั้งค่าแต่ละสเตจ, หน้า static แบบบล็อก, ประเภทเกม</td><td class="code">J1–J7</td></tr>
+      <tr><td><b>ลงทะเบียน</b></td><td>ฟอร์ม (ข้อมูลกลาง + คำถามของงาน) + ประเภทคำถาม + กลุ่มนักวิ่ง, บัตร + SMS, รายชื่อ, ข้อมูลรายคน 360°</td><td class="code">R1–R4</td></tr>
+      <tr><td><b>บูธ</b></td><td>ทะเบียนตู้, ตู้ตามสเตจ, คอนโซลตู้ Captures, session, คัดรูป Live Gallery, มือถือทีมงานบูธ Play</td><td class="code">B1–B7</td></tr>
+      <tr><td><b>แต้ม + คูปอง</b></td><td>กติกาแต้ม: ตู้ CAPTURES (ผ่าน API) · Play · Game · รายการคูปองต่องาน (เพิ่ม แก้ ปิด ลบ) · รายการแลก + ตรวจโค้ด · export</td><td class="code">W1–W3</td></tr>
+      <tr><td><b>ผลลัพธ์</b></td><td>แดชบอร์ด funnel ทุกสเตจ, คลังรูป, export (ตรวจความยินยอม + บันทึกทุกครั้ง)</td><td class="code">D1–D3</td></tr>
+      <tr><td><b>ตั้งค่า</b></td><td>ทีม + สิทธิ์, ความยินยอม + PDPA, เชื่อมต่อ (SMS, LINE OA, ตู้, AI)</td><td class="code">S1–S3</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>ข้อมูลส่วนตัวและความปลอดภัย</h2>
+    <ul>
+      <li>1 คน = 1 CAPTURES ID · ข้อมูลกลางใช้ร่วมทุกงาน · ข้อมูลของแต่ละงานไม่ข้ามไปงานอื่น</li>
+      <li>เข้าระบบด้วยเบอร์มือถือ + รหัส SMS · QR ในบัตรเป็นรหัสที่ลงลายเซ็น ผูกกับงาน ไม่มีข้อมูลส่วนตัว</li>
+      <li>ความยินยอม 2 ชั้น มีเวอร์ชัน: นโยบาย CAPTURES ID v1.0 (ครั้งเดียว) · ต่องาน: แชร์ข้อมูลให้แบรนด์ v3.0 · รับข่าวสาร v2.1 · แสดงบนจอ v1.0 ต่อรูป</li>
+      <li>แบรนด์เห็นเฉพาะคนที่เข้างานตัวเองและยินยอมแชร์ · ถอนการแชร์ = ออกจากงาน</li>
+      <li>แขกขอสำเนาข้อมูล / ลบ CAPTURES ID ได้ · export ตรวจสิทธิ์และความยินยอม และบันทึกไว้</li>
+      <li>ข้อมูลงานลบอัตโนมัติ 24 ม.ค. 2570 (3 เดือนหลังงาน — ตกลงแล้ว)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>สิ่งที่ต้องได้จากลูกค้า</h2>
+    <ul>
+      <li>โลโก้ทางการ + สีแบรนด์ + รูปหลัก + ข้อความแคมเปญ (ไทย / อังกฤษ)</li>
+      <li>รายการเกมที่บูธ Play + วิธีนับคะแนน</li>
+      <li>คำถาม Quiz และว่าแต่ละคำตอบชี้ไป Move Type ไหน</li>
+      <li>ตัวเลือกความสนใจในขั้นลงทะเบียน</li>
+      <li>ธีม / สไตล์ AI ที่อยากได้ (ทีม CAPTURES ออกแบบให้อนุมัติ)</li>
+      <li>บัญชี LINE OA (ถ้าจะส่งข่าวสารทาง LINE)</li>
+      <li>ข้อความความยินยอมที่ฝ่ายกฎหมายลูกค้าอนุมัติ</li>
+    </ul>
+  </div>
+</section>
+
+<section class="card tint-lime">
+  <h2>คำตอบจากลูกค้า (25 ต.ค. 2569)</h2>
+  <div class="q"><span>1</span><span><b>Quiz เปิด 4 ข้อ</b> (เลือก 1 ข้อต่อคำถาม)</span></div>
+  <div class="q"><span>2</span><span><b>ใช้ Move Type</b> (Speed / Power / Energy) เป็นผลของ Play</span></div>
+  <div class="q"><span>3</span><span><b>เกมครบ 4 ประเภท + เปิดกระดานผู้นำ</b></span></div>
+  <div class="q"><span>4</span><span><b>ไม่ใช้ตู้ AI (K3)</b> — AI ทำบนมือถืออย่างเดียว</span></div>
+  <div class="q"><span>5</span><span><b>Live Gallery: ทีม admin คัดรูป</b> · จำนวนรูปต่อคน admin ตั้งได้ (เริ่มต้น 3 รูป)</span></div>
+  <div class="q"><span>6</span><span><b>เก็บข้อมูล 3 เดือน</b> (ถึง 24 ม.ค. 2570) · <b>มีภาษาอังกฤษ</b> ฝั่งแขก (ปุ่มสลับ ไทย | EN)</span></div>
+  <div class="q"><span>7</span><span><b>ไม่ส่งข้อความสรุปหลังงาน</b></span></div>
+  <div class="q"><span>8</span><span><b>Nike ได้รับ:</b> ชื่อเล่น + เบอร์ (เสมอ) · อีเมล (ส่งใบเสร็จ / ข้อเสนอ) · ปีเกิด (ดูช่วงอายุในรายงาน) · <b>ไม่ขอเพศ</b> (งานนี้ไม่ต้องใช้) — ทีม CAPTURES แนะนำ</span></div>
+  <div class="q"><span>9</span><span><b>งานสาธารณะ</b> — แสดงในหน้ารวมงาน CAPTURES ID</span></div>
+</section>
+
+<section class="card">
+  <h2>หน้าที่ออกแบบเพิ่ม (25 ต.ค.)</h2>
+  <ul>
+    <li><b>แขก:</b> หน้างานก่อนเข้าร่วม (H4) · เข้าร่วมงานที่สองด้วย CAPTURES ID ใน 3 ขั้น (H5) · แก้โปรไฟล์กลาง / เปลี่ยนเบอร์ด้วยรหัส SMS (H6) · จัดการความยินยอมของงาน / ออกจากงาน (H7) · ลบ CAPTURES ID (H8) · หน้างานที่จบแล้ว โหลดรูปได้ถึงวันลบ (H9)</li>
+    <li><b>ภาษาอังกฤษ:</b> ทุกหน้าของแขกมีเวอร์ชันภาษาอังกฤษแล้ว (37 หน้า) กดปุ่ม ไทย | EN มุมบนเพื่อสลับ · ข้อความอังกฤษเป็นฉบับร่าง ต้องให้คนตรวจภาษาก่อนใช้จริง · รายการข้อความทั้งหมด: docs/copy-deck-en.md</li>
+    <li><b>หน้ากรณีพิเศษใหม่ (H11):</b> รหัส SMS ผิด · ลองเกินจำนวน · เบอร์มีบัญชีแล้ว · งานปิดรับ · แต้มไม่พอ · คูปองหมด · โค้ดใช้แล้ว/หมดอายุ · ลิงก์รับรูปหมดอายุ</li>
+    <li><b>กระดานผู้นำ:</b> ในหน้า “ผลของฉัน” (T6c)</li>
+    <li><b>หลังบ้าน:</b> หน้าเข้าสู่ระบบของทีม CAPTURES และทีมแบรนด์ (A2 — อีเมล + รหัส ไม่มีรหัสผ่าน) · หลังบ้านทั้งหมดเปลี่ยนเป็นหน้าตา CAPTURES soft UI · <b>โปรโมชัน (M1, M2) พักไว้ก่อน</b> (27 ต.ค.) จนกว่าจะตัดสินใจ</li>
+  </ul>
+</section>
+
+<section class="card tint-lime">
+  <h2>ดูตัวอย่างได้ที่ไหน</h2>
+  <ul>
+    <li>ต้นแบบคลิกได้ (ไฟล์เดียว เปิดออฟไลน์): <b>design/exports/CAPTURES-ID-customer-prototype.html</b></li>
+    <li>ภาพหน้าจอฝั่งแขกทั้งหมด (PDF): <b>design/exports/CAPTURES-ID-customer-screens.pdf</b></li>
+    <li>ตัวดูดีไซน์ทั้งหน้าบ้านและหลังบ้าน: ดับเบิลคลิก “Open Design Viewer.bat”</li>
+  </ul>
+</section>
+
+<footer><span>CAPTURES ID · สรุปสำหรับคุยกับลูกค้า · อัปเดต 27 ต.ค. 2569 · งานออกแบบ + ต้นแบบกดได้ ยังไม่มีระบบจริง · ตัวเลขเป็นตัวอย่าง · รหัสหน้าจออ้างอิงไฟล์ดีไซน์</span></footer>
+</main>
+</body>
+</html>

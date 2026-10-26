@@ -1,0 +1,305 @@
+'use client';
+/** P2 — 02 Register: join with CAPTURES ID in 6 steps (running-track progress). Design: design/project/P2-Register.dc.html */
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { CapturesLogo, Chip, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
+import { DISTANCES, FREQS, INTERESTS, maskPhone, nowHM, regOf, type RegAnswers } from '@/data/event-screens';
+import { useDemo, type DemoState } from '@/lib/demo';
+import { useLang } from '@/lib/i18n';
+import { sx } from '@/lib/sx';
+import { OtpField, StepTag, useSlug } from '../pass/_kit';
+
+const TOTAL = 6;
+
+/** Running-track progress: 6 dots, a bolt runner and a finish flag. */
+function Track({ step }: { step: number }) {
+  const { t } = useLang();
+  const run = `${(step - 1) * 20}%`;
+  return (
+    <div role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step} aria-label={t('ขั้น {{stepNo}} จาก 6').replace('{{stepNo}}', String(step))}
+      style={sx('position: relative; height: 28px; margin: 0 14px 0 4px')}>
+      <span style={sx('position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 999px; background: var(--track)')} />
+      <span style={{ position: 'absolute', left: 0, top: 12, height: 4, borderRadius: 999, background: 'var(--fg)', width: run, transition: 'width .25s' }} />
+      {Array.from({ length: TOTAL }, (_, i) => (
+        <span key={i} style={{ position: 'absolute', left: `calc(${i * 20}% - 5px)`, top: 9, width: 10, height: 10, borderRadius: 999, background: step >= i + 1 ? 'var(--fg)' : 'var(--line)' }} />
+      ))}
+      <span style={{ position: 'absolute', left: `calc(${run} - 14px)`, top: 0, width: 28, height: 28, borderRadius: 999, background: 'var(--lime)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg)', transition: 'left .25s' }}>
+        <Icon name="bolt" size={14} sw={2.4} />
+      </span>
+      <span style={sx('position: absolute; right: -14px; top: 4px; color: var(--fg-2)')}><Icon name="flag" size={18} /></span>
+    </div>
+  );
+}
+
+function Nav({ onBack, onNext, next, disabled }: { onBack?: () => void; onNext: () => void; next: ReactNode; disabled?: boolean }) {
+  const { t } = useLang();
+  return (
+    <div style={sx('margin-top: auto; display: flex; gap: 10px; padding-top: 12px')}>
+      {onBack && (
+        <button type="button" onClick={onBack} style={sx('height: 56px; padding: 0 20px; background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; font-weight: 500; font-size: 15px; cursor: pointer')}>{t('ย้อนกลับ')}</button>
+      )}
+      <button type="button" onClick={onNext} disabled={disabled}
+        style={sx('flex: 1; height: 56px; background: var(--cta-bg); color: var(--cta-fg); border: 0; border-radius: 999px; font-weight: 500; font-size: 17px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px', { opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer' })}>
+        {next}<Icon name="arrow" size={18} sw={2.2} />
+      </button>
+    </div>
+  );
+}
+
+const Step = ({ children }: { children: ReactNode }) => <div style={sx('flex: 1; display: flex; flex-direction: column; gap: 14px')}>{children}</div>;
+const Title = ({ children }: { children: ReactNode }) => <h1 style={sx(`${H1}; font-size: 28px`)}>{children}</h1>;
+const Sub = ({ children }: { children: ReactNode }) => <span style={sx('font-size: 15px; color: var(--muted)')}>{children}</span>;
+
+function CapTag() {
+  const { t } = useLang();
+  return <StepTag><CapturesLogo size={22} />{t('ข้อมูลกลาง · ใช้ได้ทุกงาน')}</StepTag>;
+}
+function NikeTag() {
+  const { t } = useLang();
+  return <span style={sx('display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500')}><NikeLogo size={25} />{t('คำถามของงานนี้')}</span>;
+}
+
+/** Pill for single / multiple choice (role radio or checkbox). */
+function Pill({ on, onClick, children, role }: { on: boolean; onClick: () => void; children: ReactNode; role: 'radio' | 'checkbox' }) {
+  return (
+    <button type="button" role={role} aria-checked={on} onClick={onClick}
+      style={sx(`min-height: 48px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; border-radius: 999px; cursor: pointer; ${on ? 'background: var(--cta-bg); color: var(--cta-fg); border: 1px solid var(--cta-bg)' : 'background: var(--surface); color: var(--fg); border: 1px solid var(--line)'}`)}>
+      {on && <Icon name="check" size={16} sw={2.4} />}{children}
+    </button>
+  );
+}
+
+const GENDERS: DemoState['member']['gender'][] = ['หญิง', 'ชาย', 'ไม่ระบุ'];
+const GENDER_EN: Record<string, string> = { 'หญิง': 'Female', 'ชาย': 'Male', 'ไม่ระบุ': 'Prefer not to say' };
+
+export default function Register() {
+  const { t, lang } = useLang();
+  const slug = useSlug();
+  const router = useRouter();
+  const { demo, update } = useDemo();
+  const already = demo.joined[slug];
+
+  const [step, setStep] = useState(1);
+  const [phone, setPhone] = useState(demo.signedIn ? demo.member.phone : '');
+  const [code, setCode] = useState(demo.signedIn ? '482193' : '');
+  const [mode, setMode] = useState<'welcome' | 'create'>('welcome');
+  const [nick, setNick] = useState('');
+  const [email, setEmail] = useState('');
+  const [birth, setBirth] = useState('');
+  const [gender, setGender] = useState<DemoState['member']['gender']>('ไม่ระบุ');
+  const [policy, setPolicy] = useState(false);
+  const [ans, setAns] = useState<RegAnswers>(() => regOf(demo, slug));
+  // New guests tick both consents themselves; a returning guest sees what they chose before
+  const [share, setShare] = useState(already?.shareWithBrand ?? false);
+  const [marketing, setMarketing] = useState(already?.marketing ?? false);
+
+  // The demo store loads from the browser after the first render — refresh the prefilled fields while still on step 1.
+  const regKey = JSON.stringify(demo.extra[`reg:${slug}`] ?? null);
+  useEffect(() => {
+    if (step !== 1) return;
+    setPhone(demo.signedIn ? demo.member.phone : '');
+    setCode(demo.signedIn ? '482193' : '');
+    setAns(regOf(demo, slug));
+    setShare(demo.joined[slug]?.shareWithBrand ?? false);
+    setMarketing(demo.joined[slug]?.marketing ?? false);
+  }, [demo.signedIn, demo.member.phone, regKey, demo.joined[slug]?.marketing]);
+
+  const next = () => setStep((s) => Math.min(TOTAL, s + 1));
+  const back = () => setStep((s) => Math.max(1, s - 1));
+
+  const afterSignIn = () => {
+    const digits = (s: string) => s.replace(/\D/g, '');
+    const known = demo.signedIn || digits(phone) === digits(demo.member.phone);
+    if (known && !demo.signedIn) update({ signedIn: true });
+    setMode(known ? 'welcome' : 'create');
+    next();
+  };
+  const createAccount = () => {
+    update({ signedIn: true, member: { nickname: nick.trim(), phone, email: email.trim(), birthYear: birth.trim(), gender } });
+    next();
+  };
+  const finish = () => {
+    update((d) => {
+      const prev = d.joined[slug];
+      const first = !prev;
+      return {
+        joined: { ...d.joined, [slug]: { passNo: prev?.passNo ?? '#NMV-03842', joinedAt: prev?.joinedAt ?? '24 ต.ค. 2569', shareWithBrand: share, marketing } },
+        extra: { ...d.extra, [`reg:${slug}`]: ans },
+      };
+    });
+    router.push(ev('/pass', slug));
+  };
+
+  const phoneOk = phone.replace(/\D/g, '').length >= 9;
+
+  return (
+    <Phone>
+      <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 12px')}>
+        <div style={sx('display: flex; justify-content: space-between; align-items: center')}>
+          <Link href={ev('', slug)} aria-label={t('ออก')} style={sx('width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; margin-left: -10px; color: var(--fg)')}><Icon name="x" size={22} /></Link>
+          <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>{t('ขั้น {{stepNo}} จาก 6').replace('{{stepNo}}', String(step))}</span>
+          <NikeLogo size={27} />
+        </div>
+        <Track step={step} />
+      </header>
+      <main style={sx('flex: 1; padding: 20px 20px 24px; display: flex; flex-direction: column')}>
+        {step === 1 && (
+          <Step>
+            <Title>Let’s get <Hl>moving.</Hl></Title>
+            <p style={sx('margin: 0; font-size: 16px; color: var(--fg-2)')}>{t('เข้าร่วมด้วย CAPTURES ID — มีบัญชีแล้ว ข้อมูลกลางกรอกให้เลย ตอบแค่คำถามของงานนี้')}</p>
+            <div style={sx('display: flex; justify-content: center; padding: 6px 0 4px')}>
+              <div className="nike" style={sx('width: 230px; background: var(--bg); color: var(--fg); border-radius: 24px; padding: 16px; transform: rotate(-4deg); box-shadow: var(--lift); display: flex; flex-direction: column; gap: 10px')}>
+                <div style={sx('display: flex; justify-content: space-between; align-items: center')}><NikeLogo size={25} /><span style={sx('font-size: 13px; color: var(--muted)')}>Move Pass</span></div>
+                <div style={sx('display: flex; gap: 12px; align-items: center')}>
+                  <QR size={62} pad={3} label={t('ตัวอย่าง QR')} />
+                  <span style={sx('display: flex; flex-direction: column')}>
+                    <span style={sx('font-size: 18px; font-weight: 600')}>{already && demo.signedIn ? demo.member.nickname : t('ชื่อของคุณ')}</span>
+                    <span style={sx('font-size: 13px; color: var(--muted)')}>{already ? already.passNo.toLowerCase() : '#nmv-·····'}</span>
+                  </span>
+                </div>
+                <div style={sx('display: flex; gap: 6px')}>
+                  {Array.from({ length: 8 }, (_, i) => <span key={i} style={{ height: 8, flex: 1, borderRadius: 999, background: i < 2 ? 'var(--lime)' : 'var(--track)' }} />)}
+                </div>
+              </div>
+            </div>
+            <div style={sx('display: flex; flex-wrap: wrap; gap: 6px; justify-content: center')}>
+              <Chip>{t('ไม่ถึง 1 นาที')}</Chip><Chip>{t('QR ไม่มีข้อมูลส่วนตัว')}</Chip>
+            </div>
+            {already && (
+              <Note icon="pass">{t(`คุณเข้าร่วมงานนี้แล้ว (${already.passNo}) — ทำต่อจะได้ Move Pass ใบเดิม ไม่มีการสร้างบัตรใบที่สอง`, `You've already joined (${already.passNo}) — carrying on keeps the same Move Pass; no second pass is made`)}</Note>
+            )}
+            <Nav onNext={next} next="Let’s go" />
+          </Step>
+        )}
+
+        {step === 2 && (
+          <Step>
+            <CapTag />
+            <Title>Sign in with CAPTURES ID</Title>
+            <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เบอร์มือถือ')}</span>
+              <input type="tel" inputMode="tel" autoComplete="tel" value={phone} placeholder="08x-xxx-xxxx" onChange={(e) => setPhone(e.target.value)} style={sx(`${FIELD}; ${MONO}`)} />
+            </label>
+            <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('รหัส 6 หลักจาก SMS')}</span>
+              <OtpField value={code} onChange={setCode} label={t('รหัส 6 หลักจาก SMS')} />
+            </div>
+            <Note>{t('เบอร์เดียว ใช้ได้ทุกงานที่ใช้ CAPTURES ID · ยังไม่มีบัญชี? ระบบสร้างให้ในขั้นถัดไป')}</Note>
+            <Nav onBack={back} onNext={afterSignIn} next="Next" disabled={!phoneOk || code.length < 6} />
+          </Step>
+        )}
+
+        {step === 3 && mode === 'welcome' && (
+          <Step>
+            <CapTag />
+            <Title>Welcome back, {demo.member.nickname}</Title>
+            <Sub>{demo.joined['kinetic-night-run'] ? t('ข้อมูลจาก CAPTURES ID ของคุณ (เคยใช้ที่ Kinetic Night Run) — ไม่ต้องกรอกซ้ำ') : t('ข้อมูลจาก CAPTURES ID ของคุณ — ไม่ต้องกรอกซ้ำ', 'From your CAPTURES ID — no need to type it again')}</Sub>
+            <section style={sx('background: var(--surface); border-radius: 24px; padding: 12px 16px; display: flex; flex-direction: column')}>
+              <Row first k={t('ชื่อเล่น')} v={demo.member.nickname} />
+              <Row k={t('เบอร์มือถือ')} v={maskPhone(demo.member.phone)} />
+              <Row k={t('อีเมล')} v={demo.member.email || '—'} />
+              <Row k={t('ปีเกิด')} v={demo.member.birthYear || '—'} />
+              <Link href="/id/me" style={sx('font-size: 14px; color: var(--fg-2); min-height: 44px; display: inline-flex; align-items: center; gap: 4px')}>{t('แก้ไขใน CAPTURES ID ของฉัน')}<Icon name="chev" size={14} /></Link>
+            </section>
+            <Note icon="lock">{t('Nike จะเห็นข้อมูลนี้ก็ต่อเมื่อคุณกดยินยอมแชร์ในขั้นสุดท้าย')}</Note>
+            <Nav onBack={back} onNext={next} next={t('ใช่ ข้อมูลถูกต้อง')} />
+          </Step>
+        )}
+
+        {step === 3 && mode === 'create' && (
+          <Step>
+            <CapTag />
+            <Title>Create your CAPTURES ID</Title>
+            <Sub>{t('ยังไม่มี CAPTURES ID สำหรับเบอร์นี้ — กรอกครั้งเดียว ใช้ได้ทุกงาน', 'No CAPTURES ID for this number yet — fill this in once and use it at every event')}</Sub>
+            <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('ชื่อเล่น')}</span>
+              <input value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="nickname" style={sx(FIELD)} />
+            </label>
+            <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('อีเมล (ไม่บังคับ)', 'Email (optional)')}</span>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" style={sx(FIELD)} />
+            </label>
+            <div style={sx('display: flex; gap: 10px')}>
+              <label style={sx('flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0')}>
+                <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('ปีเกิด (ไม่บังคับ)', 'Birth year (optional)')}</span>
+                <input inputMode="numeric" maxLength={4} value={birth} onChange={(e) => setBirth(e.target.value.replace(/\D/g, ''))} placeholder="2541" style={sx(`${FIELD}; ${MONO}`)} />
+              </label>
+            </div>
+            <div role="radiogroup" aria-label={t('เพศ (ไม่บังคับ)', 'Gender (optional)')} style={sx('display: flex; flex-direction: column; gap: 6px')}>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เพศ (ไม่บังคับ)', 'Gender (optional)')}</span>
+              <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+                {GENDERS.map((g) => <Pill key={g} role="radio" on={gender === g} onClick={() => setGender(g)}>{lang === 'en' ? GENDER_EN[g] : g}</Pill>)}
+              </div>
+            </div>
+            <ConsentRow required checked={policy} onChange={setPolicy}
+              text={t('ยอมรับนโยบาย CAPTURES ID', 'I accept the CAPTURES ID policy')}
+              sub={t('ครั้งเดียว ใช้กับทุกงาน · แต่ละงานขอความยินยอมของตัวเองแยกกัน · v1.0', 'Once, for every event · each event asks for its own consent separately · v1.0')} />
+            <Nav onBack={back} onNext={createAccount} next="Next" disabled={!nick.trim() || !policy} />
+          </Step>
+        )}
+
+        {step === 4 && (
+          <Step>
+            <NikeTag />
+            <Title>What’s your distance?</Title>
+            <Sub>{t('เราจะจัดกลุ่มนักวิ่งให้คุณ — เปลี่ยนได้ทีหลัง')}</Sub>
+            <div role="radiogroup" aria-label="What’s your distance?" style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px')}>
+              {DISTANCES.map((d) => {
+                const on = ans.distance === d.key;
+                return (
+                  <button key={d.key} type="button" role="radio" aria-checked={on} onClick={() => setAns({ ...ans, distance: d.key })}
+                    style={sx(`${on ? 'border: 2px solid var(--fg); background: var(--accent)' : 'border: 1px solid var(--line); background: var(--surface)'}; border-radius: 24px; padding: 14px; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; color: var(--fg); cursor: pointer`)}>
+                    <span style={sx('display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 18px; font-weight: 600')}>
+                      {d.name}{on && <span aria-hidden="true" style={sx('width: 10px; height: 10px; border-radius: 999px; background: var(--fg); flex: none')} />}
+                    </span>
+                    <span style={sx('font-size: 13px; color: var(--muted)')}>{t(d.sub, d.subEn)}</span>
+                    <span style={sx('width: 100%; height: 6px; border-radius: 999px; background: var(--track); margin-top: auto; display: flex')}>
+                      <span style={{ width: `${d.bar}%`, borderRadius: 999, background: on ? 'var(--fg)' : 'var(--fg-2)' }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <span id="freq-q" style={sx('font-size: 15px; font-weight: 500')}>{t('วิ่งบ่อยแค่ไหน?')}</span>
+            <div role="radiogroup" aria-labelledby="freq-q" style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+              {FREQS.map((f) => <Pill key={f.key} role="radio" on={ans.freq === f.key} onClick={() => setAns({ ...ans, freq: f.key })}>{t(f.th, f.en)}</Pill>)}
+            </div>
+            <Nav onBack={back} onNext={next} next="Next" />
+          </Step>
+        )}
+
+        {step === 5 && (
+          <Step>
+            <NikeTag />
+            <Title>What do you want to see?</Title>
+            <Sub>{t('เลือกได้หลายข้อ — ช่วยให้ Nike รู้ว่าคุณสนใจอะไร')}</Sub>
+            <div role="group" aria-label="What do you want to see?" style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+              {INTERESTS.map((i) => {
+                const on = ans.interests.includes(i);
+                return <Pill key={i} role="checkbox" on={on} onClick={() => setAns({ ...ans, interests: on ? ans.interests.filter((x) => x !== i) : [...ans.interests, i] })}>{i}</Pill>;
+              })}
+            </div>
+            <Nav onBack={back} onNext={next} next="Next" />
+          </Step>
+        )}
+
+        {step === 6 && (
+          <Step>
+            <NikeTag />
+            <Title>One last step</Title>
+            <Sub>{t('ความยินยอมของงานนี้ 2 ข้อแยกกัน ข้อที่สองไม่บังคับ')}</Sub>
+            <ConsentRow required checked={share} onChange={setShare}
+              text={<>{t('แชร์ข้อมูลของฉันให้ Nike สำหรับงานนี้ (')}<Link href={ev('/privacy', slug)} style={{ textDecoration: 'underline' }}>{t('นโยบายของ Nike')}</Link>)</>}
+              sub={t('ชื่อเล่น เบอร์ คำตอบ และผลการเล่นในงานนี้เท่านั้น — Nike ไม่เห็นงานอื่นของคุณ · v3.0')} />
+            <ConsentRow checked={marketing} onChange={setMarketing}
+              text={t('รับข่าวสารและข้อเสนอจาก Nike')}
+              sub={t('ทาง SMS / LINE · ยกเลิกได้ทุกเมื่อใน CAPTURES ID ของฉัน · v2.1')} />
+            {!share && <Note icon="warn" color="var(--warn-fg)">{t('ต้องยินยอมข้อแรกก่อน ถึงจะสร้าง Move Pass ของงานนี้ได้', 'Agree to the first item to create your Move Pass for this event')}</Note>}
+            <Nav onBack={back} onNext={finish} next="Create my Move Pass" disabled={!share} />
+          </Step>
+        )}
+      </main>
+    </Phone>
+  );
+}

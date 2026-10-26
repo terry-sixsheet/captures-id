@@ -1,0 +1,1361 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-15T09:20:00Z"
+  },
+  "title": "CAPTURES ID — ERM Platform",
+  "launch": {
+    "view": "canvas",
+    "page": "participant"
+  },
+  "pages": [
+    {
+      "id": "participant",
+      "name": "A · Frontend — customer"
+    },
+    {
+      "id": "admin",
+      "name": "B · Backend — admin"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1460,
+      "title": "Main — admin cover: 8 stages, sitemap, rules",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "IA-ConnectedFlow.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1380,
+      "title": "IA — connected flow: set up → guest → stored → results",
+      "page": "admin"
+    },
+    "E1-EventsOverview.dc.html": {
+      "x": 0,
+      "y": 4040,
+      "w": 1440,
+      "h": 820,
+      "title": "E1 Events overview",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "E2-CreateEventWizard.dc.html": {
+      "x": 1520,
+      "y": 4040,
+      "w": 1440,
+      "h": 1040,
+      "title": "E2 Create event wizard (interactive)",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "E3-EventOverview.dc.html": {
+      "x": 3040,
+      "y": 4040,
+      "w": 1440,
+      "h": 1460,
+      "title": "E3 Event overview — stages, checklist, activity",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "E4-EventSettings.dc.html": {
+      "x": 4560,
+      "y": 4040,
+      "w": 1440,
+      "h": 1710,
+      "title": "E4 Event settings",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "E5-EventStatusStates.dc.html": {
+      "x": 7600,
+      "y": 4040,
+      "w": 1440,
+      "h": 900,
+      "title": "E5 Event status — Draft, Published, Live, Completed",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "R1-FormBuilder.dc.html": {
+      "x": 0,
+      "y": 6390,
+      "w": 1440,
+      "h": 3110,
+      "title": "R1 Registration — form & runner groups",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "R2-RegistrationSettings.dc.html": {
+      "x": 1520,
+      "y": 6390,
+      "w": 1440,
+      "h": 2010,
+      "title": "R2 Registration — Move Pass & messages",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "R3-Participants.dc.html": {
+      "x": 3040,
+      "y": 6390,
+      "w": 1440,
+      "h": 1340,
+      "title": "R3 Participants — group, Move Type, stages, consent",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "R4-Participant360.dc.html": {
+      "x": 4560,
+      "y": 6390,
+      "w": 1440,
+      "h": 1590,
+      "title": "R4 Participant 360 — Best",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "B1-BoothRegistry.dc.html": {
+      "x": 0,
+      "y": 14390,
+      "w": 1440,
+      "h": 1330,
+      "title": "B1 Booth registry — booth types by stage",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "B2-BoothAssignment.dc.html": {
+      "x": 1520,
+      "y": 14390,
+      "w": 1440,
+      "h": 1340,
+      "title": "B2 Booths by stage",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "B3-OperatorConsole.dc.html": {
+      "x": 3040,
+      "y": 14390,
+      "w": 1180,
+      "h": 820,
+      "title": "B3 Captures booth console (interactive)",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "B4-OperatorStates.dc.html": {
+      "x": 4300,
+      "y": 14390,
+      "w": 1440,
+      "h": 1030,
+      "title": "B4 Captures booth console — states",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "B5-CaptureSessions.dc.html": {
+      "x": 5820,
+      "y": 14390,
+      "w": 1440,
+      "h": 1040,
+      "title": "B5 Capture sessions & processing",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "D1-EventDashboard.dc.html": {
+      "x": 0,
+      "y": 19160,
+      "w": 1440,
+      "h": 2140,
+      "title": "D1 Event dashboard — stage funnel, groups, Move Types, quiz",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "D2-MediaGallery.dc.html": {
+      "x": 1520,
+      "y": 19160,
+      "w": 1440,
+      "h": 1150,
+      "title": "D2 Media gallery — frames, AI worlds, Live Gallery",
+      "page": "admin",
+      "expand": "fill"
+    },
+    "D3-ExportCenter.dc.html": {
+      "x": 3040,
+      "y": 19160,
+      "w": 1440,
+      "h": 1200,
+      "title": "D3 Export center — purpose, consent, fields",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "S1-TeamRoles.dc.html": {
+      "x": 0,
+      "y": 21940,
+      "w": 1440,
+      "h": 2250,
+      "title": "S1 Team & roles",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "S2-ConsentPrivacy.dc.html": {
+      "x": 1520,
+      "y": 21940,
+      "w": 1440,
+      "h": 1780,
+      "title": "S2 Consent & privacy — 3 consents",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "S3-Integrations.dc.html": {
+      "x": 3040,
+      "y": 21940,
+      "w": 1440,
+      "h": 1590,
+      "title": "S3 Integrations & API",
+      "page": "admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "B6-LiveGallery.dc.html": {
+      "x": 7340,
+      "y": 14390,
+      "w": 1440,
+      "h": 1430,
+      "title": "B6 Live Gallery — approve, hide, export for the projector",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "B7-PlayBoothStaff.dc.html": {
+      "x": 8860,
+      "y": 14390,
+      "w": 390,
+      "h": 844,
+      "title": "B7 Play Booth staff — record score, show result QR",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J1-Journey.dc.html": {
+      "x": 0,
+      "y": 10140,
+      "w": 1440,
+      "h": 1450,
+      "title": "J1 Journey — the 8 stages (stage builder)",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J2-AttractSetup.dc.html": {
+      "x": 1520,
+      "y": 10140,
+      "w": 1440,
+      "h": 2230,
+      "title": "J2 01 Attract setup — landing & LED",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J3-PlaySetup.dc.html": {
+      "x": 3040,
+      "y": 10140,
+      "w": 1440,
+      "h": 2790,
+      "title": "J3 03 Play setup — booth game, quiz, result QR",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J4-CaptureSetup.dc.html": {
+      "x": 4560,
+      "y": 10140,
+      "w": 1440,
+      "h": 3610,
+      "title": "J4 04 Capture setup — frames & booth",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J5-AISetup.dc.html": {
+      "x": 6080,
+      "y": 10140,
+      "w": 1440,
+      "h": 2020,
+      "title": "J5 05 AI setup — worlds & output",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J6-GameSetup.dc.html": {
+      "x": 7600,
+      "y": 10140,
+      "w": 1440,
+      "h": 2440,
+      "title": "J6 07 Game setup — free play",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "J7-ProfileSetup.dc.html": {
+      "x": 9120,
+      "y": 10140,
+      "w": 1440,
+      "h": 1930,
+      "title": "J7 08 Profile setup — the guest profile page",
+      "page": "admin",
+      "is_interactive": true
+    },
+    "A1-Members.dc.html": {
+      "x": 1520,
+      "y": 2100,
+      "w": 1440,
+      "h": 1300,
+      "title": "A1 Members — CAPTURES ID (platform, CAPTURES staff only)",
+      "page": "admin"
+    },
+    "E6-EventLook.dc.html": {
+      "x": 6080,
+      "y": 4040,
+      "w": 1440,
+      "h": 1610,
+      "title": "E6 Event look & link (own look, direct link, public / private)",
+      "page": "admin"
+    },
+    "A2-TeamSignIn.dc.html": {
+      "x": 0,
+      "y": 2100,
+      "w": 1440,
+      "h": 900,
+      "title": "A2 Team sign-in (CAPTURES staff + brand teams, email code)",
+      "page": "admin"
+    },
+    "W1-PointRules.dc.html": {
+      "x": 0,
+      "y": 16460,
+      "w": 1440,
+      "h": 2060,
+      "title": "W1 Points — earn rules per event (booth via API)",
+      "page": "admin"
+    },
+    "W2-Coupons.dc.html": {
+      "x": 1520,
+      "y": 16460,
+      "w": 1440,
+      "h": 1730,
+      "title": "W2 Coupons — cost, stock, codes",
+      "page": "admin"
+    },
+    "W3-Redemptions.dc.html": {
+      "x": 3040,
+      "y": 16460,
+      "w": 1440,
+      "h": 1400,
+      "title": "W3 Redemptions & code check",
+      "page": "admin"
+    },
+    "J0-CustomerJourney.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2740,
+      "h": 2420,
+      "title": "J0 Customer journey map — start here",
+      "page": "participant"
+    },
+    "Cover.dc.html": {
+      "x": 2980,
+      "y": 0,
+      "w": 1600,
+      "h": 900,
+      "title": "Cover — CAPTURES ID, the ERM platform",
+      "page": "participant"
+    },
+    "H1-EventsHub.dc.html": {
+      "x": 0,
+      "y": 3060,
+      "w": 390,
+      "h": 1420,
+      "title": "H1 CAPTURES ID — events hub",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H2-SignIn.dc.html": {
+      "x": 470,
+      "y": 3060,
+      "w": 390,
+      "h": 900,
+      "title": "H2 CAPTURES ID — sign in / create (phone + SMS code)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H3-MyCapturesID.dc.html": {
+      "x": 940,
+      "y": 3060,
+      "w": 390,
+      "h": 1360,
+      "title": "H3 CAPTURES ID — my common profile, events, consents",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H4-EventPage.dc.html": {
+      "x": 0,
+      "y": 5120,
+      "w": 390,
+      "h": 900,
+      "title": "H4 Event page before joining",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H5-QuickJoin.dc.html": {
+      "x": 470,
+      "y": 5120,
+      "w": 390,
+      "h": 844,
+      "title": "H5 Quick join (signed in)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H6-EditProfile.dc.html": {
+      "x": 940,
+      "y": 5120,
+      "w": 390,
+      "h": 920,
+      "title": "H6 Edit profile / change phone",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H7-ManageEvent.dc.html": {
+      "x": 1410,
+      "y": 5120,
+      "w": 390,
+      "h": 1100,
+      "title": "H7 Manage / leave an event",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H8-DeleteID.dc.html": {
+      "x": 1880,
+      "y": 5120,
+      "w": 390,
+      "h": 844,
+      "title": "H8 Delete CAPTURES ID",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H9-PastEvent.dc.html": {
+      "x": 2350,
+      "y": 5120,
+      "w": 390,
+      "h": 1000,
+      "title": "H9 Past event",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H10-ClaimPhotos.dc.html": {
+      "x": 2820,
+      "y": 5120,
+      "w": 390,
+      "h": 844,
+      "title": "H10 Claim booth photos (phone typed at the booth)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P1-Landing.dc.html": {
+      "x": 0,
+      "y": 6860,
+      "w": 390,
+      "h": 844,
+      "title": "P1 01 Attract — campaign landing",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "K1-Attract.dc.html": {
+      "x": 470,
+      "y": 6860,
+      "w": 720,
+      "h": 1280,
+      "title": "K1 Booth · 01 Attract (LED)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P2-Register.dc.html": {
+      "x": 0,
+      "y": 8780,
+      "w": 390,
+      "h": 844,
+      "title": "P2 02 Register — join with CAPTURES ID (steps 2–3) + event questions (4–6)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P3-Pass.dc.html": {
+      "x": 470,
+      "y": 8780,
+      "w": 390,
+      "h": 844,
+      "title": "P3 Nike Move Pass",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P4-Quests.dc.html": {
+      "x": 0,
+      "y": 10264,
+      "w": 390,
+      "h": 844,
+      "title": "P4 Quest — your move journey (8 stages)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T5a-Quiz-Intro.dc.html": {
+      "x": 0,
+      "y": 11748,
+      "w": 390,
+      "h": 900,
+      "title": "T5a 03 Play — pick a booth game",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T5b-Quiz-Question.dc.html": {
+      "x": 470,
+      "y": 11748,
+      "w": 390,
+      "h": 844,
+      "title": "T5b 03 Play — quiz",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T5c-Quiz-Result.dc.html": {
+      "x": 940,
+      "y": 11748,
+      "w": 390,
+      "h": 844,
+      "title": "T5c 03 Play — scan staff QR, save result",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P6-Moments.dc.html": {
+      "x": 0,
+      "y": 13288,
+      "w": 390,
+      "h": 1500,
+      "title": "P6 04 Capture + 06 Live Gallery — Captures booth tab",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T2a-AI-Detail.dc.html": {
+      "x": 0,
+      "y": 15428,
+      "w": 390,
+      "h": 844,
+      "title": "T2a 05 AI — upload a photo (custom page)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T2b-AI-Processing.dc.html": {
+      "x": 470,
+      "y": 15428,
+      "w": 390,
+      "h": 844,
+      "title": "T2b 05 AI — processing",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T2c-AI-Confirm.dc.html": {
+      "x": 940,
+      "y": 15428,
+      "w": 390,
+      "h": 844,
+      "title": "T2c 05 AI — result + download",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6a-Game-Intro.dc.html": {
+      "x": 0,
+      "y": 16912,
+      "w": 390,
+      "h": 844,
+      "title": "T6a 07 Game — choose a game",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6b-Game-Play.dc.html": {
+      "x": 470,
+      "y": 16912,
+      "w": 390,
+      "h": 844,
+      "title": "T6b 07 Game — tap challenge",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6d-Game-Reaction.dc.html": {
+      "x": 940,
+      "y": 16912,
+      "w": 390,
+      "h": 844,
+      "title": "T6d 07 Game — reaction",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6e-Game-Memory.dc.html": {
+      "x": 1410,
+      "y": 16912,
+      "w": 390,
+      "h": 844,
+      "title": "T6e 07 Game — memory",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6f-Game-Spin.dc.html": {
+      "x": 1880,
+      "y": 16912,
+      "w": 390,
+      "h": 844,
+      "title": "T6f 07 Game — spin wheel (fun only)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6c-Game-Score.dc.html": {
+      "x": 2350,
+      "y": 16912,
+      "w": 390,
+      "h": 1240,
+      "title": "T6c 07 Game — my results + leaderboard",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "K4-Game.dc.html": {
+      "x": 2820,
+      "y": 16912,
+      "w": 720,
+      "h": 1280,
+      "title": "K4 Booth · 07 Game",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P7-Rewards.dc.html": {
+      "x": 0,
+      "y": 18832,
+      "w": 390,
+      "h": 1500,
+      "title": "P7 Profile — CAPTURES ID details + event details + points + quest results",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "C1-Points.dc.html": {
+      "x": 0,
+      "y": 20972,
+      "w": 390,
+      "h": 1460,
+      "title": "C1 Points & coupons (this event)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "C2-Redeem.dc.html": {
+      "x": 470,
+      "y": 20972,
+      "w": 390,
+      "h": 844,
+      "title": "C2 Redeem a coupon",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "C3-CouponCode.dc.html": {
+      "x": 940,
+      "y": 20972,
+      "w": 390,
+      "h": 900,
+      "title": "C3 My coupon code",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P5-Privacy.dc.html": {
+      "x": 0,
+      "y": 23072,
+      "w": 390,
+      "h": 880,
+      "title": "P5 Privacy & consent (PDPA)",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P8-Help.dc.html": {
+      "x": 470,
+      "y": 23072,
+      "w": 390,
+      "h": 844,
+      "title": "P8 Help & recover Move Pass",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P9-States.dc.html": {
+      "x": 0,
+      "y": 24592,
+      "w": 1880,
+      "h": 900,
+      "title": "P9 Participant edge states",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H11-States.dc.html": {
+      "x": 1960,
+      "y": 24592,
+      "w": 1880,
+      "h": 1760,
+      "title": "H11 Edge states — CAPTURES ID, points, coupons, booth claim",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H1-EventsHub-EN.dc.html": {
+      "x": 0,
+      "y": 26992,
+      "w": 390,
+      "h": 1480,
+      "title": "H1 CAPTURES ID — events hub · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H2-SignIn-EN.dc.html": {
+      "x": 470,
+      "y": 26992,
+      "w": 390,
+      "h": 900,
+      "title": "H2 CAPTURES ID — sign in / create (phone + SMS code) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H3-MyCapturesID-EN.dc.html": {
+      "x": 940,
+      "y": 26992,
+      "w": 390,
+      "h": 1400,
+      "title": "H3 CAPTURES ID — my common profile, events, consents · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H4-EventPage-EN.dc.html": {
+      "x": 1410,
+      "y": 26992,
+      "w": 390,
+      "h": 960,
+      "title": "H4 Event page before joining · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H5-QuickJoin-EN.dc.html": {
+      "x": 1880,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "H5 Quick join (signed in) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H6-EditProfile-EN.dc.html": {
+      "x": 2350,
+      "y": 26992,
+      "w": 390,
+      "h": 920,
+      "title": "H6 Edit profile / change phone · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H7-ManageEvent-EN.dc.html": {
+      "x": 2820,
+      "y": 26992,
+      "w": 390,
+      "h": 1100,
+      "title": "H7 Manage / leave an event · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H8-DeleteID-EN.dc.html": {
+      "x": 3290,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "H8 Delete CAPTURES ID · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H9-PastEvent-EN.dc.html": {
+      "x": 3760,
+      "y": 26992,
+      "w": 390,
+      "h": 1000,
+      "title": "H9 Past event · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H10-ClaimPhotos-EN.dc.html": {
+      "x": 4230,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "H10 Claim booth photos (phone typed at the booth) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P1-Landing-EN.dc.html": {
+      "x": 4700,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "P1 01 Attract — campaign landing · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "K1-Attract-EN.dc.html": {
+      "x": 5170,
+      "y": 26992,
+      "w": 720,
+      "h": 1280,
+      "title": "K1 Booth · 01 Attract (LED) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P2-Register-EN.dc.html": {
+      "x": 5970,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "P2 02 Register — join with CAPTURES ID (steps 2–3) + event questions (4–6) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P3-Pass-EN.dc.html": {
+      "x": 6440,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "P3 Nike Move Pass · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P4-Quests-EN.dc.html": {
+      "x": 6910,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "P4 Quest — your move journey (8 stages) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T5a-Quiz-Intro-EN.dc.html": {
+      "x": 7380,
+      "y": 26992,
+      "w": 390,
+      "h": 960,
+      "title": "T5a 03 Play — pick a booth game · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T5b-Quiz-Question-EN.dc.html": {
+      "x": 7850,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T5b 03 Play — quiz · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T5c-Quiz-Result-EN.dc.html": {
+      "x": 8320,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T5c 03 Play — scan staff QR, save result · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P6-Moments-EN.dc.html": {
+      "x": 8790,
+      "y": 26992,
+      "w": 390,
+      "h": 1540,
+      "title": "P6 04 Capture + 06 Live Gallery — Captures booth tab · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T2a-AI-Detail-EN.dc.html": {
+      "x": 9260,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T2a 05 AI — upload a photo (custom page) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T2b-AI-Processing-EN.dc.html": {
+      "x": 9730,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T2b 05 AI — processing · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T2c-AI-Confirm-EN.dc.html": {
+      "x": 10200,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T2c 05 AI — result + download · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6a-Game-Intro-EN.dc.html": {
+      "x": 10670,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T6a 07 Game — choose a game · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6b-Game-Play-EN.dc.html": {
+      "x": 11140,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T6b 07 Game — tap challenge · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6d-Game-Reaction-EN.dc.html": {
+      "x": 11610,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T6d 07 Game — reaction · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6e-Game-Memory-EN.dc.html": {
+      "x": 12080,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T6e 07 Game — memory · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6f-Game-Spin-EN.dc.html": {
+      "x": 12550,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "T6f 07 Game — spin wheel (fun only) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "T6c-Game-Score-EN.dc.html": {
+      "x": 13020,
+      "y": 26992,
+      "w": 390,
+      "h": 1240,
+      "title": "T6c 07 Game — my results + leaderboard · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "K4-Game-EN.dc.html": {
+      "x": 13490,
+      "y": 26992,
+      "w": 720,
+      "h": 1280,
+      "title": "K4 Booth · 07 Game · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P7-Rewards-EN.dc.html": {
+      "x": 14290,
+      "y": 26992,
+      "w": 390,
+      "h": 1500,
+      "title": "P7 Profile — CAPTURES ID details + event details + points + quest results · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "C1-Points-EN.dc.html": {
+      "x": 14760,
+      "y": 26992,
+      "w": 390,
+      "h": 1620,
+      "title": "C1 Points & coupons (this event) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "C2-Redeem-EN.dc.html": {
+      "x": 15230,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "C2 Redeem a coupon · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "C3-CouponCode-EN.dc.html": {
+      "x": 15700,
+      "y": 26992,
+      "w": 390,
+      "h": 900,
+      "title": "C3 My coupon code · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P5-Privacy-EN.dc.html": {
+      "x": 16170,
+      "y": 26992,
+      "w": 390,
+      "h": 1020,
+      "title": "P5 Privacy & consent (PDPA) · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P8-Help-EN.dc.html": {
+      "x": 16640,
+      "y": 26992,
+      "w": 390,
+      "h": 844,
+      "title": "P8 Help & recover Move Pass · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "P9-States-EN.dc.html": {
+      "x": 17110,
+      "y": 26992,
+      "w": 1880,
+      "h": 900,
+      "title": "P9 Participant edge states · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "H11-States-EN.dc.html": {
+      "x": 19070,
+      "y": 26992,
+      "w": 1880,
+      "h": 1760,
+      "title": "H11 Edge states — CAPTURES ID, points, coupons, booth claim · EN",
+      "page": "participant",
+      "is_interactive": true
+    },
+    "DS-ParticipantThemes.dc.html": {
+      "x": 0,
+      "y": 29392,
+      "w": 1440,
+      "h": 1380,
+      "title": "Participant tokens — CAPTURES soft UI",
+      "page": "participant"
+    }
+  },
+  "order": [
+    "J0-CustomerJourney.dc.html",
+    "Cover.dc.html",
+    "H1-EventsHub.dc.html",
+    "H2-SignIn.dc.html",
+    "H3-MyCapturesID.dc.html",
+    "H4-EventPage.dc.html",
+    "H5-QuickJoin.dc.html",
+    "H6-EditProfile.dc.html",
+    "H7-ManageEvent.dc.html",
+    "H8-DeleteID.dc.html",
+    "H9-PastEvent.dc.html",
+    "H10-ClaimPhotos.dc.html",
+    "P1-Landing.dc.html",
+    "K1-Attract.dc.html",
+    "P2-Register.dc.html",
+    "P3-Pass.dc.html",
+    "P4-Quests.dc.html",
+    "T5a-Quiz-Intro.dc.html",
+    "T5b-Quiz-Question.dc.html",
+    "T5c-Quiz-Result.dc.html",
+    "P6-Moments.dc.html",
+    "T2a-AI-Detail.dc.html",
+    "T2b-AI-Processing.dc.html",
+    "T2c-AI-Confirm.dc.html",
+    "T6a-Game-Intro.dc.html",
+    "T6b-Game-Play.dc.html",
+    "T6d-Game-Reaction.dc.html",
+    "T6e-Game-Memory.dc.html",
+    "T6f-Game-Spin.dc.html",
+    "T6c-Game-Score.dc.html",
+    "K4-Game.dc.html",
+    "P7-Rewards.dc.html",
+    "C1-Points.dc.html",
+    "C2-Redeem.dc.html",
+    "C3-CouponCode.dc.html",
+    "P5-Privacy.dc.html",
+    "P8-Help.dc.html",
+    "P9-States.dc.html",
+    "H11-States.dc.html",
+    "H1-EventsHub-EN.dc.html",
+    "H2-SignIn-EN.dc.html",
+    "H3-MyCapturesID-EN.dc.html",
+    "H4-EventPage-EN.dc.html",
+    "H5-QuickJoin-EN.dc.html",
+    "H6-EditProfile-EN.dc.html",
+    "H7-ManageEvent-EN.dc.html",
+    "H8-DeleteID-EN.dc.html",
+    "H9-PastEvent-EN.dc.html",
+    "H10-ClaimPhotos-EN.dc.html",
+    "P1-Landing-EN.dc.html",
+    "K1-Attract-EN.dc.html",
+    "P2-Register-EN.dc.html",
+    "P3-Pass-EN.dc.html",
+    "P4-Quests-EN.dc.html",
+    "T5a-Quiz-Intro-EN.dc.html",
+    "T5b-Quiz-Question-EN.dc.html",
+    "T5c-Quiz-Result-EN.dc.html",
+    "P6-Moments-EN.dc.html",
+    "T2a-AI-Detail-EN.dc.html",
+    "T2b-AI-Processing-EN.dc.html",
+    "T2c-AI-Confirm-EN.dc.html",
+    "T6a-Game-Intro-EN.dc.html",
+    "T6b-Game-Play-EN.dc.html",
+    "T6d-Game-Reaction-EN.dc.html",
+    "T6e-Game-Memory-EN.dc.html",
+    "T6f-Game-Spin-EN.dc.html",
+    "T6c-Game-Score-EN.dc.html",
+    "K4-Game-EN.dc.html",
+    "P7-Rewards-EN.dc.html",
+    "C1-Points-EN.dc.html",
+    "C2-Redeem-EN.dc.html",
+    "C3-CouponCode-EN.dc.html",
+    "P5-Privacy-EN.dc.html",
+    "P8-Help-EN.dc.html",
+    "P9-States-EN.dc.html",
+    "H11-States-EN.dc.html",
+    "DS-ParticipantThemes.dc.html",
+    "Main.dc.html",
+    "IA-ConnectedFlow.dc.html",
+    "A2-TeamSignIn.dc.html",
+    "A1-Members.dc.html",
+    "E1-EventsOverview.dc.html",
+    "E2-CreateEventWizard.dc.html",
+    "E3-EventOverview.dc.html",
+    "E4-EventSettings.dc.html",
+    "E6-EventLook.dc.html",
+    "E5-EventStatusStates.dc.html",
+    "R1-FormBuilder.dc.html",
+    "R2-RegistrationSettings.dc.html",
+    "R3-Participants.dc.html",
+    "R4-Participant360.dc.html",
+    "J1-Journey.dc.html",
+    "J2-AttractSetup.dc.html",
+    "J3-PlaySetup.dc.html",
+    "J4-CaptureSetup.dc.html",
+    "J5-AISetup.dc.html",
+    "J6-GameSetup.dc.html",
+    "J7-ProfileSetup.dc.html",
+    "B1-BoothRegistry.dc.html",
+    "B2-BoothAssignment.dc.html",
+    "B3-OperatorConsole.dc.html",
+    "B4-OperatorStates.dc.html",
+    "B5-CaptureSessions.dc.html",
+    "B6-LiveGallery.dc.html",
+    "B7-PlayBoothStaff.dc.html",
+    "W1-PointRules.dc.html",
+    "W2-Coupons.dc.html",
+    "W3-Redemptions.dc.html",
+    "D1-EventDashboard.dc.html",
+    "D2-MediaGallery.dc.html",
+    "D3-ExportCenter.dc.html",
+    "S1-TeamRoles.dc.html",
+    "S2-ConsentPrivacy.dc.html",
+    "S3-Integrations.dc.html"
+  ],
+  "notes": {
+    "t-front-0": {
+      "x": 0,
+      "y": 2820,
+      "text": "Main path · CAPTURES ID — บัญชีเดียวทุกงาน: หน้ารวมงาน · เข้าสู่ระบบด้วยเบอร์ + รหัส SMS · โปรไฟล์กลาง",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-1": {
+      "x": 0,
+      "y": 4880,
+      "text": "Main path · CAPTURES ID · more — หน้างานก่อนเข้าร่วม · เข้าร่วมงานที่สอง · แก้โปรไฟล์ / เปลี่ยนเบอร์ · จัดการ / ออกจากงาน · ลบบัญชี · งานที่จบแล้ว · รับรูปจากเบอร์ที่ใส่ที่ตู้",
+      "kind": "title1",
+      "maxW": 3210,
+      "page": "participant"
+    },
+    "t-front-2": {
+      "x": 0,
+      "y": 6620,
+      "text": "Main path · 01 Attract — เห็นแคมเปญ แล้วกดเข้ามา",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-3": {
+      "x": 0,
+      "y": 8540,
+      "text": "Main path · 02 Register — เข้าร่วมงาน 6 ขั้น: เข้าสู่ระบบ CAPTURES ID (ข้อมูลกลาง) → คำถามของงาน → ยินยอมแชร์ให้แบรนด์",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-4": {
+      "x": 0,
+      "y": 10024,
+      "text": "Main path · Quest hub — หน้า Quest · 8 สเตจในหน้าเดียว",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-5": {
+      "x": 0,
+      "y": 11508,
+      "text": "Main path · 03 Play — เลือกเกมออฟไลน์จากรายการ → เล่นที่บูธ → (Quiz) → สแกน QR ทีมงาน ดูผล",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-6": {
+      "x": 0,
+      "y": 13048,
+      "text": "Main path · 04 Capture + 06 Live Gallery — แท็บ Captures booth: แต้มของงาน · ยื่น QR ให้กล้องตู้ · รูป · เลือกรูป + ยินยอม ขึ้น Live Gallery",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-7": {
+      "x": 0,
+      "y": 15188,
+      "text": "Main path · 05 AI — Custom page: อัปโหลดรูป → AI → ดาวน์โหลดรูป + วิดีโอ",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-8": {
+      "x": 0,
+      "y": 16672,
+      "text": "Main path · 07 Game — เกมออนไลน์ 4 ประเภท → เล่น → ดูผลแต่ละเกม",
+      "kind": "title1",
+      "maxW": 3540,
+      "page": "participant"
+    },
+    "t-front-9": {
+      "x": 0,
+      "y": 18592,
+      "text": "Main path · 08 CRM · Profile — ข้อมูลจากการลงทะเบียน (แก้ไม่ได้) + แต้ม + ผลจากแต่ละ Quest",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-10": {
+      "x": 0,
+      "y": 20732,
+      "text": "Main path · Points & coupons — แต้มของงานนี้ (ได้จากตู้ CAPTURES + ทุกสเตจ) → แลกคูปอง → ได้โค้ด",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-m0": {
+      "x": 0,
+      "y": 22832,
+      "text": "More · Privacy & help",
+      "kind": "title1",
+      "maxW": 1330,
+      "page": "participant"
+    },
+    "t-front-m1": {
+      "x": 0,
+      "y": 24352,
+      "text": "More · Edge states",
+      "kind": "title1",
+      "maxW": 3840,
+      "page": "participant"
+    },
+    "t-front-m2": {
+      "x": 0,
+      "y": 26752,
+      "text": "More · English (EN)",
+      "kind": "title1",
+      "maxW": 20950,
+      "page": "participant"
+    },
+    "t-front-ds": {
+      "x": 0,
+      "y": 29152,
+      "text": "More · Design tokens — soft UI + Nike theme (frontend)",
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "participant"
+    },
+    "t-back-0": {
+      "x": 0,
+      "y": -240,
+      "text": "B · Backend — what the organizer and staff use · Overview — product map & connected flow",
+      "kind": "title1",
+      "maxW": 2960,
+      "page": "admin"
+    },
+    "t-back-1": {
+      "x": 0,
+      "y": 1860,
+      "text": "CAPTURES ID platform — team sign-in, members across all events (CAPTURES staff only)",
+      "kind": "title1",
+      "maxW": 2960,
+      "page": "admin"
+    },
+    "t-back-2": {
+      "x": 0,
+      "y": 3800,
+      "text": "Events — create and run an event, its own look and direct link",
+      "kind": "title1",
+      "maxW": 9040,
+      "page": "admin"
+    },
+    "t-back-3": {
+      "x": 0,
+      "y": 6150,
+      "text": "Registration & participants — form, Move Pass & SMS, participants, 360",
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "admin"
+    },
+    "t-back-4": {
+      "x": 0,
+      "y": 9900,
+      "text": "Journey — the 8 stages and their setups",
+      "kind": "title1",
+      "maxW": 10560,
+      "page": "admin"
+    },
+    "t-back-5": {
+      "x": 0,
+      "y": 14150,
+      "text": "Booths — registry, booths by stage, Captures console, sessions, Live Gallery, Play Booth staff",
+      "kind": "title1",
+      "maxW": 9250,
+      "page": "admin"
+    },
+    "t-back-6": {
+      "x": 0,
+      "y": 16220,
+      "text": "Points & coupons — per event: earn rules (CAPTURES booth via API), coupons, redemptions + code check",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "admin"
+    },
+    "t-back-7": {
+      "x": 0,
+      "y": 18920,
+      "text": "Results — dashboard, media, export",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "admin"
+    },
+    "t-back-8": {
+      "x": 0,
+      "y": 21700,
+      "text": "Settings — team, consent, integrations",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "admin"
+    }
+  },
+  "designSystems": []
+}

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(node --version; python --version; Get-ChildItem \"$env:LOCALAPPDATA\\\\Programs\\\\Python\" -ErrorAction SilentlyContinue | Select-Object Name)",
+      "PowerShell(node \"D:\\\\My Claude Cowork\\\\Captures_Loop\\\\design\\\\tools\\\\check.js\")"
+    ]
+  }
+}

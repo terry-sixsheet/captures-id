@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPTURES ID — feature summary</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=DM+Sans:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #F5F4EF; --card: #FFFFFF; --ink: #231F20; --ink-2: #5A5654; --line: #E4E1DA; --lime: #DEFF4C; --lime-wash: #F2F8D9; --teal-wash: #E7EDED; --peach: #F3E6D8; --warn: #8A5A17; --ok: #2F6B4F; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.5 'Google Sans', 'DM Sans', 'IBM Plex Sans Thai', sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 32px 28px; display: flex; flex-direction: column; gap: 18px; }
+  h1, h2, h3 { font-family: 'Neulis Alt', 'Figtree', 'IBM Plex Sans Thai', sans-serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin: 0; text-wrap: balance; }
+  h1 { font-size: 36px; } h2 { font-size: 19px; } h3 { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  p { margin: 0; color: var(--ink-2); }
+  .eyebrow { font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--lime); display: inline-block; flex: none; }
+  .hl { background: var(--lime); padding: 0 6px; border-radius: 8px; }
+  .head { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; }
+  .lead { max-width: 70ch; font-size: 15px; }
+  .card { background: var(--card); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .stages { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+  .stage { background: var(--card); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 5px; }
+  .num { width: 28px; height: 28px; border-radius: 999px; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; }
+  .stage b { font-size: 14px; font-weight: 600; }
+  .stage span { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+  .code { font-size: 11.5px; color: var(--ink); background: var(--paper); border-radius: 999px; padding: 1px 8px; align-self: flex-start; margin-top: auto; }
+  .row { display: grid; gap: 12px; }
+  .r3 { grid-template-columns: 1fr 1.25fr 1fr; } .r2 { grid-template-columns: 1.15fr 1fr; }
+  ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  li { display: grid; grid-template-columns: 54px 1fr; gap: 8px; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+  li b { color: var(--ink); font-weight: 500; font-size: 12px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+  .tint-teal { background: var(--teal-wash); } .tint-lime { background: var(--lime-wash); } .tint-peach { background: var(--peach); }
+  .rules li, .open li { grid-template-columns: 14px 1fr; }
+  .state { width: 8px; height: 8px; border-radius: 999px; margin-top: 6px; }
+  footer { display: flex; justify-content: space-between; gap: 16px; font-size: 12.5px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 10px; flex-wrap: wrap; }
+  a { color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.4; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-2); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 10px; vertical-align: top; border-top: 1px solid var(--line); color: var(--ink-2); }
+  td b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  tbody tr:first-child td { border-top: 0; }
+  th:nth-child(1) { width: 9%; } th:nth-child(2) { width: 15%; } th:nth-child(3) { width: 18%; } th:nth-child(4) { width: 20%; } th:nth-child(5) { width: 26%; } th:nth-child(6) { width: 12%; }
+  .flow { margin: 0; padding: 0; list-style: none; counter-reset: f; display: flex; flex-direction: column; gap: 5px; }
+  .flow li { counter-increment: f; display: grid; grid-template-columns: 22px 70px 1fr; gap: 6px; font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+  .flow li::before { content: counter(f); width: 20px; height: 20px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .flow li b { color: var(--ink); font-weight: 500; }
+  .page2 { padding-top: 22px; border-top: 1px dashed var(--line); }
+  @media print { .page2 { break-before: page; border: 0; padding-top: 0; } }
+  @media screen and (max-width: 900px) { table { display: block; overflow-x: auto; } .page2 .row { grid-template-columns: 1fr !important; }
+  }
+  @media screen and (max-width: 900px) { .stages { grid-template-columns: repeat(2, 1fr); } .r3, .r2 { grid-template-columns: 1fr; } .head { flex-direction: column; align-items: flex-start; } }
+  @page { size: A4 landscape; margin: 8mm; }
+  @media print { body { background: #fff; } main { padding: 0; max-width: 1240px; gap: 12px; zoom: 0.6; } .card, .stage { border: 1px solid var(--line); break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span class="eyebrow"><span class="dot"></span>CAPTURES ID · feature summary · 25 Oct 2026 · design phase</span>
+      <h1>One Move Pass, <span class="hl">eight stages</span>.</h1>
+      <p class="lead">CAPTURES ID runs brand events as one journey. A guest registers once on their phone, gets a Move Pass QR, plays through the stages at booths and on the phone, and ends with a profile page of everything they did. No app to install, no rewards or points — stages give play data, and the profile shows offers for guests who opted in. Sample: Nike Move Bangkok, Sat 24 Oct 2026, Siam Square.</p>
+    </div>
+    <p style="font-size: 12.5px; text-align: right; flex: none">115 screens · 39 guest + 37 English twins · 39 admin<br>Guest side Thai | English · admin English</p>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2>The guest journey</h2>
+    <div class="stages">
+      <div class="stage"><span class="num">01</span><b>Attract</b><span>Static page: campaign landing + LED portal with a register QR. No logic.</span><span class="code">Set up in J2</span></div>
+      <div class="stage"><span class="num">02</span><b>Register</b><span>6 steps, each question with a type (text, phone, single / multiple choice, consent). Move Pass by SMS.</span><span class="code">R1 · R2</span></div>
+      <div class="stage"><span class="num">03</span><b>Play</b><span>Pick a game from a fixed list, play offline at the booth, quiz, scan the staff QR → see the result.</span><span class="code">J3 · staff B7</span></div>
+      <div class="stage"><span class="num">04</span><b>Capture</b><span>5 steps on the phone: show QR → booth scans → photo → wait → download.</span><span class="code">J4 · console B3</span></div>
+      <div class="stage"><span class="num">05</span><b>AI</b><span>Custom page per event: upload a photo → AI image + 6 s video. Retry free.</span><span class="code">J5</span></div>
+      <div class="stage"><span class="num">06</span><b>Live Gallery</b><span>In the Captures booth tab: pick a photo, tick consent, send. Staff choose what goes on screen.</span><span class="code">J4 · choose B6</span></div>
+      <div class="stage"><span class="num">07</span><b>Game</b><span>4 game types: speed, reaction, memory, fun. Result after each game; best kept.</span><span class="code">J6</span></div>
+      <div class="stage"><span class="num">08</span><b>Profile</b><span>Registration details (read-only) + this event’s points + result from each quest.</span><span class="code">J7</span></div>
+    </div>
+  </section>
+
+  <div class="row r3">
+    <section class="card">
+      <h2>Guest app (mobile web)</h2>
+      <div class="tabs"><span class="pill">บัตร · Move Pass</span><span class="pill">Quest · the 8-stage map</span><span class="pill">Captures booth · 5 steps + Live Gallery</span><span class="pill">โปรไฟล์ · profile + offers</span></div>
+      <ul>
+        <li><b>Platform</b>CAPTURES ID: events hub H1 (TH | EN) · sign in H2 · My CAPTURES ID H3 · event page H4 · quick join H5 · edit / change phone H6 · leave an event H7 · delete account H8 · past event H9</li>
+        <li><b>Pages</b>Landing P1 · Register P2 · Move Pass P3 · Quest map P4 · Privacy P5 · Captures booth P6 · Profile P7 · Help P8 · edge states P9</li>
+        <li><b>Stages</b>Play T5a–c · AI T2a–c · Games T6a–f · Live Gallery inside P6</li>
+        <li><b>Booths</b>LED portal K1 · Game booth K4 (no AI booth — AI on the phone)</li>
+        <li><b>Look</b>CAPTURES soft UI, Thai first; Nike black/white/Volt only on key moments</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Admin (back office)</h2>
+      <ul>
+        <li><b>Platform</b>Team sign-in A2 · Members A1 (CAPTURES staff only) · event look &amp; direct link E6</li>
+        <li><b>Set up</b>Events E1–E5 (list, create wizard, overview, settings, status) · Journey J1 (stages: order, on/off, “done when”) · stage setups J2–J7</li>
+        <li><b>Register</b>Form, question types + runner groups R1 · Move Pass #NMV numbering + Thai SMS templates R2</li>
+        <li><b>On the day</b>Booths by stage B2 · registry B1 · Captures console B3 + error states B4 · sessions B5 · Live Gallery review + projector export B6 · Play Booth staff phone B7</li>
+        <li><b>Results</b>Dashboard D1 (stage funnel, groups, Move Types, quiz) · media D2 · exports D3 · participants R3 · participant 360 R4</li>
+        <li><b>Settings</b>Team & roles S1 · consent & privacy S2 · integrations S3 (SMS, LINE OA, booths, AI, webhooks)</li>
+      </ul>
+    </section>
+    <section class="card tint-teal">
+      <h2>Rules that hold everywhere</h2>
+      <ul class="rules">
+        <li><span class="state" style="background: var(--ink)"></span>Points + coupon codes per event (on for Nike): earned when a stage succeeds — the CAPTURES booth earns via API, once per session — and spent on one-time coupon codes (C1–C3, W1–W3).</li>
+        <li><span class="state" style="background: var(--ink)"></span>One CAPTURES ID per person with a common profile shared across events; event data never crosses events. One Move Pass per event; the QR is signed and holds no personal data.</li>
+        <li><span class="state" style="background: var(--ink)"></span>Consents in two layers: CAPTURES ID privacy v1.0 once; per event share with the brand v3.0 (required), marketing v2.1 (gates offers), Live Gallery display v1.0 (per photo).</li>
+        <li><span class="state" style="background: var(--ink)"></span>Same phone registers again → the same pass is resent. Lost pass → SMS code.</li>
+        <li><span class="state" style="background: var(--ink)"></span>Booth calls are safe to repeat; a failed capture or AI run is retried free.</li>
+        <li><span class="state" style="background: var(--ink)"></span>Event data is deleted 3 months after the event (24 Jan 2027). Exports check consent and are logged.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="row r2">
+    <section class="card tint-peach">
+      <h2>Still open</h2>
+      <ul class="open">
+        <li><span class="state" style="background: var(--warn)"></span>Tech stack and hosting — parked; HTML design only for now (data in Thailand, you building with Claude Code).</li>
+        <li><span class="state" style="background: var(--warn)"></span>AI provider, its time-out and data terms. LINE Official Account connection.</li>
+        <li><span class="state" style="background: var(--warn)"></span>Promotions (M1, M2) are on hold since 27 Oct 2026 — no place on the guest side until decided.</li>
+        <li><span class="state" style="background: var(--warn)"></span>English copy for the guest side; whether admin gets Thai. After-event recap message.</li>
+        <li><span class="state" style="background: var(--warn)"></span>Assumptions to confirm: Move Type = most-picked answer; 2-minute result QR; consent records kept 5 years; SMS ฿0.90.</li>
+      </ul>
+    </section>
+    <section class="card tint-lime">
+      <h2>Where to look</h2>
+      <ul>
+        <li><b>Viewer</b><span>Double-click “Open Design Viewer.bat” → http://localhost:4173 (customer · admin · /go)</span></li>
+        <li><b>Prototype</b>design/exports/CAPTURES-ID-customer-prototype.html — one file, works offline</li>
+        <li><b>Docs</b>docs/client-brief.html (Thai, for the client) · decisions.md · journey-mapping.md · screens.md</li>
+        <li><b>Archive</b>archive/2026-10-22-cleanup — 32 unused screens (old quests, rewards, Explore, LINE message, T7 Live Gallery pages), kept not deleted</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer><span>CAPTURES ID · design summary for Krit · numbers are illustrative · page 2: types and logic</span><span>Live design canvas on claude.ai does not sync with this folder</span></footer>
+
+  <!-- ===================================================== page 2: types and logic -->
+  <section class="page2" style="display: flex; flex-direction: column; gap: 10px">
+    <div class="head" style="align-items: baseline"><h1 style="font-size: 28px">Types and logic, stage by stage</h1>
+      <p style="font-size: 12.5px">Kind of screen · what types it offers · how guests answer · what gets worked out · what is saved</p></div>
+    <div class="card" style="padding: 6px 0; gap: 0">
+      <table>
+        <thead><tr><th>Stage</th><th>Kind of screen</th><th>Types</th><th>Questions &amp; inputs</th><th>Calculation &amp; rules</th><th>Saved</th></tr></thead>
+        <tbody>
+          <tr><td><b>01 Attract</b></td><td><b>Static page</b> (P1) + LED loop (K1) — content only, set in J2</td><td>—</td><td>None — one “Start” button; LED shows a register QR</td><td>Live count on the LED refreshes every minute</td><td>Landing opened</td></tr>
+          <tr><td><b>02 Register</b></td><td>Form, 6 steps (P2) → pass page (P3)</td><td>10 question types: short text, long text, phone, email, number, single choice, multiple choice, dropdown, date, consent checkbox</td><td>Short text: nickname (≤ 20) · phone: 10 digits · single choice: distance (4) · single choice: how often (3, optional) · multiple choice: interests (5, any number) · consent checkbox × 2: privacy (required), marketing (optional)</td><td>Distance → runner group: 42K → Marathon · 21K → Half · 10K, 5K → Fun run → start zone A / B / C → suggested frame. Same phone again → same pass resent. Pass number #NMV + 5 digits</td><td>Member ID, Move Pass, group, zone, interests, 2 consents</td></tr>
+          <tr><td><b>03 Play</b></td><td><b>Fixed list</b> of offline booth games (T5a) → quiz (T5b, optional) → scan staff QR → result (T5c); staff phone B7</td><td>2 booth games: Touch Reaction (hits in 30 s), Movement tracking (moves in 20 s). 3 Move Types: Speed, Power, Energy</td><td>Pick one game from the list · staff type the score (number). Quiz: up to 6 questions, single choice, no right or wrong — every option points to a Move Type</td><td>Move Type = the type picked most. Tie → booth score (Touch Reaction 30+ hits → Speed, else Power). % shown = share of the 4 answers (25% each). Quiz off → booth score only. Result QR: 1 scan, 2 minutes; playing again keeps the higher score</td><td>Booth score, 4 answers, Move Type</td></tr>
+          <tr><td><b>04 Capture</b></td><td>Captures booth tab (P6) with a <b>5-step tracker</b>: show QR → booth scans → photo → wait → download; console B3</td><td>8 frames: Half 21K, Marathon 42K, Fun run, Speed, Power, Energy, Nike Move, no frame. Output: 4 photos + GIF, 1 print</td><td>Pick one frame (single choice) · show the Captures QR · download one or all</td><td>Suggested frame: runner group → its frame; no group → Move Type frame; nothing known → Nike Move. Done when the first photo is ready</td><td>Photos, GIF, frame, print, session ID</td></tr>
+          <tr><td><b>05 AI</b></td><td><b>Full custom page</b> built per event: upload (T2a) → processing (T2b) → result (T2c); phone only</td><td>3 photo sources: camera, album, Captures booth photo. 2 outputs: image + 6 s vertical video. 1 AI style per event (City Runner)</td><td>Upload one photo · make a new one · download</td><td>Photo check before upload (one face). Time-out 10 s → 1 automatic retry. New result free, any time. Done when one AI image is saved</td><td>AI image, video, photo source</td></tr>
+          <tr><td><b>06 Live Gallery</b></td><td>Section inside the Captures booth tab (P6) → staff choose in B6</td><td>Source: the guest’s Captures booth photos (up to 3 sent). 4 statuses: waiting, on the list, hidden, withdrawn</td><td>Pick one photo · tick display consent (required to send)</td><td>Staff approve before it shows; uploads get a closer look. Export = ZIP + order.csv, newest approved first, 8 s per photo. Withdrawn → off the list at once</td><td>Photo, consent v1.0, status</td></tr>
+          <tr><td><b>07 Game</b></td><td>Game hub (T6a) → 4 game screens → result after each + my results (T6c); Game booth K4</td><td><b>4 game types</b>: speed — Tap challenge (taps in 10 s, higher wins) · reaction — Reaction (3 rounds, fastest ms) · memory — Memory (6 pairs, time) · fun — Spin wheel (no score)</td><td>Tap / play; no questions</td><td>Free play, unlimited. Best result per game is kept and shown in Profile. Leaderboard on: top 10 per game, nickname + initial. Done after one game. Scores timed on the server; impossible scores rejected. No prizes</td><td>Best score per game</td></tr>
+          <tr><td><b>08 Profile</b></td><td>Long scroll page (P7) = Profile tab, no questions</td><td>3 parts: registration details (read-only) · one result card per quest that is on · offers + LINE</td><td>LINE follow switch only</td><td>Registration answers shown as given; staff fix mistakes. Quest cards only for stages switched on. Done when the page is opened. Offers: match Move Type × interests × group; max 1 featured + 2 cards; list order wins; only with marketing consent</td><td>LINE follow, offer views / taps</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row" style="grid-template-columns: 1.35fr 1fr 1fr">
+      <section class="card tint-teal">
+        <h2>Capture ↔ CAPTURES booth software</h2>
+        <ol class="flow">
+          <li><b>Phone</b>Step 1 · guest picks a frame in the Captures booth tab and shows the Captures QR</li>
+          <li><b>Booth app</b>Step 2 · CAPTURES booth software (Event mode) scans it and asks CAPTURES ID who this is → nickname + frame</li>
+          <li><b>Shoot</b>Step 3 · 4 shots with the frame, GIF, 1 print; one session ID per visit</li>
+          <li><b>Upload</b>Step 4 · each photo sent with the session ID — repeats never duplicate; offline → kept on the booth, synced later</li>
+          <li><b>Done</b>Step 5 · first photo ready → 04 Capture done; guest downloads, can send one to Live Gallery or use it in 05 AI</li>
+        </ol>
+        <p style="font-size: 12px">Set up in J4 (booth app mode + pairing code) and S3 (booth connector). Still open: API shape, Photohouse / Event / Kiosk modes, offline sync.</p>
+      </section>
+      <section class="card">
+        <h2>Other guest pages</h2>
+        <ul>
+          <li><b>P3</b>Static pass: QR, #NMV number, group · zone; save and brighter-screen buttons</li>
+          <li><b>P4</b>Interactive map of the 8 stages; progress = stages done</li>
+          <li><b>P5</b>Settings page: 2 switches (marketing, Live Gallery display) + copy/delete request</li>
+          <li><b>P8</b>Form: 6-digit SMS code, resend after 60 s, FAQ</li>
+          <li><b>P9</b>Static states: duplicate, expired link, offline, not started</li>
+          <li><b>K1 K4</b>Booth screens: LED loop · game start</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2>Admin screens by kind</h2>
+        <ul>
+          <li><b>Setup</b>Forms and switches: J1–J7, R1, R2, S1–S3, E2, E4</li>
+          <li><b>Live</b>Monitors that update on the day: E3, D1, B2, B5</li>
+          <li><b>Staff</b>Tools at the booth: B3 tablet, B6 review, B7 phone</li>
+          <li><b>Records</b>Lists and detail: E1, B1, R3, R4, D2, D3</li>
+          <li><b>Reference</b>Static boards: Main, IA, B4, E5</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+</main>
+</body>
+</html>

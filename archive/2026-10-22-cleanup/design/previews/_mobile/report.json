@@ -1,0 +1,542 @@
+{
+ "P1-Landing": {
+  "360x640": {
+   "problems": [],
+   "scroll": 229
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 202
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 25
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P2-Register": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P3-Pass": {
+  "360x640": {
+   "problems": [],
+   "scroll": 160
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 133
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P4-Quests": {
+  "360x640": {
+   "problems": [],
+   "scroll": 123
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 75
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T5a-Quiz-Intro": {
+  "360x640": {
+   "problems": [],
+   "scroll": 146
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 119
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T5b-Quiz-Question": {
+  "360x640": {
+   "problems": [],
+   "scroll": 14
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T5c-Quiz-Result": {
+  "360x640": {
+   "problems": [],
+   "scroll": 96
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 69
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P6-Moments": {
+  "360x640": {
+   "problems": [],
+   "scroll": 95
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 78
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T2a-AI-Detail": {
+  "360x640": {
+   "problems": [],
+   "scroll": 187
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 160
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T2b-AI-Processing": {
+  "360x640": {
+   "problems": [],
+   "scroll": 91
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 43
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T2c-AI-Confirm": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T7a-Social-Task": {
+  "360x640": {
+   "problems": [],
+   "scroll": 181
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 154
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T7b-Social-Share": {
+  "360x640": {
+   "problems": [],
+   "scroll": 122
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 84
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T7c-Social-Done": {
+  "360x640": {
+   "problems": [],
+   "scroll": 114
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 87
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T6a-Game-Intro": {
+  "360x640": {
+   "problems": [],
+   "scroll": 133
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 85
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T6b-Game-Play": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T6d-Game-Reaction": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T6e-Game-Memory": {
+  "360x640": {
+   "problems": [],
+   "scroll": 128
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 121
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T6f-Game-Spin": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T6c-Game-Score": {
+  "360x640": {
+   "problems": [],
+   "scroll": 111
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 84
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P7-Rewards": {
+  "360x640": {
+   "problems": [],
+   "scroll": 1064
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 1037
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 799
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 659
+  }
+ },
+ "P5-Privacy": {
+  "360x640": {
+   "problems": [],
+   "scroll": 214
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 187
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P8-Help": {
+  "360x640": {
+   "problems": [],
+   "scroll": 165
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 117
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P2-Register#step2": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P2-Register#step3": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P2-Register#step4": {
+  "360x640": {
+   "problems": [],
+   "scroll": 175
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 148
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P2-Register#step5": {
+  "360x640": {
+   "problems": [],
+   "scroll": 0
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 0
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "P7-Rewards#savedTrue": {
+  "360x640": {
+   "problems": [],
+   "scroll": 944
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 917
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 699
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 559
+  }
+ },
+ "T5c-Quiz-Result#stampedTrue": {
+  "360x640": {
+   "problems": [],
+   "scroll": 130
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 103
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ },
+ "T7b-Social-Share#consentTrue": {
+  "360x640": {
+   "problems": [],
+   "scroll": 122
+  },
+  "375x667": {
+   "problems": [],
+   "scroll": 84
+  },
+  "390x844": {
+   "problems": [],
+   "scroll": 0
+  },
+  "430x932": {
+   "problems": [],
+   "scroll": 0
+  }
+ }
+}

@@ -1,0 +1,114 @@
+/* CAPTURES ID — global styles. Soft UI tokens (same names as the design generators in design/tools/lib.py),
+   the scoped Nike event theme (.nike), and base rules for guest + admin. */
+:root {
+  --bg: #F5F4EF;
+  --surface: #FFFFFF;
+  --surface-2: #E7EDED;
+  --field: #F5F4EF;
+  --line: #E4E1DA;
+  --line-2: #E4E1DA;
+  --fg: #231F20;
+  --fg-2: #5A5654;
+  --muted: #5A5654;
+  --faint: #5A5654;
+  --lime: #DEFF4C;
+  --accent: #F2F8D9;
+  --on-accent: #231F20;
+  --accent-text: #231F20;
+  --accent-line: #231F20;
+  --hl-bg: #DEFF4C;
+  --hl-fg: #231F20;
+  --cta-bg: #231F20;
+  --cta-fg: #FFFFFF;
+  --prog: #231F20;
+  --on-prog: #FFFFFF;
+  --track: #E4E1DA;
+  --mark: #DEFF4C;
+  --speed: transparent;
+  --media: #E4E1DA;
+  --media-2: #D8D4CB;
+  --tag-bg: #FFFFFF;
+  --tag-fg: #231F20;
+  --pass-bg: #FFFFFF;
+  --pass-fg: #231F20;
+  --pass-muted: #5A5654;
+  --pass-ok: #2F6B4F;
+  --pass-btn-bg: #231F20;
+  --pass-btn-fg: #FFFFFF;
+  --pass-btn2-line: #E4E1DA;
+  --pass-btn2-fg: #231F20;
+  --ok-bg: #F2F8D9;
+  --ok-fg: #2F6B4F;
+  --warn-bg: #F3E6D8;
+  --warn-fg: #8A5A17;
+  --bad-bg: #F3E6D8;
+  --bad-fg: #9B3B2F;
+  --info-bg: #E7EDED;
+  --info-fg: #231F20;
+  --scrim: rgba(245,244,239,0.9);
+  --lift: 0 6px 18px rgba(35,31,32,.12);
+  /* one calm family for Thai and English, headings and text (27 Oct, Krit: less modern, more minimal) */
+  --font-head: 'IBM Plex Sans Thai Looped', sans-serif;
+  --font-body: 'IBM Plex Sans Thai Looped', sans-serif;
+  /* admin aliases (soft UI) */
+  --a-ink: #231F20; --a-bg: #F5F4EF; --a-line: #E4E1DA; --a-border: #E4E1DA; --a-muted: #5A5654; --a-muted2: #77726F;
+  --a-volt: #DEFF4C; --a-vtint: #F2F8D9; --a-vtext: #2F6B4F; --a-g3: #F5F4EF;
+}
+.nike {
+  --bg: #111111;
+  --surface: #1E1E1E;
+  --surface-2: #1E1E1E;
+  --field: #1E1E1E;
+  --line: #333333;
+  --line-2: #333333;
+  --fg: #FFFFFF;
+  --fg-2: #D4D4D4;
+  --muted: #BDBDBD;
+  --faint: #BDBDBD;
+  --lime: #CEFF00;
+  --accent: #1E1E1E;
+  --accent-text: #CEFF00;
+  --accent-line: #CEFF00;
+  --hl-bg: #CEFF00;
+  --hl-fg: #111111;
+  --cta-bg: #CEFF00;
+  --cta-fg: #111111;
+  --prog: #CEFF00;
+  --on-prog: #111111;
+  --track: #333333;
+  --mark: #CEFF00;
+  --media: #2A2A2A;
+  --media-2: #333333;
+  --tag-bg: #111111;
+  --tag-fg: #FFFFFF;
+  --pass-bg: #111111;
+  --pass-fg: #FFFFFF;
+  --pass-muted: #BDBDBD;
+  --pass-ok: #CEFF00;
+  --pass-btn-bg: #CEFF00;
+  --pass-btn-fg: #111111;
+  --pass-btn2-line: #444444;
+  --pass-btn2-fg: #FFFFFF;
+  --ok-fg: #CEFF00;
+  --info-fg: #FFFFFF;
+  --scrim: rgba(17,17,17,0.9);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; font-size: 16px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 500; letter-spacing: 0; line-height: 1.25; text-wrap: balance; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid #231F20; outline-offset: 2px; }
+img, svg { display: block; }
+
+/* guest phone frame: full width on a phone, a 430px column on a desktop */
+.phone { width: 100%; max-width: 430px; min-height: 100dvh; margin: 0 auto; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; position: relative; }
+.phone > main { flex: 1 0 auto; }
+.tabbar { position: sticky; bottom: 0; z-index: 10; }
+.desk-bg { background: #E9E7E1; min-height: 100dvh; }
+
+/* admin */
+.admin { min-height: 100vh; display: flex; background: var(--a-bg); color: var(--a-ink); font-family: var(--font-body); }
+.admin h1, .admin h2 { font-family: var(--font-head); font-weight: 500; letter-spacing: 0; }
+@media (max-width: 900px) { .admin { flex-wrap: wrap; } .admin-side { display: none; } }

@@ -1,0 +1,99 @@
+'use client';
+/** E6 — Event look & link: direct link, public / private, brand, where the look is used; guest preview updates live. Design: design/project/E6-EventLook.dc.html */
+import { useState } from 'react';
+import { sx } from '@/lib/sx';
+import { AdminShell, ae, Btn, Chip, Field, Icon, Note, PhonePreview, Section, Select, Setting, Stats, TitleBlock, ToggleRow } from '@/components/admin/ui';
+import { eventBySlug } from '@/data/sample';
+import { useSlug } from '@/app/admin/events/_kit';
+
+const USES: [string, string][] = [['l_hub', 'Event card on the events hub (H1)'], ['l_hero', 'Landing hero (P1)'], ['l_pass', 'Move Pass card (P3)'], ['l_type', 'Move Type result (03 Play)'], ['l_booth', 'Booth screens (K1, K4)']];
+
+export default function EventLook() {
+  const slug = useSlug();
+  const ev = eventBySlug(slug);
+  const [on, setOn] = useState<Record<string, boolean>>({ public: ev.public, invite: false, l_hub: true, l_hero: true, l_pass: true, l_type: true, l_booth: true });
+  const set = (k: string) => (v: boolean) => setOn((o) => ({ ...o, [k]: v }));
+  const [name, setName] = useState(ev.name);
+  const [line, setLine] = useState('บัตรเดียว เล่นได้ทุกบูธ');
+  const [copied, setCopied] = useState(false);
+  const link = `captures.id/e/${slug}`;
+  const copy = () => { try { void navigator.clipboard?.writeText(`https://${link}`); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); };
+
+  const brandHub = on.l_hub;
+  const preview = (
+    <PhonePreview label="Guest preview">
+      <span style={{ fontSize: 11, color: '#5A5654' }}>CAPTURES ID · events hub (H1)</span>
+      {on.public ? (
+        <div style={sx('display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #FFFFFF')}>
+          <div style={{ background: brandHub ? '#111111' : '#FFFFFF', color: brandHub ? '#FFFFFF' : '#231F20', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: brandHub ? 0 : '1px solid #E4E1DA' }}>
+            <span style={sx('display: flex; justify-content: space-between; align-items: center')}>
+              <span style={sx('font-size: 10px; font-weight: 600')}>{brandHub ? 'NIKE' : 'Nike Thailand'}</span>
+              <span style={{ fontSize: 9, background: brandHub ? '#CEFF00' : '#F2F8D9', color: '#111111', padding: '2px 6px', borderRadius: 999 }}>กำลังจัด · วันนี้</span>
+            </span>
+            <b style={sx('font-size: 15px; font-weight: 600')}>{name || ev.name}</b>
+          </div>
+          <span style={sx('padding: 8px 12px; font-size: 10px; color: #5A5654')}>{ev.date} · {ev.place}</span>
+        </div>
+      ) : (
+        <div style={sx('border: 1px dashed #77726F; border-radius: 16px; padding: 12px; font-size: 11px; color: #5A5654; display: flex; gap: 6px; align-items: center')}>
+          <Icon name="lock" size={14} />Private — not listed on the events hub. Only the link or QR opens it.
+        </div>
+      )}
+      <span style={sx('font-size: 11px; color: #5A5654; padding-top: 6px')}>Landing (P1) · {link}</span>
+      <div style={{ background: on.l_hero ? '#111111' : '#FFFFFF', color: on.l_hero ? '#FFFFFF' : '#231F20', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <span style={sx('font-size: 20px; font-weight: 600')}>Unlock your <span style={{ background: on.l_hero ? '#CEFF00' : '#DEFF4C', color: '#111111', padding: '0 4px' }}>move</span></span>
+        <span style={{ fontSize: 10, color: on.l_hero ? '#D4D4D4' : '#5A5654' }}>{line}</span>
+        {on.invite && <span style={{ marginTop: 6, alignSelf: 'flex-start', fontSize: 10, padding: '3px 8px', borderRadius: 999, background: on.l_hero ? '#FFFFFF' : '#F5F4EF', color: '#231F20' }}>ใส่รหัสเชิญเพื่อเข้าร่วม</span>}
+      </div>
+    </PhonePreview>
+  );
+
+  return (
+    <AdminShell crumbs={[['Event settings', ae('/settings', slug)], 'Look & link']} current="Event settings"
+      aside={<>{preview}<Stats title="Where guests came from" rows={[['Direct link / QR', '1,475 · 61%', 61], ['Booth QR at the venue', '726 · 30%', 30], ['CAPTURES ID events hub', '217 · 9%', 9]]} /></>}>
+      <TitleBlock title="Event look & link"
+        sub="How this event looks to guests and where they find it. CAPTURES ID pages (events hub, sign-in, My CAPTURES ID) keep the CAPTURES look; the event’s own pages use the look set here. Static content is edited as blocks in J2." />
+      <Section title="Direct link & who can join" num={1}>
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end')}>
+          <Field label="Direct link" value={link} mono />
+          <Btn onClick={copy} icon={copied ? 'check' : 'link'}>{copied ? 'Copied' : 'Copy link'}</Btn>
+          <Btn icon="up">Download QR</Btn>
+        </div>
+        <Setting label="Short link" sub="Points to the same page — for posters and LED"><span style={sx('font-variant-numeric: tabular-nums; font-size: 13px')}>nike.mv/bkk</span></Setting>
+        <ToggleRow label="List this event on the CAPTURES ID events hub" sub={on.public ? 'On = public: anyone can find it on the events hub' : 'Off = private: only people with the link or QR can find and join it'} on={on.public} onChange={set('public')} />
+        <ToggleRow label="Ask for an invite code" sub={`For VIP or staff-only events · ${on.invite ? 'on' : 'off'} for ${ev.name}`} on={on.invite} onChange={set('invite')} />
+        <Note>Every event gets a link of its own the moment it is created; changing the slug keeps the old link working.</Note>
+      </Section>
+      <Section title="Brand" sub="Swap these to white-label another event. Platform pages are not affected." num={2}>
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end')}>
+          <div style={sx('display: flex; flex-direction: column; gap: 4px')}>
+            <span style={{ fontSize: 12, color: '#5A5654' }}>Logo</span>
+            <button type="button" style={sx('height: 42px; padding: 0 12px; border: 1px dashed #E4E1DA; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; cursor: pointer')}><Icon name="up" size={14} />nike-swoosh.svg</button>
+          </div>
+          <div style={sx('display: flex; flex-direction: column; gap: 4px')}>
+            <span style={{ fontSize: 12, color: '#5A5654' }}>Colours</span>
+            <div style={sx('display: flex; gap: 6px')}>
+              {[['Black', '#111111'], ['White', '#FFFFFF'], ['Volt', '#CEFF00']].map(([n, c]) => <span key={n} title={n} aria-label={n} style={{ width: 40, height: 40, background: c, border: '1px solid #E4E1DA', borderRadius: 10 }} />)}
+            </div>
+          </div>
+          <Select label="Headline font" value="Figtree (stand-in for the brand font)" options={['Figtree (stand-in for the brand font)', 'DM Sans']} />
+        </div>
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
+          <Field label="Name on the events hub" value={name} onChange={setName} />
+          <Field label="One line under it (TH)" value={line} onChange={setLine} />
+        </div>
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 10px; align-items: center')}>
+          <span style={sx('width: 120px; height: 68px; background: #111111; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #CEFF00; font-size: 11px; font-weight: 600')}>hero-bkk.jpg</span>
+          <Btn icon="up">Replace hero image</Btn>
+          <span style={{ fontSize: 12, color: '#5A5654' }}>1600 × 900 · used on the hub card and the landing hero</span>
+        </div>
+      </Section>
+      <Section title="Where the look is used" sub="Key moments only; everything else stays CAPTURES soft UI." num={3}>
+        {USES.map(([k, l]) => <ToggleRow key={k} label={l} on={on[k]} onChange={set(k)} />)}
+      </Section>
+      <Section title="Language" num={4}>
+        <Setting label="Guest pages" sub="Thai and English · guests switch language in the header (TH | EN)"><Chip kind="ink">TH · EN</Chip></Setting>
+      </Section>
+    </AdminShell>
+  );
+}

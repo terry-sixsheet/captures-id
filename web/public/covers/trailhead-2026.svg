@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <!-- Trailhead Expo 2026 cover: dusk, layered mountains, low sun, topo lines, a trail -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26321F"/>
+      <stop offset="1" stop-color="#4E5E41"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#sky)"/>
+  <circle cx="560" cy="150" r="58" fill="#E8D9B5" opacity="0.9"/>
+  <g fill="none" stroke="#E8D9B5" stroke-opacity="0.12" stroke-width="1.5">
+    <path d="M0 90 C 140 60, 260 120, 400 92 S 660 50, 800 84"/>
+    <path d="M0 116 C 150 88, 270 146, 410 118 S 670 78, 800 110"/>
+    <path d="M0 64 C 130 34, 250 92, 390 66 S 650 24, 800 58"/>
+  </g>
+  <path fill="#7C8B64" d="M0 290 L120 190 L190 240 L300 140 L420 250 L500 200 L600 270 L700 180 L800 250 V450 H0z"/>
+  <path fill="#4A5A3E" d="M0 330 L90 270 L180 310 L280 230 L380 310 L470 260 L560 320 L680 250 L800 310 V450 H0z"/>
+  <path fill="#2E3B2A" d="M0 380 L110 330 L230 370 L330 320 L450 380 L560 340 L680 390 L800 350 V450 H0z"/>
+  <!-- snow caps -->
+  <path fill="#F2EAD3" d="M300 140 L326 164 L312 160 L300 172 L288 160 L276 166z"/>
+  <path fill="#F2EAD3" d="M700 180 L722 200 L710 198 L700 208 L690 198 L680 202z"/>
+  <!-- trail -->
+  <path d="M410 450 C 420 420, 380 405, 400 388 S 460 372, 448 352" fill="none" stroke="#E8D9B5" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 9"/>
+  <!-- pines -->
+  <g fill="#1F2A1C">
+    <path d="M90 400 l14 -34 l14 34z"/><path d="M110 404 l12 -28 l12 28z"/>
+    <path d="M640 410 l16 -38 l16 38z"/><path d="M664 412 l12 -28 l12 28z"/><path d="M700 410 l14 -32 l14 32z"/>
+  </g>
+</svg>

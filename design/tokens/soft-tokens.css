@@ -1,0 +1,43 @@
+/* CAPTURES soft UI — drop-in tokens (source: .claude/skills/captures-soft-ui/references/tokens.md).
+   Used by the participant / booth screens since 16 Oct 2026. Organizer screens still use tokens.css until they are reworked.
+   One light theme only — there is no dark mode. */
+:root {
+  /* surface */
+  --paper:      #F5F4EF;
+  --card:       #FFFFFF;
+  --line:       #E4E1DA;
+
+  /* ink */
+  --ink:        #231F20;
+  --ink-2:      #5A5654;
+  --ink-3:      #77726F;   /* 19px and up only */
+
+  /* accent */
+  --lime:       #DEFF4C;   /* ~5% of a screen: dot, highlight band, selected pill */
+  --lime-wash:  #F2F8D9;
+  --teal-wash:  #E7EDED;
+  --peach:      #F3E6D8;
+
+  /* product states — dot + word, never a fill */
+  --ok:         #2F6B4F;
+  --warn:       #8A5A17;
+  --stop:       #9B3B2F;
+
+  /* shape */
+  --r-card:     24px;
+  --r-input:    16px;
+  --r-thumb:    14px;
+  --r-pill:     999px;
+
+  /* space */
+  --pad-page:   64px;   /* 20px on mobile */
+  --gap-section:120px;  /* 48–64px inside the product */
+  --pad-card:   40px;   /* 24–32px inside the product */
+
+  /* the only shadow */
+  --lift:       0 6px 18px rgba(35,31,32,.12);
+
+  /* type — Thai falls back to IBM Plex Sans Thai (body) and Anuphan (headings) */
+  --font-head:  'Neulis Alt', 'Figtree', 'Anuphan', sans-serif;
+  --font-body:  'Google Sans', 'DM Sans', 'IBM Plex Sans Thai', sans-serif;
+}
