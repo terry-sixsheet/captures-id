@@ -416,6 +416,18 @@ def T(pg): return pg.locator('main').inner_text()
 def wait_act(pg, fn):
     with pg.expect_response(lambda r: '/api/act' in r.url): fn()
     pg.wait_for_timeout(150)
+def wait_acts(pg, fn, n):
+    """Click something that makes n server calls in a row (e.g. check the code, then delete) and wait for all of them."""
+    got = []
+    h = lambda r: got.append(1) if '/api/act' in r.url else None
+    pg.on('response', h)
+    try:
+        fn()
+        end = time.time() + 30
+        while len(got) < n and time.time() < end: pg.wait_for_timeout(50)
+    finally:
+        pg.remove_listener('response', h)
+    pg.wait_for_timeout(150)
 def goto(pg, path):
     pg.goto(BASE + path, wait_until='networkidle'); pg.locator('main').first.wait_for(timeout=10000)
 def reset(pg, fresh=False):
@@ -475,8 +487,8 @@ def ui_tests(p):
         pg.get_by_label('เบอร์ใหม่', exact=True).fill(newp)
         wait_act(pg, lambda: pg.get_by_role('button', name='ส่งรหัสไปเบอร์ใหม่').click())
         otp(pg)
-        wait_act(pg, lambda: pg.get_by_role('button', name='ยืนยันเบอร์ใหม่').click())
-        pg.wait_for_timeout(300); goto(pg, '/id/me')
+        wait_acts(pg, lambda: pg.get_by_role('button', name='ยืนยันเบอร์ใหม่').click(), 2)   # verify code, then change the number
+        goto(pg, '/id/me')
         check(newp[-4:] in body().replace('-', ''), 'H6: phone changed with a code, new number shown on H3')
         S['phone'] = newp
     section('H6 edit profile / change phone', edit_profile)
@@ -616,7 +628,7 @@ def ui_tests(p):
     def delete():
         goto(pg, '/id/me/delete')
         wait_act(pg, lambda: pg.get_by_role('button', name='ต่อไป').click())
-        otp(pg); wait_act(pg, lambda: pg.get_by_role('button', name='ลบ CAPTURES ID').click())
+        otp(pg); wait_acts(pg, lambda: pg.get_by_role('button', name='ลบ CAPTURES ID').click(), 2)   # verify code, then delete
         check('กลับหน้าแรก' in body(), 'H8: CAPTURES ID deleted (confirmation screen)')
         goto(pg, '/id')
         check('Mali' not in body(), 'H8: signed out after delete')

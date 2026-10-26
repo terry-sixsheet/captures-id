@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:setup": "prisma migrate deploy && prisma db seed",
+    "db:setup": "prisma migrate deploy && prisma generate && prisma db seed",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset --force"
