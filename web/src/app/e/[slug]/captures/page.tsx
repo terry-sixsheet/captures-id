@@ -4,13 +4,12 @@
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { CapturesLogo, Chip, Icon, Main, NikeLogo, Phone, QR, TabBar, ev } from '@/components/guest/ui';
-import { FRAMES, boothSessions, distanceOf, frameOf, regOf, type Frame } from '@/data/event-screens';
+import { FRAMES, boothSessions, captureRuleOf, distanceOf, frameOf, regOf, type Frame } from '@/data/event-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { useSlug } from '../pass/_kit';
 
-const MAX_SESSIONS = 3;
 
 /** Frame preview tile (photo placeholder + the frame's band). */
 function FrameArt({ f, small, style }: { f: Frame; small?: boolean; style?: CSSProperties }) {
@@ -60,7 +59,8 @@ export default function CapturesBooth() {
   const group = distanceOf(regOf(demo, slug).distance).group;
   const lg = demo.liveGallery;
   const pts = demo.points[slug] ?? 0;
-  const sessions = Math.min(MAX_SESSIONS, boothSessions(demo));
+  const rule = captureRuleOf(demo, slug); // W1: points per session + max sessions
+  const sessions = Math.min(rule.max, boothSessions(demo));
   const hasPhotos = sessions > 0 || demo.captureStep === 5;
   const [saved, setSaved] = useState<number[]>([]);
   const frameLine = frame.key === 'none' ? t('ไม่มีกรอบ · Captures booth B-04', 'No frame · Captures booth B-04') : t('กรอบ Half 21K · Captures booth B-04').replace('Half 21K', frame.label);
@@ -86,7 +86,7 @@ export default function CapturesBooth() {
           <span style={sx('flex: 1; display: flex; flex-direction: column')}>
             <span style={sx('font-size: 13px; color: var(--muted)')}>{t('แต้มของงานนี้', 'Your points at this event')}</span>
             <span style={sx('font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15')}>{pts} <span style={sx('font-size: 15px; font-weight: 500')}>{t('แต้ม')}</span></span>
-            <span style={sx('font-size: 13px; color: var(--fg-2)')}>{t(`+20 แต้มทุกรอบที่ถ่าย · ถ่ายแล้ว ${sessions} จาก ${MAX_SESSIONS} รอบ`, `+20 points every session · ${sessions} of ${MAX_SESSIONS} sessions done`)}</span>
+            <span style={sx('font-size: 13px; color: var(--fg-2)')}>{t(`+${rule.points} แต้มทุกรอบที่ถ่าย · ถ่ายแล้ว ${sessions} จาก ${rule.max} รอบ`, `+${rule.points} points every session · ${sessions} of ${rule.max} sessions done`)}</span>
           </span>
           <Icon name="chev" size={16} />
         </Link>

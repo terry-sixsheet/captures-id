@@ -1,6 +1,6 @@
-# Tester pass — local app on the database (27 Oct 2026)
+# Tester pass — local app on the database (27 Oct 2026 · admin side on the database 28 Oct 2026)
 
-How to re-run: start the app (`Open Web App.bat`), then `python web/scripts/test-all.py` (add `--api` or `--ui` for one half). Older checks still apply: `check-routes.py`, `walk-new-guest.py`, `test-games.py`.
+How to re-run: start the app (`Open Web App.bat`), then `python web/scripts/test-all.py` (add `--api` or `--ui` for one half; `APP_URL=http://localhost:3100` if the app runs on another port). Older checks still apply: `check-routes.py`, `walk-new-guest.py`, `test-games.py`.
 
 ## 1 · Results
 
@@ -8,8 +8,8 @@ Final run (after the fixes below), app on the local database:
 
 | Script | Result |
 |---|---|
-| `test-all.py` — A · rules through the API (sign-in codes, CAPTURES ID create / edit / change phone / delete, join / leave, consents, Play, booth API, claim by phone, AI, Live Gallery, games, points per event, coupons + stock + per-guest limit + codes, staff check, admin coupon editing, bad input, reset) | 93 checks · all pass |
-| `test-all.py` — B · screens in a browser at 390×844 (H2 sign-in / create, H1, H3, H6 edit + change phone, H5 quick join, H7 manage + leave, P2 register as a signed-in guest, P3, P7, 03 Play, booth → P6, Live Gallery, P5, 05 AI, 08 Profile, P4, C1 / C2 / C3, W3 staff check, ไทย \| EN, H8 delete, H10 claim, W2 admin coupons, every admin + booth page) | 48 checks · all pass |
+| `test-all.py` — A · rules through the API (sign-in codes, CAPTURES ID create / edit / change phone / delete, join / leave, consents, Play, booth API, claim by phone, AI, Live Gallery, games, points per event, coupons + stock + per-guest limit + codes, staff check, admin coupon editing, bad input, reset; **28 Oct:** admin reads R3 / R4 / D1 / B5 / B6, B6 approve → hide → restore → withdrawn, W1 rules save + new points, E4 / E6 save + change log, E1 list) | 120 checks · all pass |
+| `test-all.py` — B · screens in a browser at 390×844 (H2 sign-in / create, H1, H3, H6 edit + change phone, H5 quick join, H7 manage + leave, P2 register as a signed-in guest, P3, P7, 03 Play, booth → P6, Live Gallery, P5, 05 AI, 08 Profile, P4, C1 / C2 / C3, W3 staff check, ไทย \| EN, H8 delete, H10 claim, W2 admin coupons, **28 Oct:** R3 list + search → R4, W1 save → C1, D1 loads, every admin + booth page) | 53 checks · all pass |
 | `mobile-check.py` — 35 guest screens × 4 phone sizes | 0 findings |
 | `check-routes.py` — every route (80) for errors and sideways overflow | 0 issues |
 | `walk-new-guest.py` — sign-up → pass → quests → points as a new guest | no errors |
@@ -79,13 +79,17 @@ Legend: **in** = the screen where the value is entered (guest / admin / booth) �
 | Screen | What it should take in / show | Today | |
 |---|---|---|---|
 | W2 Coupons | add / edit / switch off / remove coupons per event | **database** (removing a redeemed coupon only switches it off) | ✅ |
-| W3 Redemptions & code check | every code, mark used, export | **database** for the demo guest's codes; list rows of other guests are sample | ⚠️ partial |
-| W1 Point rules | points per stage, caps | sample — PointRule table exists and is seeded, the screen does not save to it | ⚠️ |
-| R1 Registration form, R2 Participants, R3 participant detail, R4 pass design | questions in · participants + answers + consents out | sample data (`src/data/admin-events`) — Member / EventParticipation hold the real rows | ⚠️ |
-| E1–E6 Events, status, look & link | event name, dates, place, look, slug, public/private in | sample — Event table holds them (seeded) | ⚠️ |
+| W3 Redemptions & code check | every code, mark used, export | **database** — every code of the event (`GET /api/admin/redemptions`), mark used through `code.used` | ✅ (export CSV not built) |
+| W1 Point rules | points per stage, caps | **database** (28 Oct) — reads `PointRule`, saves with `admin.pointRules.save`; C1 "how to earn" and P6 "+20 per session" read the same rows; stats from `PointEntry` | ✅ (redeem-until date and per-guest ceiling are sample) |
+| R3 Participants, R4 participant 360 | participants + answers + consents + stages + points out · search | **database** (28 Oct) — `GET /api/admin/participants` (+ `&id=`): nickname, masked phone, pass number, joined date / source, group · zone, Move Type, stages done, Live Gallery state, marketing, last activity, points; 360 = timeline, quiz answers, media, consents with versions, points, coupons. Common fields only while share-with-brand is given. "Show full number" = `admin.participant.reveal` (logged) | ✅ (resend / re-issue pass and "same person" are still prototype buttons) |
+| R1 Registration form, R2 pass design | questions + pass message in | sample — nothing stored yet (each guest's answers are stored in `EventParticipation.answers`) | ⚠️ |
+| E1 Events, E3 overview, E4 settings, E6 look & link | event name, dates, place, status, public/private, pass name / prefix, consent versions, delete date in · counts out | **database** (28 Oct) — `GET /api/admin/events` (list + counts) and `?event=` (fields, point rules, change log from `AuditLog`); saves with `admin.event.save`; E6 public switch and name save; "where guests came from" from `EventParticipation.source` | ✅ (capacity, opening hours, hub sub-line, look switches, invite code are sample) |
+| E2 Create event, E5 status rules | wizard · doc page | prototype / document — not stored | ⚠️ |
 | J1–J7 Journey stage setups | which stages are on, their settings | sample — nothing stored yet | ⚠️ |
-| B1–B7 Booths, sessions, Live Gallery review (B6), Play staff phone (B7) | sessions + media out · approve/hide in · staff score in | sample — BoothSession / Media hold the real rows; B7 score → guest scan is simulated | ⚠️ |
-| D1–D3 Reports, media, export | counts, media, consent-checked export | sample — QuestAttempt / PointEntry / Media hold the real rows | ⚠️ |
+| B5 Capture sessions, B6 Live Gallery review | sessions + media out · approve / hide / restore in | **database** (28 Oct) — `GET /api/admin/sessions` (booth sessions incl. held-by-phone + AI results), `GET /api/admin/gallery` (sent / approved / hidden / withdrawn); approve / hide / restore = `admin.gallery.set` → `Media.liveGallery`, logged; the guest's P6 / P7 show "on screen" at once | ✅ (projector export is sample) |
+| B1 registry, B2 assignment, B3/B4 console, B7 Play staff phone | devices, heartbeats · staff score in | sample — no device table; B7 score → guest scan is simulated | ⚠️ |
+| D1 Reports dashboard | counts | **database** (28 Oct) — `GET /api/admin/reports`: registered, finished all 8, per-stage completion, booth sessions, media by kind, Live Gallery states, points given / spent, coupons issued / used, runner groups, Move Types, top quiz answers, registrations per hour, games, profile, marketing % | ✅ ("Live now" booth statuses are sample) |
+| D2 media gallery, D3 export | media tiles, consent-checked export | sample — Media holds the real rows | ⚠️ |
 | A1 Members (CAPTURES staff), A2 team sign-in, S1–S3 settings, consent texts, integrations | staff accounts, consent versions | sample — no Staff table yet; consent versions live on Event (shareVersion / mktVersion) | ⚠️ |
 
 **Summary:** every guest-facing input is stored and shown back (guest side = 100 % wired). The admin side writes only coupons and code checks; the other admin screens still read sample data although the tables behind them are filled by the guests' real actions. That is the next build step if Krit wants the admin side live: participants (R2/R3), reports (D1), booths & Live Gallery (B1/B6), point rules (W1), event settings (E1–E6), then team sign-in (A2).

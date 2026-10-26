@@ -9,7 +9,7 @@ import type { Action, ActionResult } from './actions';
 import { EMPTY, type DemoState } from './state';
 
 export { EMPTY };
-export type { Coupon, DemoState, Gender, PointEntry, Redemption } from './state';
+export type { Coupon, DemoState, Gender, PointEntry, PointRule, Redemption } from './state';
 
 type Ctx = {
   demo: DemoState;

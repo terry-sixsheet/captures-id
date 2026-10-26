@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { BackHeader, Chip, Icon, Main, NikeLogo, Note, Phone, TabBar, ev } from '@/components/guest/ui';
-import { EARN_RULES, eventBySlug } from '@/data/sample';
+import { eventBySlug } from '@/data/sample';
+import { earnRulesOf } from '@/data/event-screens';
 import { COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
 import { redemptionsOf, spentAt, useCoupons } from '@/data/coupons';
 import { useDemo } from '@/lib/demo';
@@ -112,7 +113,7 @@ export default function PointsPage() {
         <section style={sx(`${CARD}; padding: 14px 16px; gap: 10px`)}>
           <b style={sx('font-size: 17px; font-weight: 600')}>{t('ทำอะไรได้แต้ม')}</b>
           <div style={sx('display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px')}>
-            {EARN_RULES.map((r) => (
+            {earnRulesOf(demo, slug).map((r) => (
               <div key={r.th} style={{ display: 'contents' }}>
                 <span style={{ color: 'var(--fg-2)' }}>{lang === 'en' ? r.en : r.th}</span>
                 <b style={sx('font-weight: 600; text-align: right')}>{lang === 'en' ? r.pointsEn : r.points}</b>

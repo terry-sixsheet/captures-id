@@ -11,6 +11,7 @@ import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
 import { MAIN_EVENT, hm } from './state';
 import { seedBest } from './seed-data';
+import { revealPhone } from './admin';
 
 const DEV_CODE = process.env.DEV_OTP_CODE ?? '123456';
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -281,6 +282,61 @@ export async function run(a: Action): Promise<ActionResult> {
         update: { th: c.th, en: c.en, whereTh: c.whereTh, whereEn: c.whereEn, cost: c.cost, stock: c.stock, perPerson: c.perPerson, on: c.on, sortOrder: i },
       })));
       return ok();
+    }
+
+    // ---------------------------------------------------------------- organizer screens (no team sign-in yet: `by` = staff name for the log)
+    case 'admin.gallery.set': {
+      const m = await db.media.findUnique({ where: { id: a.mediaId }, include: { event: true } });
+      if (!m || m.event.slug !== a.slug) return fail('media');
+      if (m.liveGallery === 'none') return fail('not sent'); // only photos the guest sent with display consent reach the review
+      if (a.state === 'approved' && m.participationId) {
+        const display = await db.eventConsent.findUnique({ where: { participationId_kind: { participationId: m.participationId, kind: 'display' } } });
+        if (!display?.given) return fail('consent withdrawn'); // the guest took it back — it can't go back on the list
+      }
+      await db.media.update({ where: { id: m.id }, data: { liveGallery: a.state } });
+      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.gallery.set', detail: { slug: a.slug, mediaId: m.id, state: a.state, what: `Live Gallery: photo ${a.state === 'approved' ? 'approved for the list' : 'hidden from the list'}` } } });
+      return ok();
+    }
+    case 'admin.gallery.approveAll': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const r = await db.media.updateMany({ where: { eventId: event.id, liveGallery: 'sent' }, data: { liveGallery: 'approved' } });
+      if (r.count) await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.gallery.approveAll', detail: { slug: a.slug, count: r.count, what: `Live Gallery: approved ${r.count} waiting photo${r.count === 1 ? '' : 's'}` } } });
+      return ok();
+    }
+    case 'admin.pointRules.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      for (const r of a.rules) {
+        if (!['03', '04', '07'].includes(r.stage)) return fail('stage'); // only Captures photos, Play and Game earn points (27 Oct 2026)
+        const points = Math.max(0, Math.floor(Number(r.points) || 0));
+        const cap = r.cap == null || r.cap === 0 ? null : Math.max(1, Math.floor(Number(r.cap)));
+        await db.pointRule.upsert({ where: { eventId_stage: { eventId: event.id, stage: r.stage } }, create: { eventId: event.id, stage: r.stage, points, limitKind: r.limitKind, cap }, update: { points, limitKind: r.limitKind, cap } });
+      }
+      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.pointRules.save', detail: { slug: a.slug, rules: a.rules as unknown as Prisma.InputJsonValue, what: `Point rules: ${a.rules.map((r) => `${r.stage} → ${r.points}${r.cap ? ` (max ${r.cap})` : ''}`).join(', ')}` } } });
+      return ok();
+    }
+    case 'admin.event.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const p = a.patch;
+      if (p.name !== undefined && !p.name.trim()) return fail('name');
+      if (p.status && !['draft', 'open', 'live', 'ended'].includes(p.status)) return fail('status');
+      const data: Prisma.EventUpdateInput = {
+        name: p.name?.trim(), dateTh: p.dateTh, dateEn: p.dateEn, placeTh: p.placeTh, placeEn: p.placeEn, status: p.status, isPublic: p.isPublic,
+        passName: p.passName?.trim() || undefined, passPrefix: p.passPrefix?.trim().toUpperCase() || undefined, shareVersion: p.shareVersion?.trim() || undefined, mktVersion: p.mktVersion?.trim() || undefined,
+        liveGallery: p.liveGallery, look: p.look ? ({ ...(event.look as object), ...p.look } as Prisma.InputJsonValue) : undefined,
+        retentionUntil: p.retentionUntil === undefined ? undefined : p.retentionUntil ? new Date(p.retentionUntil) : null,
+      };
+      await db.event.update({ where: { id: event.id }, data });
+      const changed = Object.keys(p).filter((k) => (p as Record<string, unknown>)[k] !== undefined);
+      const what = p.status ? `Status → ${({ draft: 'Draft', open: 'Published', live: 'Live', ended: 'Completed' } as Record<string, string>)[p.status]}` : `Event settings: ${changed.join(', ')}`;
+      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.event.save', detail: { slug: a.slug, patch: p as Prisma.InputJsonValue, what } } });
+      return ok();
+    }
+    case 'admin.participant.reveal': {
+      const phone = await revealPhone(a.slug, a.id, a.by ?? 'admin');
+      return phone ? ok({ phone }) : fail('not shared');
     }
 
     case 'claim.verify': {

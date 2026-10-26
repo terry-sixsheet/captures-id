@@ -1,5 +1,6 @@
 'use client';
-/** B1 — Booth registry (organization): every device, status, which event stage it serves. Design: design/project/B1-BoothRegistry.dc.html */
+/** B1 — Booth registry (organization): every device, status, which event stage it serves. Design: design/project/B1-BoothRegistry.dc.html
+ * Sample devices: pairing and heartbeats need the booth software (Phase 1) — there is no device table yet. Sessions per booth live in B5 (database). */
 import Link from 'next/link';
 import { useState } from 'react';
 import { sx } from '@/lib/sx';

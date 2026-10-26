@@ -4,6 +4,7 @@
  * `reg:<slug>`, `frame:<slug>`, `capAward:<slug>`, `line:<slug>` (built by src/server/state.ts).
  */
 import type { DemoState } from '@/lib/demo';
+import { EARN_RULES } from '@/data/sample';
 
 export type Distance = { key: string; name: string; sub: string; subEn: string; bar: number; label: string; group: string; zone: string };
 /** 02 Register step 4 — single choice (R1 question type "choice"). */
@@ -57,7 +58,24 @@ export const nowHM = () => {
   return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
 };
 
-/** Booth sessions that earned points (max 3 per event — W1 rule). */
+/** W1 earn rules as the guest reads them on C1 / P6 (from `demo.pointRules[slug]`; the sample wording when the event has none). */
+export function earnRulesOf(demo: DemoState, slug: string) {
+  const rules = demo.pointRules[slug] ?? [];
+  if (!rules.length) return EARN_RULES;
+  const r = (stage: string) => rules.find((x) => x.stage === stage);
+  const out: typeof EARN_RULES = [];
+  const cap = r('04'); if (cap) out.push({ th: 'ถ่ายรูปที่ตู้ CAPTURES', en: 'Photos at the CAPTURES booth', points: `+${cap.points} / รอบ${cap.cap ? ` · สูงสุด ${cap.cap} รอบ` : ''}`, pointsEn: `+${cap.points} / session${cap.cap ? ` · max ${cap.cap}` : ''}` });
+  const play = r('03'); if (play) out.push({ th: 'เล่นที่ Play Booth', en: 'Play at the Play Booth', points: `+${play.points}`, pointsEn: `+${play.points}` });
+  const game = r('07'); if (game) out.push({ th: 'เล่นเกม', en: 'Play a game', points: `+${game.points} / เกม${game.cap ? ` · สูงสุด ${game.cap}` : ''}`, pointsEn: `+${game.points} / game${game.cap ? ` · max ${game.cap}` : ''}` });
+  return out;
+}
+/** 04 Capture rule for P6: points per session and the session cap (sample 20 / 3 until W1 is set). */
+export function captureRuleOf(demo: DemoState, slug: string) {
+  const r = (demo.pointRules[slug] ?? []).find((x) => x.stage === '04');
+  return { points: r?.points ?? 20, max: r?.cap ?? 3 };
+}
+
+/** Booth sessions that earned points (capped per event — W1 rule). */
 export const boothSessions = (demo: DemoState) => demo.history.filter((h) => h.what.startsWith('ตู้ CAPTURES')).length;
 
 /** Which of the 8 stages are done, from the demo store. */

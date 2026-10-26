@@ -1,5 +1,5 @@
 /** Builds the guest's state (the DemoState shape every page reads) from the database. */
-import { EMPTY, type Coupon, type DemoState } from '@/lib/state';
+import { EMPTY, type Coupon, type DemoState, type PointRule } from '@/lib/state';
 import { db } from './db';
 
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -16,16 +16,18 @@ export const MAIN_EVENT = 'nike-move-bkk';
 
 type Prefs = Record<string, unknown>;
 
-export async function couponsByEvent(): Promise<Record<string, Coupon[]>> {
-  const events = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } } } });
-  const out: Record<string, Coupon[]> = {};
+export async function couponsByEvent(): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]> }> {
+  const events = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } }, pointRules: { orderBy: { stage: 'asc' } } } });
+  const coupons: Record<string, Coupon[]> = {};
+  const pointRules: Record<string, PointRule[]> = {};
   for (const e of events) {
-    out[e.slug] = e.coupons.map((c) => ({
+    coupons[e.slug] = e.coupons.map((c) => ({
       id: c.id, th: c.th, en: c.en, whereTh: c.whereTh, whereEn: c.whereEn, cost: c.cost, stock: c.stock,
       left: Math.max(0, c.stock - c.issuedBase - c._count.codes), perPerson: c.perPerson, on: c.on, icon: c.icon, prefix: c.prefix,
     }));
+    pointRules[e.slug] = e.pointRules.map((r) => ({ stage: r.stage, points: r.points, limitKind: r.limitKind, cap: r.cap }));
   }
-  return out;
+  return { coupons, pointRules };
 }
 
 /** Best result per game for every guest at an event, excluding one member — nickname only, top 10. */
@@ -50,10 +52,10 @@ async function leaderboards(eventSlug: string, exceptMemberId: string | null) {
 }
 
 export async function buildState(memberId: string | null): Promise<DemoState> {
-  const coupons = await couponsByEvent();
+  const { coupons, pointRules } = await couponsByEvent();
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
-  const base: DemoState = { ...structuredClone(EMPTY), coupons, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
+  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
   if (!memberId) return base;
   const m = await db.member.findUnique({
     where: { id: memberId },
@@ -100,12 +102,13 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
       extra.aiSource = prefs.aiSource ?? 'booth';
       s.aiDone = p.attempts.some((a) => a.stage === '05');
       s.captureStep = p.sessions.length ? 5 : 1;
-      extra[`capAward:${slug}`] = p.sessions.length <= 3 ? 20 : 0;
+      const capRule = pointRules[slug]?.find((r) => r.stage === '04');
+      extra[`capAward:${slug}`] = capRule && (!capRule.cap || p.sessions.length <= capRule.cap) ? capRule.points : 0;
       const media = p.sessions.flatMap((x) => x.media);
       s.liveGallery = {
         photo: (prefs.lgPhoto as number | null) ?? null,
         consent: consent('display'),
-        sent: media.some((x) => x.liveGallery === 'sent' || x.liveGallery === 'approved'),
+        sent: media.some((x) => x.liveGallery === 'sent' || x.liveGallery === 'approved' || x.liveGallery === 'hidden'), // hidden by staff = still sent, just not on screen
         onScreen: media.some((x) => x.liveGallery === 'approved'),
       };
       // games: best per type + plays / last

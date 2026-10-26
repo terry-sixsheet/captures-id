@@ -1,7 +1,8 @@
 """Tester pass over the whole app on the local database — every rule through the API, then every guest and admin flow in a browser.
 Part A (API): sign-in codes, create / edit / change phone / delete a CAPTURES ID, join / leave events, consents, Play, Captures booth API,
 claim with a phone number, AI, Live Gallery, games, profile, points per event, coupons (stock, per-guest limit, balance), staff code check,
-admin coupon editing, reset. Part B (browser): the same flows by clicking the real screens at phone width, plus admin pages.
+admin coupon editing, admin screens on the database (participants, reports, sessions, Live Gallery review, point rules, event settings), reset.
+Part B (browser): the same flows by clicking the real screens at phone width, plus admin pages.
 Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-all.py [--api | --ui]"""
 import os, sys, time, json
 from playwright.sync_api import sync_playwright
@@ -148,8 +149,47 @@ def api_tests(p):
     g.act(type='consent.set', slug=NIKE, kind='display', on=True)
     r = g.act(type='gallery.send', slug=NIKE); s = g.state()
     check(r['ok'] and s['liveGallery']['sent'] and s['liveGallery']['photo'] == 2 and s['liveGallery']['consent'], 'Live Gallery: photo 2 sent with consent')
+
+    # --- admin screens read the database (R3 / R4 / D1 / B5 / B6) and B6 writes come back to the guest
+    adm = Guest(p)
+    pa = adm.ctx.get(f'/api/admin/participants?event={NIKE}').json()
+    me = next((x for x in pa.get('rows', []) if x['passNo'] == s['joined'][NIKE]['passNo']), None)
+    check(pa['ok'] and me and me['nick'] == 'Tester' and me['contact'] == f'{phone[:3]}-•••-{phone[-4:]}' and me['gallery'] == 'Waiting' and me['done'] >= 5,
+          f'R3 participants: Tester listed from the database, phone masked, Live Gallery waiting, {me and me["done"]}/8 stages')
+    check(pa['stats']['total'] == len(pa['rows']) and pa['stats']['waitingGallery'] >= 1, 'R3: saved-view counts come from the rows')
+    d = adm.ctx.get(f'/api/admin/participants?event={NIKE}&id={me["id"]}').json()
+    codes = [t[0] for t in d.get('timeline', [])]
+    check(d['ok'] and d['nick'] == 'Tester' and '04' in codes and '06' in codes and len(d['quiz']) == 4 and d['answers']['interests'] == ['Running'], 'R4 participant 360: timeline, quiz and answers from the records')
+    check(next(c for c in d['consents'] if c['kind'] == 'share_with_brand')['given'] and next(c for c in d['consents'] if c['kind'] == 'display')['given'], 'R4: consents with versions')
+    r = adm.act(type='admin.participant.reveal', slug=NIKE, id=me['id'], by='Test staff')
+    check(r['ok'] and r['phone'].replace('-', '') == phone, 'R4: "Show full number" returns the full number (logged)')
+    rp = adm.ctx.get(f'/api/admin/reports?event={NIKE}').json()
+    check(rp['ok'] and rp['registered'] >= 2 and rp['perStage']['04'] >= 1 and rp['perStage']['06'] >= 1 and rp['liveGallery']['sent'] >= 1 and rp['points']['given'] >= 75, 'D1 reports: counts from QuestAttempt / BoothSession / Media / PointEntry')
+    se = adm.ctx.get(f'/api/admin/sessions?event={NIKE}').json()
+    row = next((x for x in se.get('rows', []) if x['id'] == f'ta-{STAMP}-1'), None)
+    check(se['ok'] and row and row['guest'] == 'Tester' and row['status'] == 'Ready' and row['frame'] == 'Speed' and row['assets'] == '2 photos', 'B5 sessions: the booth session is listed with guest, frame and assets')
+    ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
+    item = next((x for x in ga.get('items', []) if x['name'] == 'Tester' and x['state'] == 'waiting'), None)
+    check(ga['ok'] and item and item['photo'] == 2, 'B6 gallery: the sent photo is waiting for review')
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved', by='Test staff'); s = g.state()
+    check(r['ok'] and s['liveGallery']['onScreen'] and s['liveGallery']['sent'], 'B6 approve -> guest sees "on screen"')
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='hidden', by='Test staff'); s = g.state()
+    check(r['ok'] and not s['liveGallery']['onScreen'] and s['liveGallery']['sent'], 'B6 hide -> off the screen, still counted as sent')
+    ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
+    it2 = next((x for x in ga['items'] if x['id'] == item['id']), None)
+    check(it2 and it2['state'] == 'hidden' and 'Test staff' in (it2.get('hiddenNote') or ''), 'B6: hidden photo shows who hid it (audit log)')
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved', by='Test staff')
+    check(r['ok'] and g.state()['liveGallery']['onScreen'], 'B6 restore -> back on the screen')
+    r = adm.act(type='admin.gallery.approveAll', slug=NIKE, by='Test staff')
+    check(r['ok'], 'B6 approve all waiting -> ok')
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId='nope', state='approved')
+    check(not r['ok'], 'B6: unknown media refused')
     r = g.act(type='consent.set', slug=NIKE, kind='display', on=False); s = g.state()
     check(r['ok'] and not s['liveGallery']['sent'] and not s['liveGallery']['consent'], 'Display consent off → photo taken off the screen at once')
+    ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
+    check(any(x['name'] == 'Tester' and x['state'] == 'withdrawn' for x in ga['items']), 'B6: withdrawn consent shows the photo as withdrawn')
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved')
+    check(not r['ok'] and r['error'] in ('not sent', 'consent withdrawn'), 'B6: a withdrawn photo cannot be put back on the list')
     for i in range(6):
         g.act(type='game.result', slug=NIKE, key='tap', display=f'{1000 + i * 100:,}', value=1000 + i * 100)
     s = g.state()
@@ -277,6 +317,35 @@ def api_tests(p):
     check(r['ok'] and r['exists'] is False, 'Reset fresh deleted the guests created while testing')
     r = best.act(type='reset', mode='best')
     check(r['ok'] and best.state()['points'][NIKE] == 70, 'Reset best → Best back with 70')
+
+    # --- W1 point rules and E4 / E6 event settings save to the database and reach the guest
+    rules0 = best.state()['pointRules'][NIKE]
+    check(sorted(r['stage'] for r in rules0) == ['03', '04', '07'] and next(r for r in rules0 if r['stage'] == '04')['points'] == 20, 'W1: the three earn rules come with the state')
+    new_rules = [dict(r, points=7, cap=30) if r['stage'] == '07' else r for r in rules0]
+    r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=new_rules, by='Test staff')
+    g7 = next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '07')
+    check(r['ok'] and g7['points'] == 7 and g7['cap'] == 30, 'W1 save -> Game rule 7 points, cap 30')
+    best.act(type='game.result', slug=NIKE, key='reaction', display='300 ms', value=300)
+    check(best.state()['points'][NIKE] == 77, 'A game played after the change earns the new 7 points')
+    r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=[{'stage': '05', 'points': 9, 'limitKind': 'once', 'cap': None}])
+    check(not r['ok'], 'W1: a rule for a stage that never earns points (05 AI) is refused')
+    admin.act(type='admin.pointRules.save', slug=NIKE, rules=rules0)
+    check(next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '07')['points'] == 5, 'W1: rules restored (5 / 25)')
+    ev0 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
+    check(ev0['ok'] and ev0['name'] == 'Nike Move Bangkok' and ev0['status'] == 'live' and ev0['isPublic'] and len(ev0['pointRules']) == 3, 'E4: event read from the database with rules')
+    r = admin.act(type='admin.event.save', slug=NIKE, patch={'name': 'Nike Move Bangkok (test)', 'isPublic': False, 'status': 'ended', 'shareVersion': 'v3.1'}, by='Test staff')
+    ev1 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
+    check(r['ok'] and ev1['name'] == 'Nike Move Bangkok (test)' and not ev1['isPublic'] and ev1['status'] == 'ended' and ev1['shareVersion'] == 'v3.1', 'E4 / E6 save -> name, private, ended, consent version changed')
+    check(ev1['log'] and ev1['log'][0]['who'] == 'Test staff', 'E4: the change log shows the save')
+    r = admin.act(type='admin.event.save', slug=NIKE, patch={'name': '  '})
+    check(not r['ok'], 'E4: an empty name is refused')
+    r = admin.act(type='admin.event.save', slug=NIKE, patch={'status': 'weird'})
+    check(not r['ok'], 'E4: an unknown status is refused')
+    admin.act(type='admin.event.save', slug=NIKE, patch={'name': ev0['name'], 'isPublic': True, 'status': 'live', 'shareVersion': ev0['shareVersion']}, by='Test staff')
+    ev2 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
+    check(ev2['name'] == ev0['name'] and ev2['isPublic'] and ev2['status'] == 'live' and ev2['shareVersion'] == ev0['shareVersion'], 'E4: restored')
+    lst = admin.ctx.get('/api/admin/events').json()
+    check(lst['ok'] and any(e['slug'] == NIKE and e['registered'] >= 1 for e in lst['events']), 'E1: events list with registered counts')
     r = admin.act(type='admin.coupons.save', slug=NIKE, coupons=[{k: c[k] for k in keys} for c in cur])
     cps = {c['id']: c for c in admin.state()['coupons'][NIKE]}
     check(r['ok'] and cps.get(new['id'], {}).get('on') is False, 'Issued codes stay on record, so the test coupon stays (off) after its guest is deleted')
@@ -522,13 +591,42 @@ def ui_tests(p):
         pg2.close()
     section('W2 admin coupons', admin_coupons)
 
+    def admin_db():
+        api = p.request.new_context(base_url=BASE)                       # a guest made through the API, so the list has someone besides the seed
+        api.post('/api/act', data={'type': 'auth.verify', 'phone': '08' + STAMP + '9', 'code': CODE})
+        api.post('/api/act', data={'type': 'member.create', 'nickname': 'Admin Check'})
+        api.post('/api/act', data={'type': 'event.join', 'slug': NIKE, 'answers': {'distance': 'half', 'freq': '3-4', 'interests': ['Running']}, 'share': True, 'marketing': True})
+        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/participants', wait_until='networkidle'); pg2.locator('main').first.wait_for()
+        pg2.get_by_text('Admin Check').first.wait_for(timeout=20000)
+        check('Admin Check' in pg2.locator('main').inner_text(), 'R3: a guest who just joined is in the participants list')
+        pg2.get_by_label('Search participants').fill('admin check'); pg2.wait_for_timeout(150)
+        check(pg2.locator('main [role=row]').count() == 1 and 'Admin Check' in pg2.locator('main [role=row]').first.inner_text(), 'R3: search filters the rows')
+        pg2.locator('main [role=row] a').first.click()
+        pg2.wait_for_function("document.querySelector('main').innerText.includes('Journey')", timeout=20000); pg2.wait_for_timeout(200)
+        check('Admin Check' in pg2.locator('main').inner_text() and 'Half 21K' in pg2.locator('main').inner_text(), 'R4: the row opens the guest 360 from the database')
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/points', wait_until='networkidle'); pg2.locator('main').first.wait_for(); pg2.wait_for_timeout(300)
+        pg2.get_by_label('Game points').fill('6')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Save rules').click()
+        pg2.wait_for_timeout(200)
+        goto(pg, E + '/points')
+        check('+6 / เกม' in body(), 'W1 -> C1: the guest "how to earn" text shows the saved number')
+        rules = api.get('/api/state').json()['pointRules'][NIKE]
+        api.post('/api/act', data={'type': 'admin.pointRules.save', 'slug': NIKE, 'rules': [dict(r, points=5) if r['stage'] == '07' else r for r in rules]})
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/reports', wait_until='networkidle'); pg2.locator('main').first.wait_for()
+        pg2.wait_for_function("!document.querySelector('main').innerText.includes('Registered\\n…')", timeout=20000)   # the KPI shows … until the counts arrive
+        check('Registered' in pg2.locator('main').inner_text(), 'D1: dashboard numbers loaded from the database')
+        pg2.close()
+    section('admin on the database', admin_db)
+
     def admin_pages():
         bad = []
         for path in ['/admin', '/admin/overview', '/admin/events', '/admin/e/nike-move-bkk', '/admin/e/nike-move-bkk/journey', '/admin/e/nike-move-bkk/participants',
-                     '/admin/e/nike-move-bkk/points', '/admin/e/nike-move-bkk/booths/live-gallery', '/admin/e/nike-move-bkk/reports', '/admin/members', '/admin/sign-in', '/booth/attract', '/booth/game']:
+                     '/admin/e/nike-move-bkk/points', '/admin/e/nike-move-bkk/booths/live-gallery', '/admin/e/nike-move-bkk/booths/sessions', '/admin/e/nike-move-bkk/reports',
+                     '/admin/e/nike-move-bkk/settings', '/admin/e/nike-move-bkk/settings/look', '/admin/members', '/admin/sign-in', '/booth/attract', '/booth/game']:
             pg2 = b.new_page(viewport={'width': 1280, 'height': 900}); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
             if not r or r.status >= 400: bad.append(path)
-        check(not bad, f'Admin + booth pages all open ({bad or "13 ok"})')
+        check(not bad, f'Admin + booth pages all open ({bad or "16 ok"})')
     section('admin pages', admin_pages)
     b.close()
 

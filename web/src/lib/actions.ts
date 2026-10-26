@@ -30,6 +30,12 @@ export type Action =
   | { type: 'coupon.redeem'; slug: string; couponId: string }
   | { type: 'code.used'; code: string; by?: string }
   | { type: 'admin.coupons.save'; slug: string; coupons: CouponInput[] }
+  // organizer screens on the database (no team sign-in yet — `by` is the staff name shown in the audit log)
+  | { type: 'admin.gallery.set'; slug: string; mediaId: string; state: 'approved' | 'hidden'; by?: string } // B6 approve / hide / restore
+  | { type: 'admin.gallery.approveAll'; slug: string; by?: string }
+  | { type: 'admin.pointRules.save'; slug: string; rules: PointRuleInput[]; by?: string } // W1
+  | { type: 'admin.event.save'; slug: string; patch: EventPatch; by?: string } // E4 / E6
+  | { type: 'admin.participant.reveal'; slug: string; id: string; by?: string } // R4 "Show full number (logged)"
   // booth claim (H10)
   | { type: 'claim.verify'; phone: string; code: string }
   | { type: 'claim.create'; nickname: string; share: boolean; marketing: boolean }
@@ -39,6 +45,18 @@ export type Action =
 export type CouponInput = {
   id: string; th: string; en: string; whereTh: string; whereEn: string; cost: number; stock: number; perPerson: number; on: boolean; icon?: string; prefix?: string;
 };
+
+/** W1 — one earn rule: stage 03 Play (once), 04 Capture (per session, cap = sessions), 07 Game (per game, cap = points). */
+export type PointRuleInput = { stage: '03' | '04' | '07'; points: number; limitKind: 'once' | 'per_session' | 'per_game'; cap: number | null };
+
+/** E4 / E6 — the Event fields the organizer can change. Only the keys sent are changed. */
+export type EventPatch = Partial<{
+  name: string; dateTh: string; dateEn: string; placeTh: string; placeEn: string; status: 'draft' | 'open' | 'live' | 'ended'; isPublic: boolean;
+  passName: string; passPrefix: string; shareVersion: string; mktVersion: string; liveGallery: boolean;
+  /** YYYY-MM-DD, or null = keep forever */
+  retentionUntil: string | null;
+  look: Record<string, string>;
+}>;
 
 /** What an action returns besides the new state. */
 export type ActionResult = {
@@ -52,4 +70,6 @@ export type ActionResult = {
   already?: boolean;
   /** coupon.redeem: the code the guest got */
   code?: string;
+  /** admin.participant.reveal: the full phone number (the reveal is written to the audit log) */
+  phone?: string;
 };
