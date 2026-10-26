@@ -86,7 +86,7 @@ export default function Quests() {
                   </span>
                   <span style={sx('position: absolute; top: 4px; left: 112px; right: 0; display: flex; flex-direction: column')}>
                     <span style={sx('font-size: 15px; font-weight: 600')}>{s.name}</span>
-                    <span style={sx('font-size: 13px; color: var(--muted); line-height: 1.35')}>{s.code} · {sub}</span>
+                    <span style={sx('font-size: 13px; color: var(--muted); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{s.code} · {sub}</span>
                   </span>
                 </Link>
               </li>

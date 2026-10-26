@@ -3,6 +3,7 @@
  *   identify (pass QR token, or a typed phone number) → media (one call per file, idempotent) → done (points once per session).
  * Booth callbacks never block the guest: anything can be re-sent and the result is the same.
  */
+import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { earnBooth } from './actions';
 
@@ -20,6 +21,8 @@ export async function identify(input: IdentifyIn) {
     const prefs = (p.prefs ?? {}) as { frame?: string };
     const frame = input.frame ?? prefs.frame ?? 'half';
     await db.boothSession.create({ data: { sessionId: input.sessionId, boothCode: input.boothCode, eventId: event.id, participationId: p.id, frame } });
+    if (input.frame && input.frame !== prefs.frame) // the booth used another frame: the app shows the one really used
+      await db.eventParticipation.update({ where: { id: p.id }, data: { prefs: { ...(p.prefs as object), frame } as Prisma.InputJsonValue } });
     return { ok: true as const, sessionId: input.sessionId, nickname: p.member.nickname, frame, held: false };
   }
   const phone = (input.phone ?? '').replace(/\D/g, '');

@@ -7,6 +7,7 @@ Local app (26 Oct 2026; real local database since 27 Oct). Next.js 15 App Router
 - Pages never touch the database. The guest's state is built by `src/server/state.ts` (`GET /api/state`) and changed only through typed actions: add the action to `src/lib/actions.ts`, handle it in `src/server/actions.ts` (`POST /api/act`), then call `act({ type: '…' })` from the page. Points are given by `earn()` once per source; everything else follows the rules in `CLAUDE.md`.
 - Booth software (Phase 1): `POST /api/booth/identify` (pass token or phone), `POST /api/booth/session/<id>/media`, `POST /api/booth/session/<id>/done` — all idempotent on the session ID (`src/server/booth.ts`).
 - Sign-in codes: no SMS yet — the code is `DEV_OTP_CODE` from `.env` and the page shows it under the code boxes.
+- Tests (app running): `python web/scripts/test-all.py` = the tester pass (every rule through the API, every guest + admin flow in a browser; `--api` / `--ui` for one half); `mobile-check.py --shots` = every guest screen at 4 phone sizes; plus `check-routes.py`, `walk-new-guest.py`, `test-games.py`. Results and the field audit: `docs/test-report-2026-10-27.md`.
 
 ## Where the design is
 - Each screen has a design file `design/project/<Code>-<Name>.dc.html` (inline-styled HTML; `{{holes}}` and `<sc-if>` are the old mock runtime — ignore the runtime, copy the markup and styles) and a PNG in `design/previews/A · Frontend — customer/` or `design/previews/B · Backend — admin/`. English twins of guest screens: `<Code>-<Name>-EN.dc.html`.

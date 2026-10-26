@@ -104,9 +104,9 @@ export default function Profile() {
 
         <Box title={t('ข้อมูลงานนี้')} right={<span style={sx('display: inline-flex; align-items: center; gap: 4px')}><Icon name="lock" size={13} />{t('แก้ไขไม่ได้')}</span>}>
           <Line k="Move Pass" v={j.passNo} />
-          <Line k={t('ระยะที่วิ่ง')} v={dist.label} />
-          <Line k={t('วิ่งบ่อยแค่ไหน')} v={t(freq.long, freq.longEn)} />
-          <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`)} />
+          <Line k={t('ระยะที่วิ่ง')} v={reg.distance ? dist.label : '—'} />
+          <Line k={t('วิ่งบ่อยแค่ไหน')} v={reg.freq ? t(freq.long, freq.longEn) : '—'} />
+          <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={reg.distance ? t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`) : '—'} />
           <div style={sx('padding: 8px 0 2px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px')}>
             <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ความสนใจ')}</span>
             <div style={sx('display: flex; flex-wrap: wrap; gap: 6px')}>

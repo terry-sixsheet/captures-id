@@ -272,7 +272,7 @@ export default function Register() {
             <div role="radiogroup" aria-labelledby="freq-q" style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
               {FREQS.map((f) => <Pill key={f.key} role="radio" on={ans.freq === f.key} onClick={() => setAns({ ...ans, freq: f.key })}>{t(f.th, f.en)}</Pill>)}
             </div>
-            <Nav onBack={back} onNext={next} next="Next" />
+            <Nav onBack={back} onNext={next} next="Next" disabled={!ans.distance || !ans.freq} />
           </Step>
         )}
 

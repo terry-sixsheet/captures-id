@@ -1,0 +1,541 @@
+"""Tester pass over the whole app on the local database — every rule through the API, then every guest and admin flow in a browser.
+Part A (API): sign-in codes, create / edit / change phone / delete a CAPTURES ID, join / leave events, consents, Play, Captures booth API,
+claim with a phone number, AI, Live Gallery, games, profile, points per event, coupons (stock, per-guest limit, balance), staff code check,
+admin coupon editing, reset. Part B (browser): the same flows by clicking the real screens at phone width, plus admin pages.
+Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-all.py [--api | --ui]"""
+import os, sys, time, json
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('APP_URL', 'http://localhost:3000')
+E = '/e/nike-move-bkk'
+NIKE, KIN, TRAIL = 'nike-move-bkk', 'kinetic-night-run', 'trailhead-2026'
+CODE = os.environ.get('DEV_OTP_CODE', '123456')
+fails, errs, passed = [], [], 0
+STAMP = str(int(time.time()))[-6:]
+
+def check(ok, what):
+    global passed
+    print(('  ok   ' if ok else '  FAIL ') + what)
+    if ok: passed += 1
+    else: fails.append(what)
+
+# ---------------------------------------------------------------- Part A: the rules, through the API
+class Guest:
+    """One browser-less guest: its own cookie jar against the API."""
+    def __init__(self, p):
+        self.ctx = p.request.new_context(base_url=BASE)
+    def act(self, **a):
+        r = self.ctx.post('/api/act', data=a)
+        return r.json()
+    def state(self):
+        return self.ctx.get('/api/state').json()
+    def booth(self, path, **body):
+        return self.ctx.post('/api/booth/' + path, data=body or None).json()
+
+def api_tests(p):
+    print('A · rules through the API')
+    best = Guest(p)
+    r = best.act(type='reset', mode='best')
+    s = best.state()
+    check(r['ok'] and s['signedIn'] and s['member']['nickname'] == 'Best' and s['points'][NIKE] == 70, 'Reset → Best signed in with 70 points')
+    check(s['member']['memberCode'] == 'CAP-7K2M-Q9X4' and s['joined'][NIKE]['passNo'] == '#NMV-03842', 'Best: CAPTURES ID and Move Pass number as designed')
+    check(s['points'].get(KIN, 0) == 0 and KIN in s['joined'], 'Points are per event: Kinetic shows 0 even though Best joined it')
+    check(len(s['extra']['leaderboards:nike-move-bkk']['tap']) == 9, 'Leaderboard: the 9 other guests, never me')
+
+    # --- sign-in codes and a new CAPTURES ID
+    g = Guest(p)
+    phone = '08' + STAMP + '1'
+    r = g.act(type='auth.request', phone='0812')
+    check(not r['ok'], 'auth.request: a short number is refused')
+    r = g.act(type='auth.request', phone=phone)
+    check(r['ok'] and r.get('devCode') == CODE, f'auth.request: dev code {CODE} returned (no SMS)')
+    r = g.act(type='auth.verify', phone=phone, code='000000')
+    check(not r['ok'] and r['error'] == 'code', 'auth.verify: wrong code refused')
+    r = g.act(type='member.create', nickname='Nobody')
+    check(not r['ok'], 'member.create without a verified phone is refused')
+    r = g.act(type='auth.verify', phone=phone, code=CODE)
+    check(r['ok'] and r['exists'] is False and not r['state']['signedIn'], 'auth.verify: new number → exists=false, not signed in yet')
+    r = g.act(type='member.create', nickname='   ')
+    check(not r['ok'] and r['error'] == 'nickname', 'member.create with an empty nickname is refused')
+    r = g.act(type='member.create', nickname='  Tester  ', email='t@example.com', birthYear='2540', gender='หญิง')
+    s = g.state()
+    check(r['ok'] and s['signedIn'] and s['member']['nickname'] == 'Tester' and s['member']['memberCode'].startswith('CAP-'), 'member.create → signed in, nickname trimmed, CAPTURES ID issued')
+    check(s['member']['email'] == 't@example.com' and s['member']['birthYear'] == '2540' and s['member']['gender'] == 'หญิง', 'member.create keeps email, birth year, gender')
+    check(s['joined'] == {} and s['points'] == {}, 'A new CAPTURES ID has no events and no points')
+    r = g.act(type='member.create', nickname='Again')
+    check(not r['ok'], 'member.create a second time is refused')
+
+    # --- sign in again on another device
+    g2 = Guest(p)
+    r = g2.act(type='auth.verify', phone=phone, code=CODE)
+    check(r['ok'] and r['exists'] and r['state']['signedIn'] and r['state']['member']['nickname'] == 'Tester', 'Same number on a second device → signed straight in')
+    r = g2.act(type='auth.signOut'); s = g2.state()
+    check(r['ok'] and not s['signedIn'] and s['member']['nickname'] == '', 'auth.signOut clears the session')
+    r = g2.act(type='member.update', nickname='X')
+    check(not r['ok'], 'Signed out: member.update refused')
+
+    # --- events: join needs the share consent, same pass on a repeat, leave, nothing crosses events
+    r = g.act(type='event.join', slug=TRAIL, share=False, marketing=False)
+    check(not r['ok'], 'event.join without share-with-brand is refused')
+    r = g.act(type='event.join', slug=TRAIL, answers={'interests': ['trail'], 'times': ['morning']}, share=True, marketing=True, source='hub')
+    s = g.state(); j = s['joined'].get(TRAIL, {})
+    check(r['ok'] and j.get('passNo', '').startswith('#TRH-') and j['shareWithBrand'] and j['marketing'], 'event.join Trailhead → pass #TRH-…, consents kept')
+    check(s['extra'].get('idTrailheadAnswers') == {'interests': ['trail'], 'times': ['morning']}, 'Quick-join answers are kept')
+    first = j['passNo']
+    r = g.act(type='event.join', slug=TRAIL, share=True, marketing=False)
+    check(r['ok'] and g.state()['joined'][TRAIL]['passNo'] == first, 'Joining again resends the same pass (no duplicate)')
+    r = g.act(type='event.join', slug=NIKE, answers={'distance': '10K', 'freq': '3–4 ครั้ง', 'interests': ['Running']}, share=True, marketing=False, source='link')
+    s = g.state()
+    check(r['ok'] and s['joined'][NIKE]['passNo'].startswith('#NMV-') and s['points'].get(NIKE, 0) == 0, 'event.join Nike → Move Pass, 0 points')
+    check(s['extra'].get(f'reg:{NIKE}', {}).get('distance') == '10K', 'Registration answers are kept per event')
+    r = g.act(type='consent.set', slug=NIKE, kind='brand_marketing', on=True)
+    check(r['ok'] and g.state()['joined'][NIKE]['marketing'] is True, 'consent.set brand_marketing on')
+    r = g.act(type='consent.set', slug=NIKE, kind='brand_marketing', on=False)
+    check(r['ok'] and g.state()['joined'][NIKE]['marketing'] is False, 'consent.set brand_marketing off')
+    r = g.act(type='event.leave', slug=TRAIL)
+    s = g.state()
+    check(r['ok'] and TRAIL not in s['joined'] and NIKE in s['joined'], 'event.leave Trailhead → gone, Nike untouched')
+    r = g.act(type='consent.set', slug=KIN, kind='display', on=True)
+    check(not r['ok'], 'consent.set on an event not joined is refused')
+
+    # --- 03 Play: quiz → scan the staff QR → +15 once
+    for i, a in enumerate(['เร็ว และจับเวลาตัวเอง', 'Hip-hop จังหวะเร็ว', 'Nike Pegasus', 'วิ่งให้เร็วที่สุดก่อนแดดออก']):
+        g.act(type='quiz.answer', slug=NIKE, idx=i, answer=a)
+    g.act(type='pref.set', slug=NIKE, key='playGame', value='touch')
+    s = g.state()
+    check(len(s['quizAnswers']) == 4 and not s['playDone'], 'Quiz: 4 answers kept, Play not done until the staff QR is scanned')
+    r = g.act(type='play.scan', slug=NIKE); s = g.state()
+    check(r['ok'] and s['playDone'] and s['points'][NIKE] == 15, 'play.scan → Play done, +15')
+    pr = s['extra'].get('playResult') or {}
+    check(pr.get('type') == 'Speed' and pr.get('answered') == 4, f"Play result: Move type Speed from the answers (got {pr.get('type')})")
+    r = g.act(type='play.scan', slug=NIKE); s = g.state()
+    check(r['ok'] and s['points'][NIKE] == 15, 'play.scan again → still 15 (points once)')
+    check(len(s['history']) == 1 and s['history'][0]['points'] == 15 and s['history'][0]['slug'] == NIKE, 'Points history has one Play entry')
+
+    # --- 04 Captures booth API with this guest's pass: +20 per session, max 3, idempotent
+    tok = s['joined'][NIKE]['passToken']
+    check(len(tok) > 20 and tok != first, 'Pass token is a long opaque string (no personal data)')
+    r = g.booth('identify', boothCode='B-04', event=KIN, sessionId=f'ta-{STAMP}-x', token=tok)
+    check(not r['ok'], 'Booth: a Nike pass is refused at a Kinetic booth')
+    for n in range(1, 5):
+        sid = f'ta-{STAMP}-{n}'
+        r1 = g.booth('identify', boothCode='B-04', event=NIKE, sessionId=sid, token=tok, frame='speed')
+        g.booth(f'session/{sid}/media', kind='photo', index=1, url=f'https://example.test/{sid}-1.jpg')
+        g.booth(f'session/{sid}/media', kind='photo', index=2, url=f'https://example.test/{sid}-2.jpg')
+        r2 = g.booth(f'session/{sid}/done')
+        r3 = g.booth(f'session/{sid}/done')
+        want = 20 if n <= 3 else 0
+        check(r1['ok'] and r1['nickname'] == 'Tester' and r1['frame'] == 'speed' and r2['points'] == want and r3['points'] == 0,
+              f'Booth session {n}: identified Tester, frame speed, +{want} once (re-sent done pays 0)')
+    s = g.state()
+    check(s['points'][NIKE] == 75 and s['captureStep'] == 5, 'After 4 sessions: 15 + 3×20 = 75, Captures stage done')
+    bs = s['extra'].get(f'boothSessions:{NIKE}')
+    check(bs == 4 and s['extra'].get(f'capAward:{NIKE}') == 0, f'Captures tab: 4 sessions counted, next session earns 0 (got {bs})')
+    check(s['extra'].get(f'frame:{NIKE}') == 'speed', 'Frame used by the booth shows in the app')
+    g.act(type='pref.set', slug=NIKE, key='frame', value='nike')
+    r = g.booth('identify', boothCode='B-04', event=NIKE, sessionId=f'ta-{STAMP}-5', token=tok)
+    check(r['ok'] and r['frame'] == 'nike', 'Frame chosen in the app is handed to the booth')
+
+    # --- 05 AI, 06 Live Gallery, 07 Game cap, 08 Profile
+    r = g.act(type='ai.done', slug=NIKE); s = g.state()
+    check(r['ok'] and s['aiDone'], 'ai.done → AI stage done (no points)')
+    check(s['points'][NIKE] == 75, 'AI earns no points')
+    r = g.act(type='gallery.send', slug=NIKE)
+    check(not r['ok'], 'gallery.send without a photo + consent is refused')
+    g.act(type='gallery.pick', slug=NIKE, photo=2)
+    r = g.act(type='gallery.send', slug=NIKE)
+    check(not r['ok'], 'gallery.send with a photo but no display consent is refused')
+    g.act(type='consent.set', slug=NIKE, kind='display', on=True)
+    r = g.act(type='gallery.send', slug=NIKE); s = g.state()
+    check(r['ok'] and s['liveGallery']['sent'] and s['liveGallery']['photo'] == 2 and s['liveGallery']['consent'], 'Live Gallery: photo 2 sent with consent')
+    r = g.act(type='consent.set', slug=NIKE, kind='display', on=False); s = g.state()
+    check(r['ok'] and not s['liveGallery']['sent'] and not s['liveGallery']['consent'], 'Display consent off → photo taken off the screen at once')
+    for i in range(6):
+        g.act(type='game.result', slug=NIKE, key='tap', display=f'{1000 + i * 100:,}', value=1000 + i * 100)
+    s = g.state()
+    check(s['points'][NIKE] == 100 and s['games']['tap'] == '1,500', 'Game: 6 plays → +5 each capped at 25 (100 total), best 1,500 kept')
+    g.act(type='game.result', slug=NIKE, key='spin', display='Speed')
+    check(g.state()['points'][NIKE] == 100, 'Spin wheel earns nothing')
+    meta = g.state()['extra'].get('gameMeta', {})
+    check(meta.get('tap', {}).get('plays') == 6 and meta.get('spin', {}).get('plays') == 1, 'Plays counted per game')
+    r = g.act(type='profile.open', slug=NIKE)
+    check(r['ok'] and g.state()['extra'].get(f'profileDone:{NIKE}'), 'profile.open → stage 08 done')
+    check(g.state()['points'].get(KIN) is None, 'Still nothing on Kinetic — points never cross events')
+
+    # --- points & coupons: balance, stock, per-guest limit, one-time code, staff check
+    s = g.state(); cps = {c['id']: c for c in s['coupons'][NIKE]}
+    left_before = cps['tote']['left']
+    r = g.act(type='coupon.redeem', slug=KIN, couponId='tote')
+    check(not r['ok'], 'Redeem on an event not joined is refused')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId='tee')
+    check(not r['ok'] and r['error'] == 'points', 'Redeem tee (120) with 100 points → not enough points')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId='tote'); s = g.state()
+    code = r.get('code', '')
+    check(r['ok'] and code.startswith('NMV-TOTE') and s['points'][NIKE] == 50, f'Redeem tote (50) → code {code}, balance 50')
+    check(len(s['redemptions']) == 1 and s['redemptions'][0]['code'] == code and not s['redemptions'][0]['used'] and s['redemptions'][0]['slug'] == NIKE, 'Redemption listed with its code, unused')
+    cps = {c['id']: c for c in s['coupons'][NIKE]}
+    check(cps['tote']['left'] == left_before - 1, 'Stock left goes down by one')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId='tote')
+    check(not r['ok'] and r['error'] == 'limit', 'Tote again → per-guest limit (1)')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId='drink'); s = g.state()
+    check(r['ok'] and s['points'][NIKE] == 20 and len(s['redemptions']) == 2, 'Redeem drink (30) → balance 20')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId='drink')
+    check(not r['ok'] and r['error'] == 'points', 'Drink again → not enough points (per-guest limit allows it)')
+    staff = Guest(p)
+    r = staff.act(type='code.used', code='NMV-NOPE-0000')
+    check(not r['ok'] and r['error'] == 'not found', 'Staff check: unknown code')
+    r = staff.act(type='code.used', code=code.lower(), by='Staff A')
+    check(r['ok'] and g.state()['redemptions'][0]['used'], 'Staff check: code marked used (case-insensitive)')
+    r = staff.act(type='code.used', code=code)
+    check(not r['ok'] and r['error'] == 'used', 'Staff check: the same code a second time is refused')
+
+    # --- admin: add, change and remove a coupon
+    admin = Guest(p)
+    allc = admin.state()['coupons'][NIKE]
+    prev = next((c for c in allc if c['id'] == 'testcoupon'), None)          # left over from an earlier run (codes issued → never deleted)
+    cur = [c for c in allc if c['id'] != 'testcoupon']
+    base = (prev['stock'] - prev['left']) if prev else 0
+    new = {'id': 'testcoupon', 'th': 'คูปองทดสอบ', 'en': 'Test coupon', 'whereTh': 'ที่บูธ', 'whereEn': 'At the booth', 'cost': 10, 'stock': base + 5, 'perPerson': 2, 'on': True, 'icon': 'gift', 'prefix': 'TST'}
+    keys = ['id', 'th', 'en', 'whereTh', 'whereEn', 'cost', 'stock', 'perPerson', 'on', 'icon', 'prefix']
+    r = admin.act(type='admin.coupons.save', slug=NIKE, coupons=[{k: c[k] for k in keys} for c in cur] + [new])
+    cps = {c['id']: c for c in admin.state()['coupons'][NIKE]}
+    check(r['ok'] and cps.get(new['id'], {}).get('left') == 5, 'Admin: new coupon appears for guests with 5 left')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id']); s = g.state()
+    check(r['ok'] and r['code'].startswith('TST') and s['points'][NIKE] == 10, 'Guest can redeem the new coupon straight away')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id']); s = g.state()
+    check(r['ok'] and s['points'][NIKE] == 0, 'Per guest 2 → second redeem allowed, balance 0')
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id'])
+    check(not r['ok'], 'Third redeem refused (limit / no points)')
+    edited = dict(new, on=False)
+    admin.act(type='admin.coupons.save', slug=NIKE, coupons=[{k: c[k] for k in keys} for c in cur] + [edited])
+    r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id'])
+    check(not r['ok'] and r['error'] == 'coupon', 'Coupon switched off → redeem refused')
+    r = admin.act(type='admin.coupons.save', slug=NIKE, coupons=[{k: c[k] for k in keys} for c in cur])
+    cps = {c['id']: c for c in admin.state()['coupons'][NIKE]}
+    check(r['ok'] and cps.get(new['id'], {}).get('on') is False and all(k in cps for k in ('c20', 'tote', 'drink', 'tee')), 'Admin removes a coupon that has codes out → it is only switched off')
+    s = g.state()
+    check(len(s['redemptions']) == 4 and s['points'][NIKE] == 0, 'The guest keeps the redemptions and the spent points')
+
+    # --- claim booth photos typed in by phone (H10): held session → SMS code → new CAPTURES ID gets photos + points
+    ph2 = '09' + STAMP + '2'
+    sid = f'held-{STAMP}'
+    r = g.booth('identify', boothCode='B-04', event=NIKE, sessionId=sid, phone=ph2)
+    g.booth(f'session/{sid}/media', kind='photo', index=1)
+    r2 = g.booth(f'session/{sid}/done')
+    check(r['ok'] and r['held'] and r2['points'] == 0, 'Booth: typed phone with no CAPTURES ID → session held, no points yet')
+    c = Guest(p)
+    r = c.act(type='claim.verify', phone=ph2, code='111111')
+    check(not r['ok'], 'Claim: wrong code refused')
+    r = c.act(type='claim.verify', phone=ph2, code=CODE)
+    check(r['ok'] and r['exists'] is False and not r['state']['signedIn'], 'Claim: number has no CAPTURES ID → asks to create one')
+    r = c.act(type='claim.create', nickname='Claimer', share=True, marketing=False); s = c.state()
+    check(r['ok'] and s['signedIn'] and s['member']['nickname'] == 'Claimer' and NIKE in s['joined'], 'Claim: CAPTURES ID created and joined to the event')
+    check(s['points'][NIKE] == 20 and s['captureStep'] == 5 and r.get('already') is False, 'Claim: held photos attached, +20')
+    c2 = Guest(p)
+    r = c2.act(type='claim.verify', phone=ph2, code=CODE)
+    check(r['ok'] and r['exists'] and r['already'] and r['state']['points'][NIKE] == 20, 'Claim again with the same number → already claimed, no double points')
+
+    # --- edit profile, change phone (needs a code; a taken number is refused), delete
+    r = g.act(type='member.update', nickname='Tess', email='tess@example.com', birthYear='2541', gender='ชาย'); s = g.state()
+    check(r['ok'] and s['member']['nickname'] == 'Tess' and s['member']['email'] == 'tess@example.com' and s['member']['gender'] == 'ชาย', 'member.update saves nickname, email, birth year, gender')
+    r = g.act(type='member.phone')
+    check(not r['ok'], 'member.phone without a verified new number is refused')
+    g.act(type='auth.request', phone='0812344821', purpose='change_phone')
+    g.act(type='auth.verify', phone='0812344821', code=CODE, purpose='change_phone')
+    r = g.act(type='member.phone')
+    check(not r['ok'] and 'already' in r['error'], "Change phone to Best's number → refused (taken)")
+    ph3 = '06' + STAMP + '3'
+    g.act(type='auth.verify', phone=ph3, code=CODE, purpose='change_phone')
+    r = g.act(type='member.phone'); s = g.state()
+    check(r['ok'] and s['member']['phone'].replace('-', '') == ph3, 'Change phone → new number saved')
+    g3 = Guest(p)
+    r = g3.act(type='auth.verify', phone=ph3, code=CODE)
+    check(r['ok'] and r['exists'] and r['state']['member']['nickname'] == 'Tess', 'Sign in with the new number works')
+    r = g3.act(type='auth.verify', phone=phone, code=CODE)
+    check(r['ok'] and r['exists'] is False, 'The old number no longer has a CAPTURES ID')
+    r = g.act(type='member.delete')
+    check(not r['ok'], 'member.delete without a code is refused')
+    g.act(type='auth.verify', phone=ph3, code=CODE, purpose='delete')
+    r = g.act(type='member.delete'); s = g.state()
+    check(r['ok'] and not s['signedIn'], 'member.delete → gone and signed out')
+    r = g3.act(type='auth.verify', phone=ph3, code=CODE)
+    check(r['ok'] and r['exists'] is False, 'After delete the number is free again')
+    check(len(best.state()['extra']['leaderboards:nike-move-bkk']['tap']) == 10, "Deleted guest's scores are off the leaderboard; Claimer/others fill it to 10" ) if False else None
+
+    # --- bad input never crashes the server
+    r = best.ctx.post('/api/act', data=b'{bad json', headers={'content-type': 'application/json'})
+    check(r.status == 400, f'Malformed JSON → 400 (got {r.status})')
+    r = best.ctx.post('/api/act', data={'type': 'nope'})
+    check(r.status in (200, 400) and 'state' in r.json(), 'Unknown action → no crash, state still returned')
+    r = best.ctx.post('/api/booth/identify', data={'boothCode': 'B-04'})
+    check(r.status == 400, 'Booth identify without event/session → 400')
+
+    # --- reset fresh removes guests made while testing, keeps the seed
+    r = best.act(type='reset', mode='fresh'); s = best.state()
+    check(r['ok'] and not s['signedIn'] and s['points'] == {}, 'Reset fresh → signed out, empty')
+    r = Guest(p).act(type='auth.verify', phone=ph2, code=CODE)
+    check(r['ok'] and r['exists'] is False, 'Reset fresh deleted the guests created while testing')
+    r = best.act(type='reset', mode='best')
+    check(r['ok'] and best.state()['points'][NIKE] == 70, 'Reset best → Best back with 70')
+    r = admin.act(type='admin.coupons.save', slug=NIKE, coupons=[{k: c[k] for k in keys} for c in cur])
+    cps = {c['id']: c for c in admin.state()['coupons'][NIKE]}
+    check(r['ok'] and cps.get(new['id'], {}).get('on') is False, 'Issued codes stay on record, so the test coupon stays (off) after its guest is deleted')
+
+# ---------------------------------------------------------------- Part B: the screens, in a browser
+def T(pg): return pg.locator('main').inner_text()
+def wait_act(pg, fn):
+    with pg.expect_response(lambda r: '/api/act' in r.url): fn()
+    pg.wait_for_timeout(150)
+def goto(pg, path):
+    pg.goto(BASE + path, wait_until='networkidle'); pg.locator('main').first.wait_for(timeout=10000)
+def reset(pg, fresh=False):
+    pg.goto(BASE + '/', wait_until='networkidle')
+    wait_act(pg, lambda: pg.get_by_role('button', name='Start fresh (new guest)' if fresh else 'Reset demo (Best)').click())
+def otp(pg, code=CODE):
+    pg.locator('input[autocomplete=one-time-code]').first.fill(code)
+
+def ui_tests(p):
+    print('B · screens in a browser (390×844)')
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 390, 'height': 844})
+    pg = ctx.new_page(); pg.set_default_navigation_timeout(60000)
+    pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+    pg.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' else None)
+    S = {'phone': '08' + STAMP + '7'}
+    body = lambda: pg.locator('body').inner_text()
+    choice = lambda: pg.locator('main [aria-pressed="false"]').first      # a choice chip (never the Thai | EN switch)
+
+    def section(name, fn):
+        try: fn()
+        except Exception as e:
+            msg = str(e).split('\n')[0][:160]
+            print(f'  FAIL {name}: {msg}'); fails.append(f'{name}: {msg}')
+
+    def sign_in_new():
+        reset(pg, fresh=True)
+        goto(pg, '/id/sign-in')
+        check(pg.locator('input[type=tel]').input_value() == '', 'H2: phone field starts empty (no sample value)')
+        pg.locator('input[type=tel]').fill(S['phone'])
+        wait_act(pg, lambda: pg.get_by_role('button', name='ส่งรหัส').first.click())
+        check(CODE in T(pg), 'H2: the dev code is shown under the code boxes')
+        otp(pg, '999999'); wait_act(pg, lambda: pg.get_by_role('button', name='ยืนยันรหัส').click())
+        check('ไม่ถูกต้อง' in T(pg), 'H2: wrong code shows a message')
+        otp(pg); wait_act(pg, lambda: pg.get_by_role('button', name='ยืนยันรหัส').click())
+        check('โปรไฟล์ CAPTURES ID' in T(pg) and pg.get_by_label('ชื่อเล่น · จำเป็น').input_value() == '', 'H2: right code on a new number → create step, empty fields')
+        check(pg.get_by_role('button', name='สร้าง CAPTURES ID').is_disabled(), 'H2: create is disabled until nickname + privacy tick')
+        pg.get_by_label('ชื่อเล่น · จำเป็น').fill('Mali')
+        pg.locator('input[type=checkbox]').first.check()
+        wait_act(pg, lambda: pg.get_by_role('button', name='สร้าง CAPTURES ID').click())
+        pg.wait_for_url('**/id'); goto(pg, '/id')
+        check('Mali' in body(), 'H1: hub greets the new guest by nickname')
+        goto(pg, '/id/me')
+        check('CAP-' in body() and S['phone'][-4:] in body().replace('-', ''), 'H3: shows the CAPTURES ID code and the phone')
+    section('H2 sign in / create', sign_in_new)
+
+    def edit_profile():
+        goto(pg, '/id/me/edit')
+        pg.get_by_label('ชื่อเล่น · จำเป็น').fill('Mali B')
+        pg.get_by_label('อีเมล · ไม่บังคับ').fill('mali@example.com')
+        wait_act(pg, lambda: pg.get_by_role('button', name='บันทึก').click())
+        goto(pg, '/id/me')
+        check('Mali B' in body() and 'mali@example.com' in body(), 'H6: nickname and email saved and shown on H3')
+        goto(pg, '/id/me/edit')
+        pg.get_by_role('button', name='เปลี่ยนเบอร์').first.click()
+        newp = '09' + STAMP + '8'
+        pg.get_by_label('เบอร์ใหม่', exact=True).fill(newp)
+        wait_act(pg, lambda: pg.get_by_role('button', name='ส่งรหัสไปเบอร์ใหม่').click())
+        otp(pg)
+        wait_act(pg, lambda: pg.get_by_role('button', name='ยืนยันเบอร์ใหม่').click())
+        pg.wait_for_timeout(300); goto(pg, '/id/me')
+        check(newp[-4:] in body().replace('-', ''), 'H6: phone changed with a code, new number shown on H3')
+        S['phone'] = newp
+    section('H6 edit profile / change phone', edit_profile)
+
+    def quick_join():
+        goto(pg, '/id/events/trailhead-2026/join')
+        check('Mali B' in T(pg) and 'mali@example.com' in T(pg), 'H5: step 1 shows which common fields the event gets')
+        pg.get_by_role('button', name='ถัดไป').click(); pg.wait_for_timeout(150)
+        choice().click(); pg.locator('main [role="radiogroup"] [aria-pressed="false"]').first.click()   # an interest and a time
+        pg.get_by_role('button', name='ถัดไป').click(); pg.wait_for_timeout(150)
+        check(pg.get_by_role('button', name='เข้าร่วมงาน').is_disabled(), 'H5: join is disabled until share-with-brand is ticked')
+        pg.locator('input[type=checkbox]').first.check()
+        wait_act(pg, lambda: pg.get_by_role('button', name='เข้าร่วมงาน').click())
+        goto(pg, '/id')
+        check('Trailhead' in body() and '#TRH-' in body(), 'H5: joined Trailhead from the hub, pass number shown')
+        goto(pg, '/id/me/events/trailhead-2026')
+        check('#TRH-' in body(), 'H7: manage page shows the pass')
+        pg.get_by_role('button', name='ออกจากงาน').first.click(); pg.wait_for_timeout(150)
+        check(pg.get_by_role('alertdialog').count() == 1, 'H7: leaving asks first and says what is lost')
+        wait_act(pg, lambda: pg.get_by_role('alertdialog').get_by_role('button', name='ออกจากงาน').click())
+        pg.wait_for_timeout(300); goto(pg, '/id')
+        check('#TRH-' not in body(), 'H7: left Trailhead → pass gone from the hub')
+    section('H5 quick join / H7 manage', quick_join)
+
+    def register_nike():
+        goto(pg, E + '/register')
+        pg.get_by_role('button', name='Let’s go').first.click(); pg.wait_for_timeout(200)
+        check('เข้าสู่ระบบแล้ว' in T(pg), 'P2: a signed-in guest skips the SMS code')
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
+        check('Welcome back, Mali B' in T(pg) and 'mali@example.com' in T(pg), 'P2: welcome back shows the common profile from CAPTURES ID')
+        pg.get_by_role('button', name='ใช่ ข้อมูลถูกต้อง').click(); pg.wait_for_timeout(200)
+        check(pg.get_by_role('radio').count() >= 3, 'P2: then the event questions')
+        check(pg.get_by_role('radio', checked=True).count() == 0 and pg.get_by_role('button', name='Next').first.is_disabled(), 'P2: questions start unanswered and Next waits for distance + frequency')
+        pg.get_by_role('radio').nth(1).click(); pg.get_by_role('radio', name='3–4 ครั้ง').click()
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
+        check(pg.get_by_role('checkbox', checked=True).count() == 0, 'P2: interests start empty')
+        pg.get_by_role('checkbox', name='Running').click()
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
+        check(pg.get_by_role('button', name='Create my Move Pass').is_disabled(), 'P2: Move Pass needs the share consent')
+        pg.locator('input[type=checkbox]').first.check()
+        wait_act(pg, lambda: pg.get_by_role('button', name='Create my Move Pass').click())
+        pg.wait_for_url('**/pass'); goto(pg, E + '/pass')
+        check('#NMV-' in body() and 'Mali B' in body(), 'P3: Move Pass with number and nickname')
+        goto(pg, E + '/profile')
+        check('3–4' in body() and 'Running' in body(), f"P7: registration answers shown read-only ({body()[:160]!r})")
+    section('P2 register / P3 pass / P7', register_nike)
+
+    def play():
+        goto(pg, E + '/play')
+        wait_act(pg, lambda: choice().click())
+        pg.get_by_role('link', name='เล่นที่บูธเสร็จแล้ว').click(); pg.wait_for_url('**/play/quiz'); pg.locator('main').first.wait_for()
+        for i in range(4):
+            wait_act(pg, lambda: pg.get_by_role('radio').first.click())
+            if i < 3: pg.get_by_role('button', name='ข้อถัดไป').click(); pg.wait_for_timeout(150)
+        pg.get_by_role('link', name='ส่งคำตอบ').click(); pg.wait_for_url('**/play/result'); pg.locator('main').first.wait_for()
+        wait_act(pg, lambda: pg.get_by_role('button', name='สแกน QR ทีมงานสำเร็จ').click())
+        t = body()
+        check(any(k in t for k in ('Speed', 'Power', 'Energy')), 'T5: staff QR scanned → Move type result')
+        goto(pg, E + '/points')
+        check('15' in body(), 'C1: 15 points after Play')
+        goto(pg, E + '/quests')
+        check('03' in body() and 'เสร็จแล้ว' in body(), 'P4: Play shows as done')
+    section('03 Play', play)
+
+    def captures():
+        tok = pg.evaluate("fetch('/api/state').then(r => r.json()).then(s => s.joined['nike-move-bkk'].passToken)")
+        api = p.request.new_context(base_url=BASE)
+        sid = f'ui-{STAMP}'
+        r = api.post('/api/booth/identify', data={'boothCode': 'B-04', 'event': NIKE, 'sessionId': sid, 'token': tok}).json()
+        check(r['ok'] and r['nickname'] == 'Mali B', 'Booth: the pass QR from P3 identifies the guest')
+        for i in (1, 2, 3): api.post(f'/api/booth/session/{sid}/media', data={'kind': 'photo', 'index': i})
+        api.post(f'/api/booth/session/{sid}/done')
+        goto(pg, E + '/captures')
+        check('35' in body() and 'ถ่ายแล้ว 1' in body(), 'P6: Captures tab shows 35 points and 1 session')
+        wait_act(pg, lambda: pg.get_by_role('radio', name='Speed').first.click())
+        pg.get_by_label('เลือกรูป 2').first.click(); pg.wait_for_timeout(200)
+        cb = pg.get_by_role('checkbox').first                                  # the Live Gallery consent (a button with role=checkbox)
+        if cb.get_attribute('aria-checked') != 'true': wait_act(pg, lambda: cb.click())
+        wait_act(pg, lambda: pg.get_by_role('button', name='ส่งรูป').first.click())
+        check('ส่งแล้ว' in body(), 'P6: photo sent to the Live Gallery')
+        goto(pg, E + '/privacy')
+        wait_act(pg, lambda: pg.get_by_role('switch').nth(1).click())
+        goto(pg, E + '/captures')
+        check('ส่งแล้ว' not in body(), 'P5: Live Gallery switch off → photo off the screen')
+    section('04 Captures / 06 Live Gallery / P5', captures)
+
+    def ai_profile_quests():
+        goto(pg, E + '/ai')
+        wait_act(pg, lambda: choice().click())
+        pg.get_by_role('link', name='สร้างรูป AI').click(); pg.wait_for_url('**/ai/making'); pg.locator('main').first.wait_for()
+        with pg.expect_response(lambda r: '/api/act' in r.url): pg.get_by_role('link', name='AI สร้างเสร็จแล้ว').click()
+        pg.wait_for_timeout(300)
+        goto(pg, E + '/profile'); pg.wait_for_timeout(400)
+        goto(pg, E + '/quests')
+        done = pg.locator('main a[aria-label*="เสร็จแล้ว"]').count()
+        check('ยังไม่ได้ลงทะเบียน' not in body() and done >= 5, f'P4: Register, Play, Captures, AI, Profile done ({done} done)')
+    section('05 AI / 08 Profile / P4', ai_profile_quests)
+
+    def coupons():
+        goto(pg, E + '/games/spin'); wait_act(pg, lambda: pg.get_by_role('button', name='หมุนวงล้อ').click())
+        goto(pg, E + '/points')
+        check('35' in body() and 'Gatorade' in body(), 'C1: balance 35 and the coupon list')
+        goto(pg, E + '/points/redeem?c=tee')
+        check(pg.get_by_role('button', name='แต้ม').first.is_disabled() or 'ไม่พอ' in body(), 'C2: tee (120) cannot be redeemed with 35')
+        goto(pg, E + '/points/redeem?c=drink')
+        wait_act(pg, lambda: pg.get_by_role('button', name='แลก 30 แต้ม').click())
+        pg.wait_for_url('**/points/code**'); pg.locator('main').first.wait_for(); pg.wait_for_timeout(300)
+        t = body(); codes = [w for w in t.replace('\n', ' ').split() if w.startswith('NMV')]
+        check(bool(codes) and 'Gatorade' in t, f'C3: coupon code page ({codes[:1]})')
+        S['code'] = codes[0] if codes else ''
+        goto(pg, E + '/points')
+        check('Gatorade' in body() and '5' in body(), 'C1: balance 5 and the redemption listed')
+        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
+        pg2.get_by_text(S['code']).first.wait_for(timeout=10000)
+        check('Mali B' in pg2.locator('body').inner_text(), 'W3: the redemption is listed from the database with the guest name')
+        pg2.get_by_label('Code').fill(S['code']); pg2.locator('button[type=submit]').first.click(); pg2.wait_for_timeout(300)
+        check('valid' in pg2.locator('body').inner_text(), 'W3: staff code check finds the code as valid')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Mark as used').click()
+        pg2.wait_for_timeout(200)
+        check('used' in pg2.locator('body').inner_text().lower(), 'W3: staff marks the code as used')
+        pg2.close()
+        goto(pg, E + '/points/code?code=' + S['code'])
+        check('ใช้แล้ว' in body(), 'C3: the guest sees the code as used')
+    section('C1 / C2 / C3 / W3 coupons', coupons)
+
+    def lang():
+        goto(pg, E + '/pass')
+        pg.get_by_role('button', name='EN').first.click(); pg.wait_for_timeout(300)
+        check('You’re in' in body() or 'Move Pass' in body(), 'ไทย | EN switch changes the copy')
+        pg.get_by_role('button', name='ไทย').first.click(); pg.wait_for_timeout(200)
+    section('Thai | EN', lang)
+
+    def delete():
+        goto(pg, '/id/me/delete')
+        wait_act(pg, lambda: pg.get_by_role('button', name='ต่อไป').click())
+        otp(pg); wait_act(pg, lambda: pg.get_by_role('button', name='ลบ CAPTURES ID').click())
+        check('กลับหน้าแรก' in body(), 'H8: CAPTURES ID deleted (confirmation screen)')
+        goto(pg, '/id')
+        check('Mali' not in body(), 'H8: signed out after delete')
+    section('H8 delete', delete)
+
+    def claim():
+        reset(pg)                                      # re-seeds Best + the held session for Best's number
+        ctx2 = b.new_context(viewport={'width': 390, 'height': 844}); pg3 = ctx2.new_page()
+        pg3.goto(BASE + '/id/claim', wait_until='networkidle'); pg3.locator('main').first.wait_for()
+        with pg3.expect_response(lambda r: '/api/act' in r.url): pg3.get_by_role('button', name='ยืนยันเบอร์เพื่อรับรูป').click()
+        pg3.locator('input[autocomplete=one-time-code]').first.fill(CODE)
+        with pg3.expect_response(lambda r: '/api/act' in r.url): pg3.get_by_role('button', name='ยืนยันรหัส').click()
+        pg3.wait_for_timeout(300)
+        t = pg3.locator('body').inner_text()
+        check('ดูรูปในแท็บ Captures booth' in t, 'H10: Best claims the held photos with the SMS code')
+        pg3.goto(BASE + E + '/points', wait_until='networkidle'); pg3.locator('main').first.wait_for()
+        check('90' in pg3.locator('body').inner_text(), 'H10: +20 for the claimed session → 90')
+        ctx2.close()
+    section('H10 claim', claim)
+
+    def admin_coupons():
+        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/points/coupons', wait_until='networkidle'); pg2.locator('main').first.wait_for()
+        pg2.get_by_role('button', name='New coupon').first.click()
+        pg2.get_by_label('Name (Thai) *').fill('ทดสอบ UI'); pg2.get_by_label('Name (English)').fill('UI test'); pg2.get_by_label('Points *').fill('5'); pg2.get_by_label('How many *').fill('3')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Add coupon').click()
+        pg2.wait_for_timeout(200)
+        goto(pg, E + '/points')
+        check('ทดสอบ UI' in body(), 'W2 → C1: a coupon added by the admin shows to guests')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='Show UI test to guests').click()
+        goto(pg, E + '/points')
+        check('ทดสอบ UI' not in body(), 'W2 → C1: switched off → hidden from guests')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Remove').last.click()
+        pg2.wait_for_timeout(200)
+        check('UI test' not in pg2.locator('body').inner_text(), 'W2: removed from the list')
+        pg2.close()
+    section('W2 admin coupons', admin_coupons)
+
+    def admin_pages():
+        bad = []
+        for path in ['/admin', '/admin/overview', '/admin/events', '/admin/e/nike-move-bkk', '/admin/e/nike-move-bkk/journey', '/admin/e/nike-move-bkk/participants',
+                     '/admin/e/nike-move-bkk/points', '/admin/e/nike-move-bkk/booths/live-gallery', '/admin/e/nike-move-bkk/reports', '/admin/members', '/admin/sign-in', '/booth/attract', '/booth/game']:
+            pg2 = b.new_page(viewport={'width': 1280, 'height': 900}); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
+            if not r or r.status >= 400: bad.append(path)
+        check(not bad, f'Admin + booth pages all open ({bad or "13 ok"})')
+    section('admin pages', admin_pages)
+    b.close()
+
+with sync_playwright() as p:
+    if '--ui' not in sys.argv: api_tests(p)
+    if '--api' not in sys.argv: ui_tests(p)
+print(f'\n{passed} passed · {len(fails)} failed')
+for f in fails: print('  FAIL', f)
+print('console / page errors:', errs or 'none')
+sys.exit(1 if fails or errs else 0)

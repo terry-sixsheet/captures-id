@@ -17,7 +17,7 @@ export default function QuickJoin() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [interests, setInterests] = useState<string[]>(['เดินป่า', 'แคมป์ปิ้ง']);
-  const [times, setTimes] = useState('1–3 ครั้ง');
+  const [times, setTimes] = useState('');
   const [share, setShare] = useState(false);
   const [mkt, setMkt] = useState(false);
   const m = demo.member;

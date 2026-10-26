@@ -25,7 +25,7 @@ export default function ClaimPhotos() {
   const { act } = useDemo();
   const [step, setStep] = useState(1);
   const [code, setCode] = useState('');
-  const [nickname, setNickname] = useState('Best');
+  const [nickname, setNickname] = useState('');
   const [policy, setPolicy] = useState(false);
   const [share, setShare] = useState(false);
   const [mkt, setMkt] = useState(false);

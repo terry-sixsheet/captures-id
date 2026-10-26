@@ -1,47 +1,37 @@
 'use client';
 /** W3 — Redemptions & code check (staff at a pickup point). Design: design/project/W3-Redemptions.dc.html */
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { AdminShell, ae, Btn, Chip, Field, Note, PhonePreview, QR, Section, Setting, Stats, Table, TitleBlock } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
-import { couponsOf, redemptionsOf } from '@/data/coupons';
 import { useDemo } from '@/lib/demo';
 import { sx } from '@/lib/sx';
 
-type Row = { time: string; guest: string; coupon: string; code: string; cost: number; used: boolean; by: string; fromDemo?: boolean };
+type Row = { time: string; guest: string; coupon: string; code: string; cost: number; used: boolean; by: string };
+type Stats = { issued: number; used: number; unused: number };
 
-const START: Row[] = [
-  { time: '14:52', guest: 'Best', coupon: 'ลด 20% Nike Store สยาม', code: 'NMV20-7K2M-Q9', cost: 80, used: false, by: '—' },
-  { time: '14:49', guest: 'Nat', coupon: 'ถุงผ้า Nike Move', code: 'NMV-TOTE-3H8D', cost: 50, used: false, by: '—' },
-  { time: '14:47', guest: 'Pond', coupon: 'Gatorade 1 ขวด', code: 'NMV-GTRD-5R2V', cost: 30, used: true, by: 'Beam S. · Play Booth · 14:51' },
-  { time: '14:40', guest: 'Fai', coupon: 'ลด 20% Nike Store สยาม', code: 'NMV20-1X7N-B4', cost: 80, used: true, by: 'Nike Store (CSV)' },
-  { time: '14:33', guest: 'Mew', coupon: 'เสื้อ Nike Run Club', code: 'NMV-TEE-8L3F', cost: 150, used: false, by: '—' },
-];
-const STAFF = 'Fah J. · Register Booth';
-const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const STAFF = 'Fah J. · Register Booth'; // until team sign-in (A2) is on the database
 const norm = (s: string) => s.trim().toUpperCase();
 
 export default function Redemptions() {
   const { slug } = useParams<{ slug: string }>();
-  const { demo, act } = useDemo();
-  const [rows, setRows] = useState<Row[]>(START);
-  const [code, setCode] = useState('NMV-TOTE-3H8D');
-  const [checked, setChecked] = useState<string | null>('NMV-TOTE-3H8D');
+  const { act } = useDemo();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [stats, setStats] = useState<Stats>({ issued: 0, used: 0, unused: 0 });
+  const [code, setCode] = useState('');
+  const [checked, setChecked] = useState<string | null>(null);
   const [fk, setFk] = useState(0); // remount the code field when a row fills it
 
-  // Codes the guest redeemed in this browser (C2) show on top, so the whole loop can be clicked through.
-  const demoRows: Row[] = redemptionsOf(demo, slug).map((r) => {
-    const cp = couponsOf(demo, slug).find((x) => x.id === r.couponId);
-    return { time: r.at, guest: demo.member.nickname, coupon: cp?.th ?? r.th, code: r.code, cost: r.cost, used: r.used, by: r.used ? STAFF : '—', fromDemo: true };
-  }).reverse();
-  const all = [...demoRows, ...rows];
+  // Every code given out in this event, from the database (all guests, not just this browser's).
+  const load = useCallback(async () => {
+    const r = await fetch(`/api/admin/redemptions?event=${slug}`).then((x) => x.json()).catch(() => null);
+    if (r?.ok) { setRows(r.rows); setStats(r.stats); }
+  }, [slug]);
+  useEffect(() => { load(); }, [load]);
+  const all = rows;
   const hit = checked ? all.find((r) => norm(r.code) === norm(checked)) : undefined;
 
-  const markUsed = (c: string) => {
-    const t = now();
-    if (demoRows.some((r) => norm(r.code) === norm(c))) act({ type: 'code.used', code: c, by: STAFF });
-    setRows((rs) => rs.map((r) => (norm(r.code) === norm(c) ? { ...r, used: true, by: `${STAFF} · ${t}` } : r)));
-  };
+  const markUsed = async (c: string) => { await act({ type: 'code.used', code: c, by: STAFF }); await load(); };
 
   return (
     <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Redemptions & code check']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points/redemptions')}
@@ -50,12 +40,12 @@ export default function Redemptions() {
           <span style={{ fontSize: 11, color: '#5A5654' }}>C3 · คูปองของฉัน</span>
           <div style={sx('background: #FFFFFF; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px')}>
             <span style={{ fontSize: 10, color: '#5A5654' }}>โค้ดของคุณ</span>
-            <b style={{ fontSize: 18, fontWeight: 600, letterSpacing: '0.04em' }}>NMV20-7K2M-Q9</b>
+            <b style={{ fontSize: 18, fontWeight: 600, letterSpacing: '0.04em' }}>{all[0]?.code ?? 'NMV-····-····'}</b>
             <QR size={90} label="Coupon QR" />
             <span style={{ fontSize: 10, color: '#5A5654' }}>ยังไม่ใช้ · หมดอายุ 30 พ.ย. 2569</span>
           </div>
         </PhonePreview>
-        <Stats title="Codes" rows={[['Issued', '918'], ['Used', '604 · 66%', 66], ['Unused', '314'], ['Expired', '0']]} />
+        <Stats title="Codes" rows={[['Issued', String(stats.issued)], ['Used', `${stats.used}${stats.issued ? ` · ${Math.round(100 * stats.used / stats.issued)}%` : ''}`, stats.issued ? Math.round(100 * stats.used / stats.issued) : 0], ['Unused', String(stats.unused)], ['Expired', '0']]} />
       </>}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."
@@ -88,11 +78,11 @@ export default function Redemptions() {
         )}
         <Note>A used, expired or unknown code shows why in plain words — e.g. “Used at 14:49 by Fah J.” — and can’t be used again.</Note>
       </Section>
-      <Section title="Redeemed today" sub={`${918 + demoRows.length} · newest first`} num={2}>
+      <Section title="Redeemed" sub={`${all.length} · newest first`} num={2}>
         <Table cols="60px 80px minmax(0, 1.4fr) 1.3fr 90px 1.3fr" head={['Time', 'Guest', 'Coupon', 'Code', 'Status', 'Used by']} highlight={hit ? all.indexOf(hit) : undefined}
           rows={all.map((r) => [
             <span key="t" style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums' }}>{r.time}</span>,
-            <b key="g">{r.guest}{r.fromDemo && <span style={{ fontSize: 11, color: '#5A5654', fontWeight: 400 }}> · demo</span>}</b>,
+            <b key="g">{r.guest}</b>,
             r.coupon,
             <button key="c" type="button" onClick={() => { setCode(r.code); setChecked(r.code); setFk((k) => k + 1); }} title="Check this code"
               style={{ all: 'unset', cursor: 'pointer', fontSize: 12, fontVariantNumeric: 'tabular-nums', textDecoration: 'underline', textDecorationColor: '#E4E1DA' }}>{r.code}</button>,

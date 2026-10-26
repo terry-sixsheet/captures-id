@@ -14,11 +14,11 @@ export default function SignIn() {
   const { demo, act } = useDemo();
   const router = useRouter();
   const [step, setStep] = useState(1);
-  const [phone, setPhone] = useState('081-234-4821');
+  const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [nickname, setNickname] = useState('Best');
+  const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
-  const [birthYear, setBirthYear] = useState('2541');
+  const [birthYear, setBirthYear] = useState('');
   const [gender, setGender] = useState<(typeof GENDERS)[number]>('ไม่ระบุ');
   const [policy, setPolicy] = useState(false);
   const [devCode, setDevCode] = useState('');

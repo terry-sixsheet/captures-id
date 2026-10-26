@@ -68,7 +68,7 @@ export default function EventsHub() {
               <Tile e={kinetic} status={{ text: t('จบแล้ว'), bg: '#FFFFFF', fg: '#1F2A44' }} href="/id/past/kinetic-night-run" cta={t('ดูรูปและผล')} sub={t('เข้าร่วมแล้ว · 5 รูป · 1 รูป AI')} />
             )}
             {demo.joined['trailhead-2026'] && (
-              <Tile e={trail} status={{ text: t('เปิดลงทะเบียน'), bg: '#E8D9B5', fg: '#2E3B2A' }} href="/id/events/trailhead-2026" cta={t('ดูงาน')} sub={t('เข้าร่วมแล้ว', 'Joined')} />
+              <Tile e={trail} status={{ text: t('เปิดลงทะเบียน'), bg: '#E8D9B5', fg: '#2E3B2A' }} href="/id/events/trailhead-2026" cta={t('ดูงาน')} sub={t(`เข้าร่วมแล้ว · ${demo.joined['trailhead-2026'].passNo}`, `Joined · ${demo.joined['trailhead-2026'].passNo}`)} />
             )}
           </>
         )}

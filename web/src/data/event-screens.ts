@@ -25,11 +25,12 @@ export const FREQS = [
 export const INTERESTS = ['Running', 'Sneakers', 'Football', 'Training', 'Nike events'];
 
 export type RegAnswers = { distance: string; freq: string; interests: string[] };
-export const REG_DEFAULT: RegAnswers = { distance: 'half', freq: '3-4', interests: ['Running', 'Sneakers', 'Nike events'] };
+export const REG_DEFAULT: RegAnswers = { distance: 'half', freq: '3-4', interests: ['Running', 'Sneakers', 'Nike events'] }; // the seed story (Best)
+export const REG_EMPTY: RegAnswers = { distance: '', freq: '', interests: [] };
 
 export function regOf(demo: DemoState, slug: string): RegAnswers {
   const r = demo.extra[`reg:${slug}`] as RegAnswers | undefined;
-  return r ?? REG_DEFAULT;
+  return r ?? REG_EMPTY;
 }
 export const distanceOf = (key: string) => DISTANCES.find((d) => d.key === key) ?? DISTANCES[1];
 export const freqOf = (key: string) => FREQS.find((f) => f.key === key) ?? FREQS[1];

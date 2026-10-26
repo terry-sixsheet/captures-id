@@ -21,7 +21,7 @@ function StageRing() {
         return (
           <g key={i}>
             <circle cx={x} cy={y} r={first ? 15 : 11} fill={first ? '#CEFF00' : '#1E1E1E'} stroke={first ? '#CEFF00' : '#3A3A3A'} strokeWidth="1.5" />
-            <text x={x} y={y + 4.5} textAnchor="middle" fontSize={first ? 12 : 10} fontWeight="600" fill={first ? '#111111' : '#BDBDBD'}>{String(i + 1).padStart(2, '0')}</text>
+            <text x={x} y={y + 4.5} textAnchor="middle" fontSize={first ? 12 : 11} fontWeight="600" fill={first ? '#111111' : '#BDBDBD'}>{String(i + 1).padStart(2, '0')}</text>
           </g>
         );
       })}
@@ -37,7 +37,7 @@ function Stamp() {
     <span aria-hidden="true" style={sx('position: absolute; right: 0; top: 4px; width: 88px; height: 88px; border-radius: 999px; background: #CEFF00; box-shadow: var(--lift); transform: rotate(-12deg); display: flex; align-items: center; justify-content: center')}>
       <svg width="88" height="88" viewBox="0 0 88 88" style={{ position: 'absolute', inset: 0 }}>
         <defs><path id="p1StampPath" d="M 44.0,44.0 m -33.0,0 a 33.0,33.0 0 1,1 66.0,0 a 33.0,33.0 0 1,1 -66.0,0" /></defs>
-        <text fontSize="10.5" fontWeight="600" fill="#111111" letterSpacing="1.2"><textPath href="#p1StampPath">Unlock your move · Bangkok · 24.10 · </textPath></text>
+        <text fontSize="11" fontWeight="600" fill="#111111" letterSpacing="1"><textPath href="#p1StampPath">Unlock your move · Bangkok · 24.10 · </textPath></text>
       </svg>
       <span style={{ position: 'relative' }}><NikeLogo size={29} color="#111111" /></span>
     </span>

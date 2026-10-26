@@ -17,7 +17,7 @@ export default function EditProfile() {
   const router = useRouter();
   const [mode, setMode] = useState<'form' | 'phone'>('form');
   const [form, setForm] = useState<DemoState['member']>(demo.member);
-  const [newPhone, setNewPhone] = useState('089-555-0142');
+  const [newPhone, setNewPhone] = useState('');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
   const [wrong, setWrong] = useState(false);

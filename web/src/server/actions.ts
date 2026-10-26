@@ -106,6 +106,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const phone = await ticketPhone('sign_in');
       if (!phone) return fail('verify your phone first');
       if (await db.member.findUnique({ where: { phone } })) return fail('exists');
+      if (!a.nickname.trim()) return fail('nickname');
       const m = await db.member.create({ data: { phone, nickname: a.nickname.trim(), email: a.email?.trim() ?? '', birthYear: a.birthYear?.trim() ?? '', gender: a.gender ?? 'ไม่ระบุ', memberCode: newMemberCode(), consents: { create: { kind: 'captures_privacy', version: 'v1.0' } } } });
       await clearTicket();
       await signIn(m.id);
@@ -268,7 +269,12 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: a.slug }, include: { coupons: true } });
       if (!event) return fail('event');
       const keep = new Set(a.coupons.map((c) => c.id));
-      await db.coupon.deleteMany({ where: { eventId: event.id, id: { notIn: [...keep] } } });
+      const gone = event.coupons.filter((c) => !keep.has(c.id));
+      for (const c of gone) {
+        const issued = await db.couponCode.count({ where: { couponId: c.id } });
+        if (issued) await db.coupon.update({ where: { id: c.id }, data: { on: false } }); // codes are out: keep it, switched off, so redemptions and spent points stay
+        else await db.coupon.delete({ where: { id: c.id } });
+      }
       await Promise.all(a.coupons.map((c: CouponInput, i) => db.coupon.upsert({
         where: { id: c.id },
         create: { id: c.id, eventId: event.id, th: c.th, en: c.en, whereTh: c.whereTh, whereEn: c.whereEn, cost: c.cost, stock: c.stock, perPerson: c.perPerson, on: c.on, icon: c.icon ?? 'gift', prefix: c.prefix ?? 'CPN-', sortOrder: i },
@@ -295,6 +301,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: MAIN_EVENT } });
       if (!event) return fail('event');
       let member = await db.member.findUnique({ where: { phone } });
+      if (!member && !a.nickname.trim()) return fail('nickname');
       if (!member) member = await db.member.create({ data: { phone, nickname: a.nickname.trim(), memberCode: newMemberCode(), consents: { create: { kind: 'captures_privacy', version: 'v1.0' } } } });
       const p = await join(member.id, MAIN_EVENT, {}, a.share, a.marketing, 'claim');
       const n = await attachHeld(phone, p.id, event.id);
@@ -313,5 +320,7 @@ export async function run(a: Action): Promise<ActionResult> {
       }
       return ok();
     }
+    default:
+      return fail(`unknown action ${String((a as { type?: string }).type)}`);
   }
 }
