@@ -2,7 +2,7 @@
 /** W3 — Redemptions & code check (staff at a pickup point). Design: design/project/W3-Redemptions.dc.html */
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Field, Note, PhonePreview, QR, Section, Stats, Table, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Field, Note, QR, Section, Stats, Table, TitleBlock } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
 import { useDemo } from '@/lib/demo';
 import { sx } from '@/lib/sx';
@@ -34,18 +34,7 @@ export default function Redemptions() {
 
   return (
     <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Redemptions & code check']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points/redemptions')}
-      aside={<>
-        <PhonePreview label="Guest preview (C3)" href={`/e/${slug}/points/code`}>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>C3 · คูปองของฉัน</span>
-          <div style={sx('background: #FFFFFF; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px')}>
-            <span style={{ fontSize: 10, color: '#5A5654' }}>โค้ดของคุณ</span>
-            <b style={{ fontSize: 18, fontWeight: 600, letterSpacing: '0.04em' }}>{all[0]?.code ?? 'NMV-····-····'}</b>
-            <QR size={90} label="Coupon QR" />
-            <span style={{ fontSize: 10, color: '#5A5654' }}>ยังไม่ใช้ · หมดอายุ 30 พ.ย. 2569</span>
-          </div>
-        </PhonePreview>
-        <Stats title="Codes" rows={[['Issued', String(stats.issued)], ['Used', `${stats.used}${stats.issued ? ` · ${Math.round(100 * stats.used / stats.issued)}%` : ''}`, stats.issued ? Math.round(100 * stats.used / stats.issued) : 0], ['Unused', String(stats.unused)], ['Expired', '0']]} />
-      </>}>
+      aside={<Stats title="Codes" rows={[['Issued', String(stats.issued)], ['Used', `${stats.used}${stats.issued ? ` · ${Math.round(100 * stats.used / stats.issued)}%` : ''}`, stats.issued ? Math.round(100 * stats.used / stats.issued) : 0], ['Unused', String(stats.unused)], ['Expired', '0']]} />}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."
         right={<Btn icon="download" href={`/api/admin/export?event=${slug}&kind=redemptions`}>Export CSV</Btn>} />

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, Btn, Caps, Chip, Field, MUTED, Note, PhonePreview, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
+import { AdminShell, Btn, Caps, Chip, Field, MUTED, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import { SoftBtn } from '../_kit';
@@ -26,15 +26,6 @@ export default function AttractSetup() {
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'Attract']} current="Journey" stage="01" right={<Btn href={`/e/${slug}`} icon="eye">Preview as guest</Btn>}
       aside={<>
-        <PhonePreview label="Landing preview (P1)" href={`/e/${slug}`}>
-          <div style={sx('background: #111111; color: #FFFFFF; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px')}>
-            <span style={{ fontSize: 10, color: '#BDBDBD' }}>{ev ? `${ev.name} · ${ev.dateEn} · ${ev.placeEn}` : '…'}</span>
-            <span style={sx('font-size: 24px; font-weight: 600; line-height: 1.1')}>Unlock your <span style={sx('background: #CEFF00; color: #111111; padding: 0 4px')}>move</span></span>
-            <span style={{ fontSize: 11, color: '#D4D4D4' }}>บัตรเดียว เล่นได้ทุกบูธ — ไม่ต้องกรอกซ้ำ</span>
-          </div>
-          <SoftBtn>Start your move</SoftBtn>
-          <SoftBtn dark={false}>มี CAPTURES ID แล้ว? เข้าสู่ระบบ</SoftBtn>
-        </PhonePreview>
         <div style={sx('display: flex; flex-direction: column; gap: 8px')}>
           <span style={{ display: 'flex', justifyContent: 'space-between' }}><Caps>LED preview (K1)</Caps><Link href="/booth/attract" style={{ fontSize: 12, color: MUTED }}>Open →</Link></span>
           <div style={sx('width: 200px; height: 300px; align-self: center; background: #111111; color: #FFFFFF; border: 6px solid #F2F8D9; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px')}>

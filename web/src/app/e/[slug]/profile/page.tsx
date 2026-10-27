@@ -1,10 +1,11 @@
 'use client';
 /** P7 — Profile tab = stage 08: common details, this event's details, points, results per quest (no offers section since 27 Oct). Design: design/project/P7-Rewards.dc.html */
+import { answerText, formOf, type Answers } from '@/data/form';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
-import { distanceOf, freqOf, maskPhone, moveTypeOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
+import { distanceOf, maskPhone, moveTypeOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
 import { GAMES, QUIZ, eventBySlug } from '@/data/sample';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -53,7 +54,8 @@ export default function Profile() {
   const j = demo.joined[slug];
   const reg = regOf(demo, slug);
   const dist = distanceOf(reg.distance);
-  const freq = freqOf(reg.freq);
+  const form = formOf(demo.journey[slug], slug);
+  const answers = (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {};
   const done = stagesDone(demo, slug);
   const count = Object.values(done).filter(Boolean).length;
   const mt = moveTypeOf(demo, QUIZ);
@@ -90,7 +92,7 @@ export default function Profile() {
           <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><NikeLogo size={22} />{e.name}</span>
           <h1 style={sx(`${H1}; font-size: 28px`)}>{t('โปรไฟล์ของฉัน')}</h1>
         </div>
-        <Chip kind="accent">{mt.type} · {dist.label}</Chip>
+        <Chip kind="accent">{mt.type}{reg.distance ? ` · ${dist.label}` : ''}</Chip>
       </header>
       <Main pad="14px 20px 16px" gap={12}>
         <Box title={t('ข้อมูลกลาง · CAPTURES ID')}
@@ -104,15 +106,8 @@ export default function Profile() {
 
         <Box title={t('ข้อมูลงานนี้')} right={<span style={sx('display: inline-flex; align-items: center; gap: 4px')}><Icon name="lock" size={13} />{t('แก้ไขไม่ได้')}</span>}>
           <Line k="Move Pass" v={j.passNo} />
-          <Line k={t('ระยะที่วิ่ง')} v={reg.distance ? dist.label : '—'} />
-          <Line k={t('วิ่งบ่อยแค่ไหน')} v={reg.freq ? t(freq.long, freq.longEn) : '—'} />
-          <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={reg.distance ? t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`) : '—'} />
-          <div style={sx('padding: 8px 0 2px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px')}>
-            <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ความสนใจ')}</span>
-            <div style={sx('display: flex; flex-wrap: wrap; gap: 6px')}>
-              {reg.interests.length ? reg.interests.map((i) => <Chip key={i}>{i}</Chip>) : <span style={{ fontSize: 14 }}>—</span>}
-            </div>
-          </div>
+          {form.map((q) => <Line key={q.id} k={lang === 'en' ? q.en || q.th : q.th} v={answerText(q, answers[q.id], lang === 'en')} />)}
+          {reg.distance && <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`)} />}
           <span style={sx('font-size: 13px; color: var(--muted); padding-top: 6px')}>{t('ข้อมูลผิด? แจ้งทีมงานที่ Register Booth')}</span>
         </Box>
 

@@ -115,17 +115,19 @@ def api_tests(p):
     # --- events: join needs the share consent, same pass on a repeat, leave, nothing crosses events
     r = g.act(type='event.join', slug=TRAIL, share=False, marketing=False)
     check(not r['ok'], 'event.join without share-with-brand is refused')
-    r = g.act(type='event.join', slug=TRAIL, answers={'interests': ['trail'], 'times': ['morning']}, share=True, marketing=True, source='hub')
+    r = g.act(type='event.join', slug=TRAIL, answers={'interests': ['nope'], 'times': 'morning'}, share=True, marketing=True, source='hub')
+    check(not r['ok'] and r['error'] == 'answer the required questions', 'event.join with answers that are not on the form is refused (required question)')
+    r = g.act(type='event.join', slug=TRAIL, answers={'interests': ['เดินป่า', 'nope'], 'times': '1–3 ครั้ง', 'extra': 'x'}, share=True, marketing=True, source='hub')
     s = g.state(); j = s['joined'].get(TRAIL, {})
     check(r['ok'] and j.get('passNo', '').startswith('#TRH-') and j['shareWithBrand'] and j['marketing'], 'event.join Trailhead → pass #TRH-…, consents kept')
-    check(s['extra'].get('idTrailheadAnswers') == {'interests': ['trail'], 'times': ['morning']}, 'Quick-join answers are kept')
+    check(s['extra'].get('idTrailheadAnswers') == {'interests': ['เดินป่า'], 'times': '1–3 ครั้ง'}, 'Quick-join answers kept, unknown options and questions dropped')
     first = j['passNo']
     r = g.act(type='event.join', slug=TRAIL, share=True, marketing=False)
     check(r['ok'] and g.state()['joined'][TRAIL]['passNo'] == first, 'Joining again resends the same pass (no duplicate)')
-    r = g.act(type='event.join', slug=NIKE, answers={'distance': '10K', 'freq': '3–4 ครั้ง', 'interests': ['Running']}, share=True, marketing=False, source='link')
+    r = g.act(type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '3-4', 'interests': ['Running']}, share=True, marketing=False, source='link')
     s = g.state()
     check(r['ok'] and s['joined'][NIKE]['passNo'].startswith('#NMV-') and s['points'].get(NIKE, 0) == 0, 'event.join Nike → Move Pass, 0 points')
-    check(s['extra'].get(f'reg:{NIKE}', {}).get('distance') == '10K', 'Registration answers are kept per event')
+    check(s['extra'].get(f'reg:{NIKE}', {}) == {'distance': '10k', 'freq': '3-4', 'interests': ['Running']}, 'Registration answers are kept per event')
     r = g.act(type='consent.set', slug=NIKE, kind='brand_marketing', on=True)
     check(r['ok'] and g.state()['joined'][NIKE]['marketing'] is True, 'consent.set brand_marketing on')
     r = g.act(type='consent.set', slug=NIKE, kind='brand_marketing', on=False)
@@ -369,6 +371,39 @@ def api_tests(p):
     r = best.act(type='reset', mode='best')
     check(r['ok'] and best.state()['points'][NIKE] == 70, 'Reset best → Best back with 70')
 
+    # --- R1 registration form: the event's own questions are editable; the guest form, R4 and the export follow
+    rows = admin.ctx.get(f'/api/admin/participants?event={NIKE}').json()['rows']
+    best_id = next(x['id'] for x in rows if x['nick'] == 'Best')
+    form0 = admin.ctx.get(f'/api/admin/participants?event={NIKE}&id={best_id}').json()['form']
+    check([q['id'] for q in form0] == ['distance', 'freq', 'interests'], 'R1: Nike asks distance, how often, interests (the designed default)')
+    bad = form0 + [{'id': 'x1', 'th': 'One option', 'en': '', 'type': 'single', 'required': False, 'options': [{'key': 'a', 'th': 'A', 'en': 'A'}]}]
+    r = admin.act(type='admin.form.save', slug=NIKE, form=bad)
+    check(not r['ok'] and 'at least 2 options' in r['error'], 'R1: a choice question with one option is refused')
+    r = admin.act(type='admin.form.save', slug=NIKE, form=form0 + [{'id': 'x2', 'th': ' ', 'en': 'No Thai', 'type': 'text', 'required': False, 'options': []}])
+    check(not r['ok'] and 'Thai' in r['error'], 'R1: a question without Thai text is refused')
+    shoe = {'id': 'shoe', 'th': 'ไซซ์รองเท้า', 'en': 'Shoe size', 'type': 'text', 'required': True, 'options': []}
+    r = admin.act(type='admin.form.save', slug=NIKE, form=[form0[0], shoe, form0[1], form0[2]])
+    f1 = best.state()['journey'][NIKE].get('form', [])
+    check(r['ok'] and [q['id'] for q in f1] == ['distance', 'shoe', 'freq', 'interests'], 'R1: a new required short-text question saved second')
+    nb = Guest(p); ph = '06' + STAMP + '4'
+    nb.act(type='auth.verify', phone=ph, code=CODE); nb.act(type='member.create', nickname='Form Check')
+    r = nb.act(type='event.join', slug=NIKE, answers={'distance': 'fun', 'freq': '1-2', 'interests': []}, share=True, marketing=False)
+    check(not r['ok'], 'A new guest must answer the new required question')
+    r = nb.act(type='event.join', slug=NIKE, answers={'distance': 'fun', 'freq': '1-2', 'interests': [], 'shoe': ' 42 '}, share=True, marketing=False)
+    check(r['ok'] and nb.state()['extra'][f'reg:{NIKE}'].get('shoe') == '42', "The guest's answer to the new question is kept (trimmed)")
+    rows = admin.ctx.get(f'/api/admin/participants?event={NIKE}').json()['rows']
+    fc = next(x['id'] for x in rows if x['nick'] == 'Form Check')
+    r = admin.act(type='admin.participant.answers', slug=NIKE, id=fc, answers={'distance': '', 'freq': '1-2', 'interests': [], 'shoe': '42'})
+    check(not r['ok'] and 'distance' in r['error'], 'R4: a correction that empties a required answer is refused')
+    r = admin.act(type='admin.participant.answers', slug=NIKE, id=fc, answers={'distance': 'half', 'freq': '1-2', 'interests': ['Running'], 'shoe': '43'})
+    d = admin.ctx.get(f'/api/admin/participants?event={NIKE}&id={fc}').json()
+    check(r['ok'] and d['raw'] == {'distance': 'half', 'freq': '1-2', 'interests': ['Running'], 'shoe': '43'} and nb.state()['extra'][f'reg:{NIKE}']['shoe'] == '43', 'R4: staff correct the answers; the guest sees the fix')
+    csv = admin.ctx.get(f'/api/admin/export?event={NIKE}&kind=guests').text()
+    check('Shoe size' in csv.splitlines()[0] and '43' in csv, 'D3: the guest export has one column per question')
+    r = admin.act(type='admin.form.save', slug=NIKE, form=form0)
+    check(r['ok'] and [q['id'] for q in best.state()['journey'][NIKE]['form']] == ['distance', 'freq', 'interests'], 'R1: form put back to the three questions')
+    nb.act(type='auth.verify', phone=ph, code=CODE, purpose='delete'); nb.act(type='member.delete')
+
     # --- W1 point rules and E4 / E6 event settings save to the database and reach the guest
     rules0 = best.state()['pointRules'][NIKE]
     check(sorted(r['stage'] for r in rules0) == ['03', '04', '07'] and next(r for r in rules0 if r['stage'] == '04')['points'] == 20, 'W1: the three earn rules come with the state')
@@ -567,11 +602,13 @@ def ui_tests(p):
         pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
         check('Welcome back, Mali B' in T(pg) and 'mali@example.com' in T(pg), 'P2: welcome back shows the common profile from CAPTURES ID')
         pg.get_by_role('button', name='ใช่ ข้อมูลถูกต้อง').click(); pg.wait_for_timeout(200)
-        check(pg.get_by_role('radio').count() >= 3, 'P2: then the event questions')
-        check(pg.get_by_role('radio', checked=True).count() == 0 and pg.get_by_role('button', name='Next').first.is_disabled(), 'P2: questions start unanswered and Next waits for distance + frequency')
-        pg.get_by_role('radio').nth(1).click(); pg.get_by_role('radio', name='3–4 ครั้ง').click()
+        check(pg.get_by_role('radio').count() == 4, 'P2: then the event questions, one per screen (distance first)')
+        check(pg.get_by_role('radio', checked=True).count() == 0 and pg.get_by_role('button', name='Next').first.is_disabled(), 'P2: a required question starts unanswered and Next waits for it')
+        pg.get_by_role('radio').nth(1).click()
         pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
-        check(pg.get_by_role('checkbox', checked=True).count() == 0, 'P2: interests start empty')
+        pg.get_by_role('radio', name='3–4 ครั้ง').click()
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
+        check(pg.get_by_role('checkbox', checked=True).count() == 0 and not pg.get_by_role('button', name='Next').first.is_disabled(), 'P2: optional interests start empty and can be skipped')
         pg.get_by_role('checkbox', name='Running').click()
         pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
         check(pg.get_by_role('button', name='Create my Move Pass').is_disabled(), 'P2: Move Pass needs the share consent')
@@ -790,6 +827,25 @@ def ui_tests(p):
         check(pf.get_by_label('Members').count() == 0, 'A2: an event team sees "not yours" on another event, and no Members in the rail')
         pf.close()
     section('A2 team sign-in', team_sign_in)
+
+    def form_editor():
+        pg2 = staff_page(b)
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/registration', wait_until='networkidle'); pg2.get_by_test_id('question').first.wait_for(timeout=15000)
+        check(pg2.get_by_test_id('question').count() == 3, 'R1: the three Nike questions are listed for editing')
+        pg2.get_by_role('button', name='Add a question').click()
+        pg2.get_by_label('Question 4 (Thai)').fill('ทีมโปรด'); pg2.get_by_label('Question 4 (English)').fill('Favourite team')
+        pg2.get_by_label('Question 4 option 1 (Thai)').fill('ทีม A'); pg2.get_by_label('Question 4 option 2 (Thai)').fill('ทีม B')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Save form').click()
+        pg2.get_by_text('Saved — the guest form asks these questions now.').wait_for(timeout=10000)
+        api = p.request.new_context(base_url=BASE)
+        f = api.get('/api/state').json()['journey'][NIKE].get('form', [])
+        check(len(f) == 4 and f[3]['en'] == 'Favourite team' and [o['th'] for o in f[3]['options']] == ['ทีม A', 'ทีม B'], 'R1 (screen): a question added and saved to the database')
+        pg2.get_by_role('button', name='Remove question 4').click()
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Save form').click()
+        pg2.wait_for_timeout(300)
+        check(len(api.get('/api/state').json()['journey'][NIKE].get('form', [])) == 3, 'R1 (screen): question removed again')
+        pg2.close()
+    section('R1 form editor', form_editor)
     b.close()
 
 with sync_playwright() as p:

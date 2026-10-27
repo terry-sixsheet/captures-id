@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import type { EventDetail } from '@/server/admin';
-import { AdminShell, ae, Btn, Chip, Note, PhonePreview, QR, Section, Setting, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, QR, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { regTabs } from '@/data/admin-events';
 import { useSlug } from '@/app/admin/events/_kit';
 
@@ -32,18 +32,7 @@ export default function RegistrationSettings() {
 
   return (
     <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Pass']} current="Registration" subtabs={regTabs(slug)} currentTab={ae('/registration/pass', slug)}
-      right={<Btn href={`/e/${slug}/pass`} icon="eye">Preview as guest</Btn>}
-      aside={
-        <PhonePreview label="Guest preview (P3)" href={`/e/${slug}/pass`}>
-          <div style={sx('background: #111111; color: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px')}>
-            <span style={sx('align-self: stretch; display: flex; justify-content: space-between; font-size: 11px')}><b style={{ fontWeight: 600 }}>{passName || 'Pass'}</b><span style={{ color: '#CEFF00' }}>● พร้อมใช้</span></span>
-            <QR size={96} pad={6} label="Pass QR (sample)" />
-            <b style={sx('font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums')}>#{(prefix || 'XXX').toUpperCase()}-03842</b>
-            <span style={{ fontSize: 10, color: '#BDBDBD' }}>Best · Half · โซน B</span>
-          </div>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>The QR is a signed token for this event only — no personal data inside.</span>
-        </PhonePreview>
-      }>
+      right={<Btn href={`/e/${slug}/pass`} icon="eye">Preview as guest</Btn>}>
       <TitleBlock title="02 Register — the pass" sub="The pass guests get the moment they join, and what happens on a duplicate or a lost phone."
         right={msg ? <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span> : undefined} />
       <Section title="Pass" sub="One pass per guest for this event; the CAPTURES ID stays the same across events." num={1}>

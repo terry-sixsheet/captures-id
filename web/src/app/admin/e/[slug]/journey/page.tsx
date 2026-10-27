@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, G3, INK, MUTED, Note, PhonePreview, Section, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, Btn, G3, INK, MUTED, Note, Section, TitleBlock, Toggle } from '@/components/admin/ui';
 import { J_STAGES, useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import { Always, Kpis, StageCode } from './_kit';
@@ -34,18 +34,6 @@ export default function JourneyPage() {
   return (
     <AdminShell crumbs={['Journey']} current="Journey"
       aside={<>
-        <PhonePreview label="Guest Quest map" href={`/e/${slug}/quests`}>
-          <div style={sx('display: flex; justify-content: space-between; align-items: baseline')}><b style={sx('font-size: 18px; font-weight: 500')}>Your journey</b><span style={{ fontSize: 11, color: '#5A5654' }}>{stagesOn} stages</span></div>
-          {J_STAGES.filter((s) => isOn(s.code)).map((s) => {
-            const fixed = s.code === '01' || s.code === '02';
-            return (
-              <div key={s.code} style={sx('display: flex; align-items: center; gap: 10px; background: #FFFFFF; border-radius: 14px; padding: 8px 10px')}>
-                <span style={{ width: 26, height: 26, borderRadius: 999, background: fixed ? '#231F20' : '#E7EDED', color: fixed ? '#FFFFFF' : '#231F20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 600, flex: 'none' }}>{s.code}</span>
-                <span style={sx('display: flex; flex-direction: column; line-height: 1.25')}><b style={sx('font-size: 13px; font-weight: 600')}>{s.name}</b><span style={{ fontSize: 11, color: '#5A5654' }}>{s.stage}</span></span>
-              </div>
-            );
-          })}
-        </PhonePreview>
         <Section title="Points, not prizes">
           <Note>A stage is simply done or not. If points are on for this event (W1), only Captures booth photos, Play and Game add points, which guests spend on coupons.</Note>
         </Section>

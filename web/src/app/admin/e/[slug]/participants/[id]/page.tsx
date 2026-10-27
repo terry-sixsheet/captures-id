@@ -6,18 +6,67 @@ import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting } from '@/components/admin/ui';
 import { MiniMedia, StageNum, useSlug } from '@/app/admin/events/_kit';
+import { answerText, missingAnswers, type Answers, type FormQuestion } from '@/data/form';
 
 type Consent = { kind: string; version: string; given: boolean; at: string | null };
 type Detail = {
   id: string; shared: boolean; nick: string; contact: string; passNo: string; joinedAt: string; source: string; group: string; zone: string; type: string; done: number; gallery: string; marketing: boolean; last: string;
   points: number; earned: number; spent: number; memberCode: string; email: string; birthYear: string; otherEvents: number;
-  platformConsent: { version: string; at: string } | null; consents: Consent[]; answers: { distance: string; freq: string; interests: string[] }; line: boolean;
+  platformConsent: { version: string; at: string } | null; consents: Consent[]; answers: { distance: string; freq: string; interests: string[] }; form: FormQuestion[]; raw: Answers; line: boolean;
   timeline: [string, string, string, string][]; quiz: { q: string; a: string }[]; media: { id: string; kind: string; index: number; gallery: string; frame: string; booth: string }[];
   retentionUntil: string | null; pointEntries: { at: string; what: string; points: number }[]; redemptions: { at: string; coupon: string; code: string; used: boolean; cost: number }[];
 };
 const CONSENT_LABEL: Record<string, string> = { share_with_brand: 'Share with the brand', brand_marketing: 'Marketing', display: 'Live Gallery display' };
 const BAND: Record<string, [string, string, string]> = { 'Half 21K': ['#DEFF4C', '#111111', 'HALF 21K'], Speed: ['#111111', '#DEFF4C', 'SPEED'], 'Nike Move': ['#FFFFFF', '#111111', 'NIKE MOVE'] };
 const KIND_LABEL: Record<string, string> = { photo: 'Photo', gif: 'GIF', ai: 'AI', video: 'Video' };
+
+const FIELD = 'height: 36px; border: 1px solid #E4E1DA; border-radius: 10px; background: #FFFFFF; padding: 0 10px; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box';
+
+/** 02 Register answers — staff can correct them (the guest can't); every correction is logged. */
+function AnswersBlock({ p, slug, onSaved }: { p: Detail; slug: string; onSaved: () => void }) {
+  const { act } = useDemo();
+  const [edit, setEdit] = useState<Answers | null>(null);
+  const [err, setErr] = useState('');
+  const save = async () => {
+    if (!edit) return;
+    const r = await act({ type: 'admin.participant.answers', slug, id: p.id, answers: edit });
+    if (!r.ok) { setErr(r.error ?? 'Could not save'); return; }
+    setEdit(null); setErr(''); onSaved();
+  };
+  const set = (id: string, v: string | string[]) => setEdit({ ...(edit ?? {}), [id]: v });
+  return (
+    <Section title="Registration answers (02)" sub={edit ? 'Correct what the guest answered — logged with your name' : 'From 02 Register'}>
+      {p.form.length === 0 && <Note>This event asks no questions of its own.</Note>}
+      {p.form.map((q) => (
+        <Setting key={q.id} label={q.en || q.th} sub={q.type === 'text' ? 'Short text' : q.type === 'multi' ? 'Multiple choice' : 'Single choice'}>
+          {!edit && <Chip>{answerText(q, p.raw[q.id], true)}</Chip>}
+          {edit && q.type === 'text' && <input aria-label={`Answer: ${q.en || q.th}`} value={String(edit[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} style={sx(FIELD)} />}
+          {edit && q.type === 'single' && (
+            <select aria-label={`Answer: ${q.en || q.th}`} value={String(edit[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} style={sx(FIELD)}>
+              <option value="">—</option>
+              {q.options.map((o) => <option key={o.key} value={o.key}>{o.en || o.th}</option>)}
+            </select>
+          )}
+          {edit && q.type === 'multi' && (
+            <span style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+              {q.options.map((o) => {
+                const list = Array.isArray(edit[q.id]) ? (edit[q.id] as string[]) : [];
+                return <label key={o.key} style={sx('display: inline-flex; align-items: center; gap: 4px; font-size: 13px')}><input type="checkbox" checked={list.includes(o.key)} onChange={(e) => set(q.id, e.target.checked ? [...list, o.key] : list.filter((x) => x !== o.key))} />{o.en || o.th}</label>;
+              })}
+            </span>
+          )}
+        </Setting>
+      ))}
+      {p.form.length > 0 && (
+        <div style={sx('display: flex; gap: 8px; align-items: center; flex-wrap: wrap')}>
+          {!edit && <Btn icon="pencil" onClick={() => setEdit({ ...p.raw })}>Correct answers</Btn>}
+          {edit && <><Btn kind="primary" icon="check" onClick={save}>{missingAnswers(p.form, edit).length ? 'Save (required answer missing)' : 'Save answers'}</Btn><Btn onClick={() => { setEdit(null); setErr(''); }}>Cancel</Btn></>}
+          {err && <span role="alert" style={{ fontSize: 13, color: '#A3341F' }}>{err}</span>}
+        </div>
+      )}
+    </Section>
+  );
+}
 
 function Header({ p }: { p: Detail }) {
   return (
@@ -47,9 +96,8 @@ export default function Participant360() {
   const [phone, setPhone] = useState<string | null>(null); // full number, only after "Show full number (logged)"
   const crumbs: [string, string][] = [['Participants', ae('/participants', slug)]];
 
-  useEffect(() => {
-    fetch(`/api/admin/participants?event=${slug}&id=${id}`).then((r) => r.json()).then((r) => setP(r.ok ? r : null)).catch(() => setP(null));
-  }, [slug, id]);
+  const load = () => fetch(`/api/admin/participants?event=${slug}&id=${id}`).then((r) => r.json()).then((r) => setP(r.ok ? r : null)).catch(() => setP(null));
+  useEffect(() => { load(); }, [slug, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (p === undefined) return <AdminShell crumbs={[...crumbs, '…']} current="Participants"><Note>Loading…</Note></AdminShell>;
   if (p === null) {
@@ -87,9 +135,8 @@ export default function Participant360() {
             </Setting>
           ))}
         </Section>
+        <AnswersBlock p={p} slug={slug} onSaved={load} />
         <Section title="Profile (08)">
-          <Setting label="Interests" sub="From 02 Register · multiple choice"><Chip>{p.answers.interests.length ? p.answers.interests.join(' · ') : '—'}</Chip></Setting>
-          <Setting label="Distance · how often" sub="From 02 Register"><Chip>{p.answers.distance} · {p.answers.freq}</Chip></Setting>
           <Setting label="LINE follow" sub={p.line ? 'Followed' : 'Not yet'}><Chip kind={p.line ? 'ok' : 'muted'}>{p.line ? 'Yes' : 'No'}</Chip></Setting>
         </Section>
       </>}>

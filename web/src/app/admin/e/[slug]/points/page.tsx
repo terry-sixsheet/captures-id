@@ -2,7 +2,7 @@
 /** W1 — Points: rules for this event, read from and saved to PointRule (admin.pointRules.save); the guest's C1 and P6 read the same numbers. Design: design/project/W1-PointRules.dc.html */
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Note, PhonePreview, Section, Setting, SoftCard, Stats, Table, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, Section, Setting, SoftCard, Stats, Table, TitleBlock } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
 import { eventBySlug } from '@/data/sample';
 import { useDemo, type PointRule } from '@/lib/demo';
@@ -52,20 +52,6 @@ export default function PointRules() {
   return (
     <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Point rules']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points')}
       aside={<>
-        <PhonePreview label="Guest preview (C1)" href={`/e/${slug}/points`}>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>C1 · แต้มและคูปอง</span>
-          <div style={{ background: '#111111', color: '#FFFFFF', borderRadius: 16, padding: 12 }}>
-            <span style={{ fontSize: 10, color: '#BDBDBD' }}>แต้มของงานนี้</span>
-            <b style={{ display: 'block', fontSize: 28, fontWeight: 600 }}>{demo.points[slug] ?? 0} <span style={{ fontSize: 12 }}>แต้ม</span></b>
-          </div>
-          <span style={{ fontSize: 11, fontWeight: 600 }}>ทำอะไรได้แต้ม</span>
-          {preview.map((e) => (
-            <SoftCard key={e.stage} style={{ flexDirection: 'row', justifyContent: 'space-between', fontSize: 11 }}>
-              <span>{e.stage === '04' ? 'ถ่ายรูปที่ตู้ CAPTURES' : e.stage === '03' ? 'เล่นที่ Play Booth' : 'เล่นเกม'}</span>
-              <b>{e.stage === '04' ? `+${e.points} / รอบ${e.cap ? ` · สูงสุด ${e.cap} รอบ` : ''}` : e.stage === '03' ? `+${e.points}` : `+${e.points} / เกม${e.cap ? ` · สูงสุด ${e.cap}` : ''}`}</b>
-            </SoftCard>
-          ))}
-        </PhonePreview>
         <Stats title="Points so far" sub={`This event only · ${event.name}`} rows={r ? [
           ['Points given', n(r.points.given)],
           ['Guests with points', `${n(r.points.guests)}${r.registered ? ` · ${Math.round((100 * r.points.guests) / r.registered)}%` : ''}`, r.registered ? Math.round((100 * r.points.guests) / r.registered) : 0],

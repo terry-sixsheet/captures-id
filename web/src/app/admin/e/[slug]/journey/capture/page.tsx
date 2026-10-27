@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, LINE, Note, PhonePreview, QR, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, LINE, Note, QR, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
 import { FRAMES, useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import { FrameArt } from '../_kit';
@@ -30,22 +30,7 @@ export default function CaptureSetup() {
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'Capture']} current="Journey" stage="04"
       right={<><Btn href={`/e/${slug}/captures`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
-      aside={<>
-        <PhonePreview label="Guest preview (P6)" href={`/e/${slug}/captures`}>
-          <b style={sx('font-size: 15px; font-weight: 600')}>เลือกกรอบรูป</b>
-          <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-            {FRAMES.filter((f) => on(f.key)).map((f) => (
-              <span key={f.key} style={sx('display: flex; width: 60px; flex-direction: column; gap: 4px')}><FrameArt kind={f.kind} bg={f.bg} fg={f.fg} label={f.label} /><span style={sx('font-size: 10px; text-align: center')}>{f.label}</span></span>
-            ))}
-          </div>
-          <div style={sx('background: #231F20; color: #FFFFFF; border-radius: 16px; padding: 10px; display: flex; align-items: center; gap: 10px')}>
-            <QR size={46} pad={3} label="Captures QR (sample)" />
-            <span style={sx('display: flex; flex-direction: column; font-size: 11px')}><b>QR ของคุณ</b><span style={{ color: '#E4E1DA' }}>โชว์ให้ตู้ CAPTURES สแกน</span></span>
-          </div>
-          {lgOn && <div style={sx('background: #FFFFFF; border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px')}><b style={sx('font-size: 11px; font-weight: 600')}>ส่งรูปขึ้น Live Gallery</b><span style={{ fontSize: 10, color: '#5A5654' }}>เลือกรูป · ติ๊กยินยอม · ทีมงานเลือกขึ้นจอ</span></div>}
-        </PhonePreview>
-        <Stats title="Capture so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (first photo ready)', n(r.perStage['04'])], ['Booth sessions', n(r.sessions.done)], ['Photos', n(r.media.photos)], ['Waiting to be claimed by phone', n(r.sessions.held)], ['Sent to the Live Gallery', n(r.perStage['06'])]] : [['Stage done', '…']]} />
-      </>}>
+      aside={<Stats title="Capture so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (first photo ready)', n(r.perStage['04'])], ['Booth sessions', n(r.sessions.done)], ['Photos', n(r.media.photos)], ['Waiting to be claimed by phone', n(r.sessions.held)], ['Sent to the Live Gallery', n(r.perStage['06'])]] : [['Stage done', '…']]} />}>
       <TitleBlock title="04 Capture — frames & Live Gallery"
         sub="Guests use the Captures booth tab: they show their QR, the CAPTURES booth scans it, takes the photos, and the photos come back to the phone. The same tab lets them send a photo to the Live Gallery (06)." />
       <Section title="Frames guests can pick" sub="Turn a frame off to hide it from guests; the booth gets the guest’s pick when it scans the QR. At least one frame stays on." num={1}>

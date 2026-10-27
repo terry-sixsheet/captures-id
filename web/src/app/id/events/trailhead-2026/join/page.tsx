@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BackHeader, Btn, ConsentRow, Icon, Main, Phone } from '@/components/guest/ui';
-import { fill, maskPhone, TRAIL_INTERESTS, TRAIL_TIMES } from '@/data/id-screens';
+import { fill, maskPhone } from '@/data/id-screens';
+import { formOf, missingAnswers, type Answers } from '@/data/form';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -12,19 +13,18 @@ import { Choice, GrantRow, Lead, MoreLink, Panel, StepActions, StepBody, Title }
 const SLUG = 'trailhead-2026';
 
 export default function QuickJoin() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { demo, act } = useDemo();
   const router = useRouter();
   const [step, setStep] = useState(1);
-  const [interests, setInterests] = useState<string[]>(['เดินป่า', 'แคมป์ปิ้ง']);
-  const [times, setTimes] = useState('');
+  const form = formOf(demo.journey[SLUG], SLUG);   // the event's own questions (R1)
+  const [ans, setAns] = useState<Answers>({});
   const [share, setShare] = useState(false);
   const [mkt, setMkt] = useState(false);
   const m = demo.member;
 
-  const toggle = (v: string) => setInterests((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
   const join = async () => {
-    const r = await act({ type: 'event.join', slug: SLUG, answers: { interests, times }, share, marketing: mkt, source: 'hub' });
+    const r = await act({ type: 'event.join', slug: SLUG, answers: ans, share, marketing: mkt, source: 'hub' });
     if (r.ok) router.push('/id');
   };
 
@@ -50,20 +50,30 @@ export default function QuickJoin() {
 
         {step === 2 && (
           <StepBody>
-            <Title>{t('2 คำถามของงานนี้')}</Title>
-            <div role="group" aria-label={t('สนใจกิจกรรมไหน · เลือกได้หลายข้อ')} style={sx('display: flex; flex-direction: column; gap: 10px')}>
-              <span style={sx('font-size: 15px; font-weight: 500')}>{t('สนใจกิจกรรมไหน · เลือกได้หลายข้อ')}</span>
-              <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-                {TRAIL_INTERESTS.map((o) => <Choice key={o.th} check selected={interests.includes(o.th)} onClick={() => toggle(o.th)}>{t(o.th, o.en)}</Choice>)}
-              </div>
-            </div>
-            <div role="radiogroup" aria-label={t('เคยเดินป่ากี่ครั้ง · เลือก 1 ข้อ')} style={sx('display: flex; flex-direction: column; gap: 10px; padding-top: 8px')}>
-              <span style={sx('font-size: 15px; font-weight: 500')}>{t('เคยเดินป่ากี่ครั้ง · เลือก 1 ข้อ')}</span>
-              <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-                {TRAIL_TIMES.map((o) => <Choice key={o.th} selected={times === o.th} onClick={() => setTimes(o.th)}>{t(o.th, o.en)}</Choice>)}
-              </div>
-            </div>
-            <StepActions onBack={() => setStep(1)}><Btn onClick={() => setStep(3)} disabled={interests.length === 0}>{t('ถัดไป')}</Btn></StepActions>
+            <Title>{t(`${form.length} คำถามของงานนี้`, `${form.length} question${form.length === 1 ? '' : 's'} from this event`)}</Title>
+            {form.map((q, i) => {
+              const label = lang === 'en' ? q.en || q.th : q.th;
+              const v = ans[q.id];
+              const list = Array.isArray(v) ? v : [];
+              return (
+                <div key={q.id} role={q.type === 'single' ? 'radiogroup' : 'group'} aria-label={label} style={sx(`display: flex; flex-direction: column; gap: 10px${i ? '; padding-top: 8px' : ''}`)}>
+                  <span style={sx('font-size: 15px; font-weight: 500')}>{label}{!q.required && <span style={{ color: 'var(--muted)', fontWeight: 400 }}> · {t('ไม่บังคับ', 'Optional')}</span>}</span>
+                  {q.type === 'text' ? (
+                    <input aria-label={label} value={typeof v === 'string' ? v : ''} maxLength={200} onChange={(e) => setAns({ ...ans, [q.id]: e.target.value })}
+                      style={sx('height: 48px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 0 14px; font: inherit; font-size: 16px; color: var(--fg)')} />
+                  ) : (
+                    <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+                      {q.options.map((o) => {
+                        const on = q.type === 'multi' ? list.includes(o.key) : v === o.key;
+                        const pick = () => setAns({ ...ans, [q.id]: q.type === 'multi' ? (on ? list.filter((x) => x !== o.key) : [...list, o.key]) : o.key });
+                        return <Choice key={o.key} check={q.type === 'multi'} selected={on} onClick={pick}>{lang === 'en' ? o.en || o.th : o.th}</Choice>;
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <StepActions onBack={() => setStep(1)}><Btn onClick={() => setStep(3)} disabled={missingAnswers(form, ans).length > 0}>{t('ถัดไป')}</Btn></StepActions>
           </StepBody>
         )}
 

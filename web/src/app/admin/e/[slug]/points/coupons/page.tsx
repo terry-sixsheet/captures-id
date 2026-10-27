@@ -3,7 +3,7 @@
  * The list is saved per event (data/coupons.ts) and is exactly what guests see in C1. Design: design/project/W2-Coupons.dc.html */
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Field, Note, PhonePreview, Section, Stats, Table, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Field, Note, Section, Stats, Table, TitleBlock, Toggle } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
 import { prefixFrom, redemptionsOf, useCoupons, type Coupon } from '@/data/coupons';
 import { eventBySlug } from '@/data/sample';
@@ -53,16 +53,6 @@ export default function Coupons() {
   return (
     <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Coupons']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points/coupons')}
       aside={<>
-        <PhonePreview label="What guests see (C1)" href={`/e/${slug}/points`}>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>แลกคูปอง · {event.name}</span>
-          {shown.map((x) => (
-            <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFFFFF', borderRadius: 14, padding: '8px 10px', gap: 8 }}>
-              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{x.th}</b><span style={{ fontSize: 10, color: '#5A5654' }}>{x.cost} แต้ม · เหลือ {x.left}</span></span>
-              <span style={{ fontSize: 10, background: x.left ? '#231F20' : '#E4E1DA', color: x.left ? '#FFFFFF' : '#5A5654', padding: '4px 10px', borderRadius: 999 }}>{x.left ? 'แลก' : 'หมด'}</span>
-            </div>
-          ))}
-          {shown.length === 0 && <span style={{ fontSize: 11, color: '#5A5654' }}>งานนี้ยังไม่มีคูปองให้แลก</span>}
-        </PhonePreview>
         <Stats title="Coupons" sub={`This event only · ${event.name}`}
           rows={[['Showing to guests', `${shown.length} of ${coupons.length}`], ['Left in stock', String(shown.reduce((s, c) => s + c.left, 0))], ['Lowest stock', lowest ? `${lowest.th} · ${lowest.left} left` : '—']]} />
       </>}>

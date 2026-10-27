@@ -2,6 +2,7 @@
  * Everything the app can ask the server to do — one message type per action, shared by the client (lib/demo.tsx → act())
  * and the server (server/actions.ts → run()). Keep this the single list; add a case in both places when you add one.
  */
+import type { Answers, FormQuestion } from '@/data/form';
 export type RegAnswers = Record<string, unknown>;
 
 export type Action =
@@ -42,6 +43,8 @@ export type Action =
   | { type: 'admin.participant.reveal'; slug: string; id: string } // R4 "Show full number (logged)"
   | { type: 'admin.member.reveal'; id: string } // A1
   | { type: 'admin.journey.save'; slug: string; journey: JourneyInput } // J1–J7 switches
+  | { type: 'admin.form.save'; slug: string; form: FormQuestion[] } // R1 — the event's own questions
+  | { type: 'admin.participant.answers'; slug: string; id: string; answers: Answers } // R4 — staff fix a guest's answers
   | { type: 'admin.event.create'; event: EventCreate } // E2
   | { type: 'admin.event.purge'; slug: string; confirm: string } // E4 danger zone: every guest record of the event
   // booth claim (H10)

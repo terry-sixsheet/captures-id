@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, Icon, Note, PhonePreview, Section, Setting, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, Icon, Note, Section, Setting, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
 import { AI_SOURCES } from '@/data/stage-screens';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
@@ -26,18 +26,7 @@ export default function AISetup() {
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'AI']} current="Journey" stage="05"
       right={<><Btn href={`/e/${slug}/ai`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
-      aside={<>
-        <PhonePreview label="Guest preview (T2a)" href={`/e/${slug}/ai`}>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>05 AI · custom page</span>
-          <b style={sx('font-size: 18px; font-weight: 500')}>Create your Nike world</b>
-          <div style={sx('height: 96px; border-radius: 14px; background: #1F2A44; color: #FFFFFF; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px')}>
-            <b style={{ fontSize: 13 }}>City Runner</b><span style={{ fontSize: 10, color: '#D4D4D4' }}>ธีมของงานนี้</span>
-          </div>
-          {AI_SOURCES.map((i) => <div key={i.key} style={sx('display: flex; align-items: center; gap: 8px; background: #FFFFFF; border-radius: 14px; padding: 8px 10px; font-size: 12px')}><Icon name={i.icon} size={14} />{i.th}</div>)}
-          <SoftBtn>สร้างรูป AI</SoftBtn>
-        </PhonePreview>
-        <Stats title="AI so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (AI image saved)', n(r.perStage['05'])]] : [['Stage done', '…']]} />
-      </>}>
+      aside={<Stats title="AI so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (AI image saved)', n(r.perStage['05'])]] : [['Stage done', '…']]} />}>
       <TitleBlock title="05 AI — custom AI page"
         sub="A full custom page made for each event by the CAPTURES team: guests upload a photo and the AI makes the result. Phone only — no AI booth at this event (Nike, 25 Oct)."
         right={<span style={sx('display: inline-flex; align-items: center; gap: 8px; font-size: 13px')}>Stage on <Toggle on={stageOn} onChange={toggleStage} label="05 AI on" /></span>} />

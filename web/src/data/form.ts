@@ -1,0 +1,84 @@
+/**
+ * 02 Register — each event's own questions (R1 edits them; the guest form P2, quick join H5, Profile P7, R4 and exports read them).
+ * Stored in Event.journey.form. An event that never saved a form uses its default below (the designed Nike / Trailhead questions).
+ * Answers are kept per participation as { [question id]: option key | option keys[] | text }.
+ * A question with id `distance` also sets the runner group and start zone (DISTANCES) — the Nike sample.
+ */
+import type { JourneyConfig } from '@/lib/state';
+import { DISTANCES, FREQS, INTERESTS } from './event-screens';
+import { TRAIL_INTERESTS, TRAIL_TIMES } from './id-screens';
+
+export type QuestionType = 'single' | 'multi' | 'text';
+export type FormOption = { key: string; th: string; en: string };
+export type FormQuestion = { id: string; th: string; en: string; type: QuestionType; required: boolean; options: FormOption[]; helpTh?: string; helpEn?: string };
+export type Answers = Record<string, string | string[]>;
+
+export const QUESTION_TYPES: { type: QuestionType; label: string }[] = [
+  { type: 'single', label: 'Single choice' }, { type: 'multi', label: 'Multiple choice' }, { type: 'text', label: 'Short text' },
+];
+
+const DEFAULTS: Record<string, FormQuestion[]> = {
+  'nike-move-bkk': [
+    { id: 'distance', th: 'What’s your distance?', en: 'What’s your distance?', type: 'single', required: true, helpTh: 'เราจะจัดกลุ่มนักวิ่งให้คุณ — เปลี่ยนได้ทีหลัง', helpEn: 'We put you in a runner group — you can change it later',
+      options: DISTANCES.map((d) => ({ key: d.key, th: d.label, en: d.label })) },
+    { id: 'freq', th: 'วิ่งบ่อยแค่ไหน?', en: 'How often do you run?', type: 'single', required: true, options: FREQS.map((f) => ({ key: f.key, th: f.th, en: f.en })) },
+    { id: 'interests', th: 'What do you want to see?', en: 'What do you want to see?', type: 'multi', required: false, helpTh: 'เลือกได้หลายข้อ — ช่วยให้ Nike รู้ว่าคุณสนใจอะไร', helpEn: 'Pick as many as you like — it helps Nike know what you’re into',
+      options: INTERESTS.map((i) => ({ key: i, th: i, en: i })) },
+  ],
+  'trailhead-2026': [
+    { id: 'interests', th: 'สนใจกิจกรรมไหน · เลือกได้หลายข้อ', en: 'What interests you · pick any', type: 'multi', required: true, options: TRAIL_INTERESTS.map((o) => ({ key: o.th, th: o.th, en: o.en })) },
+    { id: 'times', th: 'เคยเดินป่ากี่ครั้ง · เลือก 1 ข้อ', en: 'How often have you hiked · pick one', type: 'single', required: false, options: TRAIL_TIMES.map((o) => ({ key: o.th, th: o.th, en: o.en })) },
+  ],
+};
+
+/** The questions this event asks (saved form, or the designed default). */
+export function formOf(journey: JourneyConfig | undefined | null, slug: string): FormQuestion[] {
+  return journey?.form ?? DEFAULTS[slug] ?? [];
+}
+
+const answered = (v: string | string[] | undefined) => (Array.isArray(v) ? v.length > 0 : !!v && String(v).trim() !== '');
+
+/** Required questions without an answer (empty = the answers can be saved). */
+export function missingAnswers(form: FormQuestion[], a: Answers): string[] {
+  return form.filter((q) => q.required && !answered(a[q.id])).map((q) => q.id);
+}
+
+/** An answer in words, in the guest's language ('—' when not answered). */
+export function answerText(q: FormQuestion, v: string | string[] | undefined, en = false): string {
+  if (!answered(v)) return '—';
+  if (q.type === 'text') return String(v);
+  const keys = Array.isArray(v) ? v : [String(v)];
+  return keys.map((k) => { const o = q.options.find((x) => x.key === k); return o ? (en ? o.en || o.th : o.th) : k; }).join(' · ');
+}
+
+/** Keep only answers that fit the form (known questions, known options, trimmed text). */
+export function cleanAnswers(form: FormQuestion[], a: Answers): Answers {
+  const out: Answers = {};
+  for (const q of form) {
+    const v = a[q.id];
+    if (v === undefined) continue;
+    if (q.type === 'text') { const s = String(v).trim().slice(0, 200); if (s) out[q.id] = s; continue; }
+    const keys = (Array.isArray(v) ? v : [String(v)]).filter((k) => q.options.some((o) => o.key === k));
+    if (!keys.length) continue;
+    out[q.id] = q.type === 'single' ? keys[0] : Array.from(new Set(keys));
+  }
+  return out;
+}
+
+/** Check a form an organizer wants to save; returns an error in plain words, or '' when it is fine. */
+export function formProblem(form: FormQuestion[]): string {
+  if (form.length > 12) return 'At most 12 questions';
+  const ids = new Set<string>();
+  for (const q of form) {
+    if (!q.id || ids.has(q.id)) return 'Each question needs its own id';
+    ids.add(q.id);
+    if (!q.th.trim()) return 'Every question needs a Thai question';
+    if (!QUESTION_TYPES.some((t) => t.type === q.type)) return 'Unknown question type';
+    if (q.type !== 'text') {
+      if (q.options.length < 2) return `“${q.th}” needs at least 2 options`;
+      const keys = new Set(q.options.map((o) => o.key));
+      if (keys.size !== q.options.length || q.options.some((o) => !o.key || !o.th.trim())) return `“${q.th}” has an empty or repeated option`;
+    }
+  }
+  return '';
+}

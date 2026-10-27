@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, Icon, LINE, MUTED, MUTED2, PhonePreview, Section, Setting, SoftCard, Stats, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, Icon, LINE, MUTED, MUTED2, Section, Setting, SoftCard, Stats, TitleBlock } from '@/components/admin/ui';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import type { Reports } from '@/server/admin';
@@ -23,21 +23,7 @@ export default function ProfileSetup() {
 
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'Profile']} current="Journey" stage="08" right={<Btn href={`/e/${slug}/profile`} icon="eye">Preview as guest</Btn>}
-      aside={<>
-        <PhonePreview label="Guest preview (P7)" href={`/e/${slug}/profile`}>
-          <b style={sx('font-size: 20px; font-weight: 500')}>โปรไฟล์ของฉัน</b>
-          <SoftCard>
-            <span style={sx('display: flex; justify-content: space-between; font-size: 12px')}><b style={{ fontWeight: 600 }}>ข้อมูลจากการลงทะเบียน</b><span style={{ color: '#5A5654' }}>แก้ไขไม่ได้</span></span>
-            <span style={sx('font-size: 10px; color: #5A5654; line-height: 15px')}>Best · #NMV-03842 · 081-•••-4821<br />Half 21K · 3–4 ครั้ง/สัปดาห์ · โซน B</span>
-          </SoftCard>
-          <SoftCard>
-            <b style={sx('font-size: 12px; font-weight: 600')}>ผลจากแต่ละ Quest</b>
-            {QUEST_RESULTS.filter(([c]) => !off.includes(c)).map(([c, t]) => <span key={c} style={sx('display: flex; justify-content: space-between; font-size: 10px; color: #5A5654')}><span>{t}</span><b style={{ color: '#231F20' }}>…</b></span>)}
-          </SoftCard>
-          {pointsOn && <div style={sx('background: #111111; color: #FFFFFF; border-radius: 14px; padding: 10px; display: flex; justify-content: space-between; font-size: 11px')}><span>แต้มและคูปอง</span><b>→</b></div>}
-        </PhonePreview>
-        <Stats title="Profile so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (profile opened)', n(r.perStage['08'])], ['Marketing consent', `${r.marketingPct}%`, r.marketingPct], ['Top interest', r.topInterest ? `${r.topInterest.name} · ${r.topInterest.pct}%` : '—']] : [['Stage done', '…']]} />
-      </>}>
+      aside={<Stats title="Profile so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (profile opened)', n(r.perStage['08'])], ['Marketing consent', `${r.marketingPct}%`, r.marketingPct], ['Top interest', r.topInterest ? `${r.topInterest.name} · ${r.topInterest.pct}%` : '—']] : [['Stage done', '…']]} />}>
       <TitleBlock title="08 Profile — details + results per quest"
         sub="One page that is both the Profile tab and stage 08: what the guest registered (read-only), one result card for each stage that is on, and points & coupons when they are on. Always on — it is the guest’s own tab." />
       <Section title="Registration details (read-only)" sub="From 02 Register. Guests can’t edit them here; common fields change in My CAPTURES ID (H3)." num={1}>

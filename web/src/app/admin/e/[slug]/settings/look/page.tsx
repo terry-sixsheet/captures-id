@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import type { EventDetail } from '@/server/admin';
-import { AdminShell, ae, Btn, Field, Icon, Note, PhonePreview, Section, Setting, Stats, TitleBlock, ToggleRow } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Field, Icon, Note, Section, Setting, Stats, TitleBlock, ToggleRow } from '@/components/admin/ui';
 import { useSlug } from '@/app/admin/events/_kit';
 
 const SOURCE_LABEL: Record<string, string> = { link: 'Direct link / QR', booth: 'Booth QR at the venue', hub: 'CAPTURES ID events hub', claim: 'Claimed booth photos (H10)' };
@@ -33,36 +33,10 @@ export default function EventLook() {
   const total = Object.values(ev.sources).reduce((s, x) => s + x, 0);
   const sources = Object.entries(ev.sources).sort((a, b) => b[1] - a[1]).map(([k, v]) => [SOURCE_LABEL[k] ?? k, `${v}${total ? ` · ${Math.round((100 * v) / total)}%` : ''}`, total ? Math.round((100 * v) / total) : 0] as const);
 
-  const preview = (
-    <PhonePreview label="Guest preview" href={`/e/${slug}`}>
-      <span style={{ fontSize: 11, color: '#5A5654' }}>CAPTURES ID · events hub (H1)</span>
-      {ev.isPublic ? (
-        <div style={sx('display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #FFFFFF')}>
-          <div style={{ background: `url(${look.cover}) center / cover, ${look.bg}`, color: look.fg, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 84, justifyContent: 'space-between' }}>
-            <span style={sx('display: flex; justify-content: space-between; align-items: center')}>
-              <span style={sx('font-size: 10px; font-weight: 700; letter-spacing: 0.06em')}>{look.mark === 'nike' ? 'NIKE' : (look.word ?? ev.brand.toUpperCase())}</span>
-              <span style={{ fontSize: 9, background: look.accent, color: '#111111', padding: '2px 6px', borderRadius: 999 }}>{ev.status === 'live' ? 'กำลังจัด · วันนี้' : ev.status === 'ended' ? 'จบแล้ว' : 'เปิดลงทะเบียน'}</span>
-            </span>
-            <b style={sx('font-size: 15px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.4)')}>{name || ev.name}</b>
-          </div>
-          <span style={sx('padding: 8px 12px; font-size: 10px; color: #5A5654')}>{ev.dateTh} · {ev.placeTh}</span>
-        </div>
-      ) : (
-        <div style={sx('border: 1px dashed #77726F; border-radius: 16px; padding: 12px; font-size: 11px; color: #5A5654; display: flex; gap: 6px; align-items: center')}>
-          <Icon name="lock" size={14} />Private — not listed on the events hub. Only the link or QR opens it.
-        </div>
-      )}
-      <span style={sx('font-size: 11px; color: #5A5654; padding-top: 6px')}>Landing (P1) · {link}</span>
-      <div style={{ background: look.bg, color: look.fg, borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={sx('font-size: 20px; font-weight: 600')}>Unlock your <span style={{ background: look.accent, color: '#111111', padding: '0 4px' }}>move</span></span>
-        <span style={{ fontSize: 10, opacity: 0.8 }}>{ev.dateTh} · {ev.placeTh}</span>
-      </div>
-    </PhonePreview>
-  );
 
   return (
     <AdminShell crumbs={[['Event settings', ae('/settings', slug)], 'Look & link']} current="Event settings"
-      aside={<>{preview}<Stats title="Where guests came from" sub={`${total} joined · ${ev.name}`} rows={sources.length ? sources : [['No one has joined yet', '—']]} /></>}>
+      aside={<><Stats title="Where guests came from" sub={`${total} joined · ${ev.name}`} rows={sources.length ? sources : [['No one has joined yet', '—']]} /></>}>
       <TitleBlock title="Event look & link"
         sub="How this event looks to guests and where they find it. CAPTURES ID pages (events hub, sign-in, My CAPTURES ID) keep the CAPTURES look; the event’s own pages use the look set here."
         right={msg ? <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span> : undefined} />

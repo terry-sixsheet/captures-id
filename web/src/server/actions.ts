@@ -11,6 +11,8 @@ import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
 import { MAIN_EVENT, hm } from './state';
 import { seedBest } from './seed-data';
+import { cleanAnswers, formOf, formProblem, missingAnswers, type Answers } from '@/data/form';
+import type { JourneyConfig } from '@/lib/state';
 import { staffFor, staffSignIn, staffSignOut } from './staff';
 import { revealPhone } from './admin';
 import { revealMemberPhone } from './admin2';
@@ -162,7 +164,14 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'event.join': {
       const id = need();
       if (!a.share) return fail('share_with_brand is required to join');
-      await join(id, a.slug, a.answers ?? {}, a.share, a.marketing, a.source ?? 'hub');
+      const evj = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!evj) return fail('event');
+      const form = formOf(evj.journey as JourneyConfig, a.slug);
+      const given = cleanAnswers(form, (a.answers ?? {}) as Answers);
+      const prevP = await participation(id, a.slug);
+      if (!prevP && missingAnswers(form, given).length) return fail('answer the required questions');
+      const keep = prevP && !Object.keys(given).length ? ((prevP as unknown as { answers: Answers }).answers ?? {}) : given; // joining again without answers keeps the earlier ones
+      await join(id, a.slug, form.length ? keep : (a.answers ?? {}), a.share, a.marketing, a.source ?? 'hub');
       return ok();
     }
     case 'event.leave': {
@@ -392,13 +401,43 @@ export async function run(a: Action): Promise<ActionResult> {
       const j = a.journey;
       const stagesOff = (j.stagesOff ?? []).filter((s) => ['03', '05', '06', '07'].includes(s)); // 01, 02, 04 Capture and 08 Profile are always on
       const clean = (xs: string[] | undefined) => (xs ? Array.from(new Set(xs.map(String))) : undefined);
-      const journey = { stagesOff, frames: clean(j.frames), games: clean(j.games), playGames: clean(j.playGames) };
+      const kept = { ...((event.journey ?? {}) as Record<string, unknown>) }; // other settings stored with the journey (e.g. the R1 form) stay
+      const journey = { ...kept, stagesOff, frames: clean(j.frames), games: clean(j.games), playGames: clean(j.playGames) };
       if (journey.frames && journey.frames.length === 0) return fail('at least one frame');
       if (journey.playGames && journey.playGames.length === 0) return fail('at least one booth game');
       if (journey.games && journey.games.length === 0) return fail('at least one game');
       await db.event.update({ where: { id: event.id }, data: { journey: JSON.parse(JSON.stringify(journey)) as Prisma.InputJsonValue } });
       const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
       await db.auditLog.create({ data: { actor, action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
+      return ok();
+    }
+    case 'admin.form.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const form = (a.form ?? []).map((q) => ({
+        id: String(q.id).trim(), th: String(q.th ?? '').trim(), en: String(q.en ?? '').trim(), type: q.type, required: !!q.required,
+        options: q.type === 'text' ? [] : (q.options ?? []).map((o) => ({ key: String(o.key).trim(), th: String(o.th ?? '').trim(), en: String(o.en ?? '').trim() })),
+        ...(q.helpTh ? { helpTh: String(q.helpTh).trim() } : {}), ...(q.helpEn ? { helpEn: String(q.helpEn).trim() } : {}),
+      }));
+      const problem = formProblem(form);
+      if (problem) return fail(problem);
+      const journey = { ...((event.journey ?? {}) as Record<string, unknown>), form };
+      await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
+      await db.auditLog.create({ data: { actor, action: 'admin.form.save', detail: { slug: a.slug, what: `Registration form: ${form.length} question${form.length === 1 ? '' : 's'} (${form.map((q) => q.en || q.th).join(' · ')})` } } });
+      return ok();
+    }
+    case 'admin.participant.answers': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      const p = event ? await db.eventParticipation.findFirst({ where: { id: a.id, eventId: event.id } }) : null;
+      if (!event || !p) return fail('participant');
+      const form = formOf(event.journey as JourneyConfig, a.slug);
+      // the form's questions take what staff sent (an empty one is cleared); answers to questions no longer on the form stay
+      const old = Object.entries((p.answers ?? {}) as Answers).filter(([k]) => !form.some((q) => q.id === k));
+      const answers = { ...Object.fromEntries(old), ...cleanAnswers(form, a.answers ?? {}) };
+      const missing = missingAnswers(form, answers);
+      if (missing.length) return fail(`required: ${missing.join(', ')}`);
+      await db.eventParticipation.update({ where: { id: p.id }, data: { answers: answers as Prisma.InputJsonValue } });
+      await db.auditLog.create({ data: { actor, action: 'admin.participant.answers', detail: { slug: a.slug, participationId: p.id, what: `Corrected a guest's registration answers (${p.passNo})` } } });
       return ok();
     }
     case 'admin.event.create': {

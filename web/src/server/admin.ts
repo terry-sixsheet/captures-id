@@ -4,6 +4,8 @@
  * Rules: a brand sees a guest's common fields only while share_with_brand is given; staff see the nickname and a masked phone.
  * No team sign-in yet (A2 is a later step) — every reader is treated as the event team (docs/decisions.md, 28 Oct 2026).
  */
+import { formOf, type Answers as FormAnswers } from '../data/form';
+import type { JourneyConfig } from '../lib/state';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
 import { DISTANCES, FRAMES, FREQS } from '../data/event-screens';
@@ -158,6 +160,9 @@ export async function participantDetail(slug: string, id: string) {
       return { kind, version: c?.version ?? (kind === 'share_with_brand' ? event.shareVersion : kind === 'brand_marketing' ? event.mktVersion : 'v1.0'), given: c?.given ?? false, at: c ? hm(c.given ? c.givenAt : c.withdrawnAt ?? c.givenAt) : null };
     }),
     answers: { distance: dist?.label ?? '—', freq: freq?.longEn ?? '—', interests: ans.interests ?? [] },
+    // R4: every question of this event's form with the guest's answer (raw values too, so staff can correct them)
+    form: formOf(event.journey as JourneyConfig, slug),
+    raw: (p.answers ?? {}) as FormAnswers,
     line: prefs.line === true,
     timeline,
     quiz: QUIZ.map((q, i) => ({ q: q.q, a: quizAnswers[i] ?? '—' })),
@@ -224,6 +229,11 @@ export async function reportsOf(slug: string) {
     points: { given: pointsGiven, fromBooth, guests: guestsWithPoints, spent, average: guestsWithPoints ? Math.round(pointsGiven / guestsWithPoints) : 0 },
     coupons: { issued: codes.length, used: codes.filter((c) => c.status === 'used').length },
     groups, moveTypes, quizTop, perHour,
+    // R1: how guests answered each choice question of the form
+    answers: formOf(event.journey as JourneyConfig, slug).filter((q) => q.type !== 'text').map((q) => ({
+      id: q.id, q: q.en || q.th,
+      rows: q.options.map((o) => { const n = ps.filter((p) => { const v = ((p.answers ?? {}) as FormAnswers)[q.id]; return Array.isArray(v) ? v.includes(o.key) : v === o.key; }).length; return { label: o.en || o.th, n, pct: pct(n, registered) }; }),
+    })),
     games: { plays: gamePlays.length, players: ps.filter((p) => p.attempts.some((a) => a.stage === '07')).length, bestTap },
     profileOpened: perStage['08'], marketingPct: pct(ps.filter((p) => given(p, 'brand_marketing')).length, registered),
     topInterest: topInterest ? { name: topInterest[0], pct: pct(topInterest[1], registered) } : null,

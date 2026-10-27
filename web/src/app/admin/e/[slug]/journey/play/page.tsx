@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, INK, LINE, MUTED, PhonePreview, Section, Setting, SoftCard, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, INK, LINE, MUTED, Section, Setting, SoftCard, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
 import { QUIZ } from '@/data/sample';
 import { PLAY_GAMES } from '@/data/stage-screens';
 import { useAe } from '@/data/admin-journey';
@@ -31,15 +31,7 @@ export default function PlaySetup() {
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'Play']} current="Journey" stage="03"
       right={<><Btn href={`/e/${slug}/play`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
-      aside={<>
-        <PhonePreview label="Guest preview (T5a)" href={`/e/${slug}/play`}>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>03 · Play</span>
-          <b style={sx('font-size: 18px; font-weight: 500')}>เลือกเกมที่จะเล่นที่บูธ</b>
-          {PLAY_GAMES.filter((g) => on(g.key)).map((g) => <SoftCard key={g.key} style={{ border: '1px solid #E4E1DA' }}><b style={{ fontSize: 12, fontWeight: 600 }}>{g.name}</b><span style={{ fontSize: 10, color: '#5A5654' }}>{g.th}</span></SoftCard>)}
-          <SoftBtn>เล่นที่บูธเสร็จแล้ว · ไปต่อ</SoftBtn>
-        </PhonePreview>
-        <Stats title="Play so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (staff QR scanned)', n(r.perStage['03'])], ['Quiz finished', n(r.quizDone)], ...r.moveTypes.map((m) => [m.type, `${m.pct}%`, m.pct] as const)] : [['Stage done', '…']]} />
-      </>}>
+      aside={<Stats title="Play so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (staff QR scanned)', n(r.perStage['03'])], ['Quiz finished', n(r.quizDone)], ...r.moveTypes.map((m) => [m.type, `${m.pct}%`, m.pct] as const)] : [['Stage done', '…']]} />}>
       <TitleBlock title="03 Play — booth games, quiz, staff QR"
         sub="The game itself is offline at the Play Booth. Guests pick it from a fixed list on their phone (T5a), play with staff, answer the quiz, then scan the staff’s result QR (B7) to see their Move Type. Not for prizes."
         right={<span style={sx('display: inline-flex; align-items: center; gap: 8px; font-size: 13px')}>Stage on <Toggle on={stageOn} onChange={toggleStage} label="03 Play on" /></span>} />

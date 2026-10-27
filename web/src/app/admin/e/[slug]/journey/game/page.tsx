@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, G3, Icon, LINE, MUTED, Note, PhonePreview, Section, Setting, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, G3, Icon, LINE, MUTED, Note, Section, Setting, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
 import { J_GAMES, useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import type { Reports } from '@/server/admin';
@@ -30,20 +30,7 @@ export default function GameSetup() {
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'Game']} current="Journey" stage="07"
       right={<><Btn href={`/e/${slug}/games`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
-      aside={<>
-        <PhonePreview label="Guest preview (T6a)" href={`/e/${slug}/games`}>
-          <span style={{ fontSize: 11, color: '#5A5654' }}>07 Game</span>
-          <b style={sx('font-size: 18px; font-weight: 500')}>เลือกเกมที่อยากเล่น</b>
-          {J_GAMES.filter((g) => on(g.key)).map((g) => (
-            <div key={g.key} style={sx('display: flex; align-items: center; gap: 8px; background: #FFFFFF; border-radius: 14px; padding: 8px 10px')}>
-              <span style={sx('width: 30px; height: 30px; border-radius: 10px; background: #F2F8D9; display: flex; align-items: center; justify-content: center; flex: none')}><Icon name={g.icon} size={15} /></span>
-              <span style={sx('flex: 1; display: flex; flex-direction: column')}><b style={sx('font-size: 12px; font-weight: 600')}>{g.name}</b><span style={{ fontSize: 10, color: '#5A5654' }}>ประเภท: {g.th}</span></span>
-              <span style={sx('height: 26px; padding: 0 10px; border-radius: 999px; background: #231F20; color: #FFFFFF; font-size: 11px; display: flex; align-items: center')}>เล่น</span>
-            </div>
-          ))}
-        </PhonePreview>
-        <Stats title="Game so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (one game played)', n(r.perStage['07'])], ['Plays', n(r.games.plays)], ['Players', n(r.games.players)], ['Tap challenge best', n(r.games.bestTap)]] : [['Stage done', '…']]} />
-      </>}>
+      aside={<Stats title="Game so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (one game played)', n(r.perStage['07'])], ['Plays', n(r.games.plays)], ['Players', n(r.games.players)], ['Tap challenge best', n(r.games.bestTap)]] : [['Stage done', '…']]} />}>
       <TitleBlock title="07 Game — 4 game types, free play"
         sub="Online mini-games on the guest’s phone, plus the Game Booth (K4). Free play: no chances, no prizes. Guests see their result after every game; the best of each game is kept in their profile."
         right={<span style={sx('display: inline-flex; align-items: center; gap: 8px; font-size: 13px')}>Stage on <Toggle on={stageOn} onChange={toggleStage} label="07 Game on" /></span>} />

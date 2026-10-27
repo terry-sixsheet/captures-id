@@ -4,25 +4,25 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CapturesLogo, Chip, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
-import { DISTANCES, FREQS, INTERESTS, maskPhone, nowHM, regOf, type RegAnswers } from '@/data/event-screens';
+import { DISTANCES, maskPhone, nowHM } from '@/data/event-screens';
+import { formOf, missingAnswers, type Answers, type FormQuestion } from '@/data/form';
 import { useDemo, type DemoState } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { OtpField, StepTag, useSlug } from '../pass/_kit';
 
-const TOTAL = 6;
-
-/** Running-track progress: 6 dots, a bolt runner and a finish flag. */
-function Track({ step }: { step: number }) {
+/** Running-track progress: one dot per step, a bolt runner and a finish flag. */
+function Track({ step, total }: { step: number; total: number }) {
   const { t } = useLang();
-  const run = `${(step - 1) * 20}%`;
+  const gap = 100 / Math.max(1, total - 1);
+  const run = `${(step - 1) * gap}%`;
   return (
-    <div role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step} aria-label={t('ขั้น {{stepNo}} จาก 6').replace('{{stepNo}}', String(step))}
+    <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step} aria-label={t('ขั้น {{stepNo}} จาก 6').replace('{{stepNo}}', String(step)).replace('6', String(total))}
       style={sx('position: relative; height: 28px; margin: 0 14px 0 4px')}>
       <span style={sx('position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 999px; background: var(--track)')} />
       <span style={{ position: 'absolute', left: 0, top: 12, height: 4, borderRadius: 999, background: 'var(--fg)', width: run, transition: 'width .25s' }} />
-      {Array.from({ length: TOTAL }, (_, i) => (
-        <span key={i} style={{ position: 'absolute', left: `calc(${i * 20}% - 5px)`, top: 9, width: 10, height: 10, borderRadius: 999, background: step >= i + 1 ? 'var(--fg)' : 'var(--line)' }} />
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} style={{ position: 'absolute', left: `calc(${i * gap}% - 5px)`, top: 9, width: 10, height: 10, borderRadius: 999, background: step >= i + 1 ? 'var(--fg)' : 'var(--line)' }} />
       ))}
       <span style={{ position: 'absolute', left: `calc(${run} - 14px)`, top: 0, width: 28, height: 28, borderRadius: 999, background: 'var(--lime)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg)', transition: 'left .25s' }}>
         <Icon name="bolt" size={14} sw={2.4} />
@@ -55,6 +55,59 @@ function CapTag() {
   const { t } = useLang();
   return <StepTag><CapturesLogo size={22} />{t('ข้อมูลกลาง · ใช้ได้ทุกงาน')}</StepTag>;
 }
+/** One registration question (R1): single choice, multiple choice or short text. The `distance` question keeps its runner-group cards. */
+function Question({ q, value, onChange }: { q: FormQuestion; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
+  const { t, lang } = useLang();
+  const label = lang === 'en' ? q.en || q.th : q.th;
+  const opt = (o: FormQuestion['options'][number]) => (lang === 'en' ? o.en || o.th : o.th);
+  const help = lang === 'en' ? q.helpEn || q.helpTh : q.helpTh;
+  const list = Array.isArray(value) ? value : [];
+  return (
+    <>
+      <Title>{label}</Title>
+      {(help || !q.required) && <Sub>{help ?? ''}{!q.required && <span style={{ color: 'var(--muted)' }}>{help ? ' · ' : ''}{t('ไม่บังคับ', 'Optional')}</span>}</Sub>}
+      {q.type === 'text' && (
+        <input aria-label={label} value={typeof value === 'string' ? value : ''} maxLength={200} onChange={(e) => onChange(e.target.value)} style={sx(FIELD)} />
+      )}
+      {q.type === 'single' && q.id === 'distance' && (
+        <div role="radiogroup" aria-label={label} style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px')}>
+          {q.options.map((o) => {
+            const on = value === o.key;
+            const d = DISTANCES.find((x) => x.key === o.key);
+            return (
+              <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.key)}
+                style={sx(`${on ? 'border: 2px solid var(--fg); background: var(--accent)' : 'border: 1px solid var(--line); background: var(--surface)'}; border-radius: 24px; padding: 14px; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; cursor: pointer; color: var(--fg)`)}>
+                <span style={sx('display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 18px; font-weight: 600')}>
+                  {d?.name ?? opt(o)}{on && <span aria-hidden="true" style={sx('width: 10px; height: 10px; border-radius: 999px; background: var(--fg); flex: none')} />}
+                </span>
+                {d && <span style={sx('font-size: 13px; color: var(--muted)')}>{t(d.sub, d.subEn)}</span>}
+                {d && (
+                  <span style={sx('width: 100%; height: 6px; border-radius: 999px; background: var(--track); margin-top: auto; display: flex')}>
+                    <span style={{ width: `${d.bar}%`, borderRadius: 999, background: on ? 'var(--fg)' : 'var(--fg-2)' }} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {q.type === 'single' && q.id !== 'distance' && (
+        <div role="radiogroup" aria-label={label} style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+          {q.options.map((o) => <Pill key={o.key} role="radio" on={value === o.key} onClick={() => onChange(o.key)}>{opt(o)}</Pill>)}
+        </div>
+      )}
+      {q.type === 'multi' && (
+        <div role="group" aria-label={label} style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+          {q.options.map((o) => {
+            const on = list.includes(o.key);
+            return <Pill key={o.key} role="checkbox" on={on} onClick={() => onChange(on ? list.filter((x) => x !== o.key) : [...list, o.key])}>{opt(o)}</Pill>;
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
 function NikeTag() {
   const { t } = useLang();
   return <span style={sx('display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500')}><NikeLogo size={25} />{t('คำถามของงานนี้')}</span>;
@@ -91,7 +144,11 @@ export default function Register() {
   const [birth, setBirth] = useState('');
   const [gender, setGender] = useState<DemoState['member']['gender']>('ไม่ระบุ');
   const [policy, setPolicy] = useState(false);
-  const [ans, setAns] = useState<RegAnswers>(() => regOf(demo, slug));
+  const form = formOf(demo.journey[slug], slug);
+  const TOTAL = 4 + form.length;
+  const CONSENTS = TOTAL;
+  const saved = () => (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {};
+  const [ans, setAns] = useState<Answers>(saved);
   // New guests tick both consents themselves; a returning guest sees what they chose before
   const [share, setShare] = useState(already?.shareWithBrand ?? false);
   const [marketing, setMarketing] = useState(already?.marketing ?? false);
@@ -101,7 +158,7 @@ export default function Register() {
   useEffect(() => {
     if (step !== 1) return;
     setPhone(demo.signedIn ? demo.member.phone : '');
-    setAns(regOf(demo, slug));
+    setAns(saved());
     setShare(demo.joined[slug]?.shareWithBrand ?? false);
     setMarketing(demo.joined[slug]?.marketing ?? false);
   }, [demo.signedIn, demo.member.phone, regKey, demo.joined[slug]?.marketing]);
@@ -137,7 +194,7 @@ export default function Register() {
           <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>{t('ขั้น {{stepNo}} จาก 6').replace('{{stepNo}}', String(step))}</span>
           <NikeLogo size={27} />
         </div>
-        <Track step={step} />
+        <Track step={step} total={TOTAL} />
       </header>
       <main style={sx('flex: 1; padding: 20px 20px 24px; display: flex; flex-direction: column')}>
         {step === 1 && (
@@ -246,52 +303,18 @@ export default function Register() {
           </Step>
         )}
 
-        {step === 4 && (
-          <Step>
-            <NikeTag />
-            <Title>What’s your distance?</Title>
-            <Sub>{t('เราจะจัดกลุ่มนักวิ่งให้คุณ — เปลี่ยนได้ทีหลัง')}</Sub>
-            <div role="radiogroup" aria-label="What’s your distance?" style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px')}>
-              {DISTANCES.map((d) => {
-                const on = ans.distance === d.key;
-                return (
-                  <button key={d.key} type="button" role="radio" aria-checked={on} onClick={() => setAns({ ...ans, distance: d.key })}
-                    style={sx(`${on ? 'border: 2px solid var(--fg); background: var(--accent)' : 'border: 1px solid var(--line); background: var(--surface)'}; border-radius: 24px; padding: 14px; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; color: var(--fg); cursor: pointer`)}>
-                    <span style={sx('display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 18px; font-weight: 600')}>
-                      {d.name}{on && <span aria-hidden="true" style={sx('width: 10px; height: 10px; border-radius: 999px; background: var(--fg); flex: none')} />}
-                    </span>
-                    <span style={sx('font-size: 13px; color: var(--muted)')}>{t(d.sub, d.subEn)}</span>
-                    <span style={sx('width: 100%; height: 6px; border-radius: 999px; background: var(--track); margin-top: auto; display: flex')}>
-                      <span style={{ width: `${d.bar}%`, borderRadius: 999, background: on ? 'var(--fg)' : 'var(--fg-2)' }} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <span id="freq-q" style={sx('font-size: 15px; font-weight: 500')}>{t('วิ่งบ่อยแค่ไหน?')}</span>
-            <div role="radiogroup" aria-labelledby="freq-q" style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-              {FREQS.map((f) => <Pill key={f.key} role="radio" on={ans.freq === f.key} onClick={() => setAns({ ...ans, freq: f.key })}>{t(f.th, f.en)}</Pill>)}
-            </div>
-            <Nav onBack={back} onNext={next} next="Next" disabled={!ans.distance || !ans.freq} />
-          </Step>
-        )}
+        {step > 3 && step < CONSENTS && (() => {
+          const q = form[step - 4];
+          return (
+            <Step key={q.id}>
+              <NikeTag />
+              <Question q={q} value={ans[q.id]} onChange={(v) => setAns({ ...ans, [q.id]: v })} />
+              <Nav onBack={back} onNext={next} next="Next" disabled={missingAnswers([q], ans).length > 0} />
+            </Step>
+          );
+        })()}
 
-        {step === 5 && (
-          <Step>
-            <NikeTag />
-            <Title>What do you want to see?</Title>
-            <Sub>{t('เลือกได้หลายข้อ — ช่วยให้ Nike รู้ว่าคุณสนใจอะไร')}</Sub>
-            <div role="group" aria-label="What do you want to see?" style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
-              {INTERESTS.map((i) => {
-                const on = ans.interests.includes(i);
-                return <Pill key={i} role="checkbox" on={on} onClick={() => setAns({ ...ans, interests: on ? ans.interests.filter((x) => x !== i) : [...ans.interests, i] })}>{i}</Pill>;
-              })}
-            </div>
-            <Nav onBack={back} onNext={next} next="Next" />
-          </Step>
-        )}
-
-        {step === 6 && (
+        {step === CONSENTS && (
           <Step>
             <NikeTag />
             <Title>One last step</Title>

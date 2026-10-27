@@ -1,106 +1,128 @@
 'use client';
-/** R1 — 02 Register: what the form asks (the 6 steps, common profile fields, this event's questions, runner groups) and how guests answered — read-only; the form itself is fixed for Phase 1. Design: design/project/R1-FormBuilder.dc.html */
+/** R1 — 02 Register: edit this event's own questions (add, change, reorder, remove; single / multiple choice / short text; required or not),
+ * saved with admin.form.save — the guest form (P2), quick join (H5), Profile (P7), R4 and exports follow. Design: design/project/R1-FormBuilder.dc.html */
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, ae, Btn, Chip, Icon, Note, PhonePreview, Section, Stats, TitleBlock, useEventHead } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
 import { regTabs } from '@/data/admin-events';
-import { DISTANCES, FREQS, INTERESTS } from '@/data/event-screens';
+import { DISTANCES } from '@/data/event-screens';
+import { formOf, formProblem, QUESTION_TYPES, type FormQuestion, type QuestionType } from '@/data/form';
 import { HeadRow, useSlug } from '@/app/admin/events/_kit';
+import { useDemo } from '@/lib/demo';
 import type { Reports } from '@/server/admin';
 
-const QT = ({ t }: { t: string }) => <Chip kind="blue">Type: {t}</Chip>;
-function Step({ n, title, what, children }: { n: number; title: string; what: string; children: React.ReactNode }) {
+const INPUT = 'height: 38px; border: 1px solid #E4E1DA; border-radius: 10px; background: #FFFFFF; padding: 0 10px; font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box';
+const LINK = 'background: none; border: 0; padding: 0 4px; font: inherit; font-size: 13px; color: #5A5654; cursor: pointer; min-height: 32px';
+const n = (x: number) => x.toLocaleString('en-US');
+const newKey = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+function QuestionCard({ q, i, last, set, move, remove }: {
+  q: FormQuestion; i: number; last: boolean; set: (q: FormQuestion) => void; move: (d: -1 | 1) => void; remove: () => void;
+}) {
+  const choice = q.type !== 'text';
+  const setOpt = (k: number, patch: Partial<FormQuestion['options'][number]>) => set({ ...q, options: q.options.map((o, j) => (j === k ? { ...o, ...patch } : o)) });
   return (
-    <div style={sx('padding: 12px 0; border-top: 1px solid #E4E1DA; display: flex; gap: 12px; align-items: flex-start')}>
-      <span style={sx('width: 26px; height: 26px; background: #231F20; color: #FFFFFF; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none')}>{n}</span>
-      <div style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px')}>
-        <b style={{ fontSize: 15, fontWeight: 600 }}>{title}</b>
-        <span style={sx('font-size: 13px; color: #5A5654; line-height: 18px')}>{what}</span>
-        <div style={sx('display: flex; flex-wrap: wrap; gap: 6px; align-items: center')}>{children}</div>
+    <div data-testid="question" style={sx('border: 1px solid #E4E1DA; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px')}>
+      <div style={sx('display: flex; align-items: center; gap: 8px; flex-wrap: wrap')}>
+        <span style={sx('width: 26px; height: 26px; background: #231F20; color: #FFFFFF; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none')}>{i + 1}</span>
+        <select aria-label={`Question ${i + 1} type`} value={q.type} onChange={(e) => { const type = e.target.value as QuestionType; set({ ...q, type, options: type === 'text' ? [] : q.options.length ? q.options : [{ key: newKey('o'), th: '', en: '' }, { key: newKey('o'), th: '', en: '' }] }); }}
+          style={sx(`${INPUT}; width: auto`)}>
+          {QUESTION_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
+        </select>
+        <span style={sx('display: inline-flex; align-items: center; gap: 6px; font-size: 13px')}><Toggle on={q.required} onChange={(v) => set({ ...q, required: v })} label={`Question ${i + 1} required`} />{q.required ? 'Required' : 'Optional'}</span>
+        {q.id === 'distance' && <Chip kind="volt">Sets the runner group</Chip>}
+        <span style={sx('margin-left: auto; display: inline-flex; gap: 2px')}>
+          <button type="button" onClick={() => move(-1)} disabled={i === 0} aria-label={`Move question ${i + 1} up`} style={sx(LINK)}>↑</button>
+          <button type="button" onClick={() => move(1)} disabled={last} aria-label={`Move question ${i + 1} down`} style={sx(LINK)}>↓</button>
+          <button type="button" onClick={remove} aria-label={`Remove question ${i + 1}`} style={sx(`${LINK}; color: #A3341F`)}>Remove</button>
+        </span>
       </div>
+      <div style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px')}>
+        <input aria-label={`Question ${i + 1} (Thai)`} placeholder="Question (Thai) *" value={q.th} onChange={(e) => set({ ...q, th: e.target.value })} style={sx(INPUT)} />
+        <input aria-label={`Question ${i + 1} (English)`} placeholder="Question (English)" value={q.en} onChange={(e) => set({ ...q, en: e.target.value })} style={sx(INPUT)} />
+      </div>
+      {choice && (
+        <div style={sx('display: flex; flex-direction: column; gap: 6px; padding-left: 34px')}>
+          {q.options.map((o, k) => (
+            <div key={o.key} style={sx('display: flex; gap: 6px; align-items: center')}>
+              <span style={{ color: '#77726F', flex: 'none' }}><Icon name={q.type === 'multi' ? 'check' : 'chev'} size={14} /></span>
+              <input aria-label={`Question ${i + 1} option ${k + 1} (Thai)`} placeholder="Option (Thai) *" value={o.th} onChange={(e) => setOpt(k, { th: e.target.value })} style={sx(INPUT)} />
+              <input aria-label={`Question ${i + 1} option ${k + 1} (English)`} placeholder="Option (English)" value={o.en} onChange={(e) => setOpt(k, { en: e.target.value })} style={sx(INPUT)} />
+              <button type="button" onClick={() => set({ ...q, options: q.options.filter((_, j) => j !== k) })} disabled={q.options.length <= 2} aria-label={`Remove option ${k + 1} of question ${i + 1}`} style={sx(LINK)}>✕</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => set({ ...q, options: [...q.options, { key: newKey('o'), th: '', en: '' }] })} style={sx(`${LINK}; align-self: flex-start; color: #231F20; text-decoration: underline`)}>+ Add option</button>
+        </div>
+      )}
     </div>
   );
 }
-const n = (x: number) => x.toLocaleString('en-US');
 
 export default function FormBuilder() {
   const slug = useSlug();
-  const ev = useEventHead(slug);
+  const { demo, act } = useDemo();
+  const saved = formOf(demo.journey[slug], slug);
+  const [form, setForm] = useState<FormQuestion[]>(saved);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [r, setR] = useState<Reports | null>(null);
+  const savedJson = JSON.stringify(saved);
+  useEffect(() => { setForm(JSON.parse(savedJson)); }, [savedJson]);
   useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
-  const brand = ev?.name.split(' ')[0] ?? 'the brand';
+  const dirty = JSON.stringify(form) !== savedJson;
+  const problem = formProblem(form);
+  const brand = demo.events.find((e) => e.slug === slug)?.brand ?? 'the brand';
+
+  const setAt = (i: number, q: FormQuestion) => { setForm(form.map((x, j) => (j === i ? q : x))); setMsg(null); };
+  const move = (i: number, d: -1 | 1) => { const f = [...form]; [f[i], f[i + d]] = [f[i + d], f[i]]; setForm(f); setMsg(null); };
+  const add = () => { setForm([...form, { id: newKey('q'), th: '', en: '', type: 'single', required: false, options: [{ key: newKey('o'), th: '', en: '' }, { key: newKey('o'), th: '', en: '' }] }]); setMsg(null); };
+  const save = async () => {
+    const res = await act({ type: 'admin.form.save', slug, form });
+    setMsg(res.ok ? { ok: true, text: 'Saved — the guest form asks these questions now.' } : { ok: false, text: res.error ?? 'Could not save' });
+  };
+  const answers = (r as (Reports & { answers?: { id: string; q: string; rows: { label: string; n: number; pct: number }[] }[] }) | null)?.answers ?? [];
 
   return (
-    <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Form & runner groups']} current="Registration" subtabs={regTabs(slug)} currentTab={ae('/registration', slug)}
-      right={<Btn href={`/e/${slug}/register`} icon="eye">Preview as guest</Btn>}
+    <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Form']} current="Registration" subtabs={regTabs(slug)} currentTab={ae('/registration', slug)}
       aside={<>
-        <PhonePreview label="Guest preview (P2, step 4)" href={`/e/${slug}/register`}>
-          <div style={sx('display: flex; justify-content: space-between; font-size: 11px; color: #5A5654')}><span>ขั้น 4 จาก 6</span><span>{brand}</span></div>
-          <b style={sx('font-size: 20px; font-weight: 500')}>What’s your distance?</b>
-          <div style={sx('display: grid; grid-template-columns: 1fr 1fr; gap: 6px')}>
-            {DISTANCES.map((d) => <span key={d.key} style={{ borderRadius: 14, padding: 8, fontSize: 12, border: d.key === 'half' ? '2px solid #231F20' : '1px solid #E4E1DA', background: d.key === 'half' ? '#F2F8D9' : '#FFFFFF' }}><b style={{ fontWeight: 600 }}>{d.label}</b></span>)}
-          </div>
-          <span style={sx('font-size: 12px; font-weight: 500')}>วิ่งบ่อยแค่ไหน?</span>
-          <div style={sx('display: flex; gap: 4px; flex-wrap: wrap')}>{FREQS.map((f) => <span key={f.key} style={{ fontSize: 10, padding: '4px 8px', borderRadius: 999, border: '1px solid #E4E1DA' }}>{f.th}</span>)}</div>
-          <span style={sx('height: 36px; border-radius: 999px; background: #231F20; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500')}>Next</span>
-        </PhonePreview>
         <Stats title="How guests answered" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [
-          ...r.groups.map((g) => [g.name, `${n(g.n)} · ${g.pct}%`, g.pct] as const),
+          ...answers.flatMap((a) => a.rows.slice(0, 6).map((x) => [`${a.q} · ${x.label}`, `${n(x.n)} · ${x.pct}%`, x.pct] as const)),
           ['Marketing consent', `${r.marketingPct}%`, r.marketingPct] as const,
-          ['Top interest', r.topInterest ? `${r.topInterest.name} · ${r.topInterest.pct}%` : '—'] as const,
         ] : [['Registered', '…']]} />
       </>}>
-      <TitleBlock title="02 Register — what the form asks"
-        sub="Six short steps: guests sign in with CAPTURES ID (common profile, asked once per person), then answer this event’s own questions. Phone is the main contact. Distance becomes a runner group and a start zone. The form is fixed for Phase 1 — changing questions is a later step." />
+      <TitleBlock title="02 Register — the form"
+        sub={`Guests sign in with CAPTURES ID (phone + SMS code, common profile asked once per person), answer this event’s questions below — one question per screen — then give the two ${brand} consents.`} />
 
-      <Section title="The 6 steps guests see" num={1} sub="Steps 2–3 belong to CAPTURES ID (same for every event). Steps 4–6 are this event’s own. Event answers show read-only on the guest’s Profile page (08) and in Participants (R3).">
-        <Step n={1} title="Welcome" what="Shows the pass they are about to get. No question."><Chip kind="muted">No question</Chip></Step>
-        <Step n={2} title="Sign in with CAPTURES ID" what="Phone + 6-digit SMS code. A returning member is recognised here; a new phone creates a CAPTURES ID.">
-          <QT t="Phone" /><Chip kind="ink">SMS code</Chip><Chip kind="volt">Common · CAPTURES ID</Chip>
-        </Step>
-        <Step n={3} title="CAPTURES ID profile" what="Returning members see their common profile filled in and just confirm. New members give a nickname and accept the CAPTURES ID privacy notice once.">
-          <Chip kind="volt">Common · CAPTURES ID</Chip><Chip kind="muted">Not asked again in later events</Chip>
-        </Step>
-        <Step n={4} title="Distance + how often" what="Sets the runner group and start zone (table below). How often is optional.">
-          <QT t="Single choice" />{DISTANCES.map((d) => <Chip key={d.key}>{d.label}</Chip>)}<Chip kind="ink">required</Chip>
-        </Step>
-        <Step n={5} title="Interests" what="“What do you want to see?” Shown in Participants, the dashboard and exports.">
-          <QT t="Multiple choice" />{INTERESTS.map((i) => <Chip key={i}>{i}</Chip>)}<Chip kind="muted">optional</Chip>
-        </Step>
-        <Step n={6} title="Event consents" what="Two separate, versioned consents for this brand. Versions are set in Event settings (E4).">
-          <QT t="Consent checkbox" /><Chip kind="ink">Share with {brand} · required</Chip><Chip>Marketing · optional</Chip>
-        </Step>
+      <Section title="This event’s questions" num={1} sub="Add, change, reorder or remove questions, then Save. Guests who already joined keep their answers; a removed question is no longer asked.">
+        {form.length === 0 && <Note>No questions — guests go straight from their CAPTURES ID profile to the consents.</Note>}
+        {form.map((q, i) => <QuestionCard key={q.id} q={q} i={i} last={i === form.length - 1} set={(x) => setAt(i, x)} move={(d) => move(i, d)} remove={() => { setForm(form.filter((_, j) => j !== i)); setMsg(null); }} />)}
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
+          <Btn icon="plus" onClick={add}>Add a question</Btn>
+          <span style={{ flex: 1 }} />
+          {dirty && <Btn onClick={() => { setForm(JSON.parse(savedJson)); setMsg(null); }}>Undo changes</Btn>}
+          <span style={{ opacity: dirty && !problem ? 1 : 0.45, pointerEvents: dirty && !problem ? 'auto' : 'none' }}><Btn kind="primary" icon="check" onClick={save}>Save form</Btn></span>
+        </div>
+        {dirty && problem && <span role="alert" style={{ fontSize: 13, color: '#A3341F' }}>{problem}</span>}
+        {msg && <span role="status" style={{ fontSize: 13, color: msg.ok ? '#2F6B4F' : '#A3341F' }}>{msg.text}</span>}
       </Section>
 
-      <Section title="Common profile — from CAPTURES ID" num={2} sub={`Asked once per person by CAPTURES ID, never by this form. ${brand} receives these only for guests who agreed to share.`}>
-        <div style={{ overflowX: 'auto' }}><div style={{ minWidth: 520 }}>
-          <HeadRow cols="1.1fr 1fr 0.8fr 1.4fr" labels={['Field', 'Type', 'Asked', `${brand} receives it`]} />
-          {([['Nickname', 'Short text', 'Required', 'Always'], ['Phone', 'Phone + SMS code', 'Required', 'Masked · full number logged'], ['Email', 'Email', 'Optional', 'When shared'], ['Birth year', 'Number', 'Optional', 'When shared'], ['Gender', 'Single choice', 'Optional', 'Not sent']] as [string, string, string, string][]).map(([f, t, req, share]) => (
-            <div key={f} style={sx('display: grid; grid-template-columns: 1.1fr 1fr 0.8fr 1.4fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #E4E1DA')}>
-              <b style={sx('font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px')}><span style={{ color: '#77726F' }}><Icon name="lock" size={13} /></span>{f}</b>
-              <span><QT t={t} /></span>
-              <span style={{ fontSize: 13, color: '#5A5654' }}>{req}</span>
-              <span><Chip kind={share === 'Not sent' ? 'muted' : 'ink'}>{share}</Chip></span>
-            </div>
-          ))}
-        </div></div>
-        <Note>Guests edit common fields in My CAPTURES ID (H3); the change reaches every event they shared with. Event answers stay fixed.</Note>
-      </Section>
+      <Section title="Asked by CAPTURES ID, not by this form" num={2} sub={`Nickname, phone (SMS code), email, birth year and gender are the guest’s common profile — asked once per person and the same for every event. ${brand} receives them only when the guest agrees to share. Guests change them in My CAPTURES ID (H3).`} />
 
-      <Section title="Runner groups & start zones" num={3} sub="From the distance answer. Guests see their group and zone on the pass (P3); the Captures booth suggests the matching frame.">
-        <div style={{ overflowX: 'auto' }}><div style={{ minWidth: 520 }}>
-          <HeadRow cols="1.2fr 1fr 1fr 1.2fr 70px" labels={['Distance answer', 'Runner group', 'Start zone', 'Suggested frame (04)', <span key="g" style={{ display: 'block', textAlign: 'right' }}>Guests</span>]} style={{ paddingTop: 4, paddingBottom: 4 }} />
-          {DISTANCES.map((d) => {
-            const g = r?.groups.find((x) => x.name === d.name);
-            return (
-              <div key={d.key} style={sx('display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.2fr 70px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #E4E1DA; font-size: 13px')}>
-                <b style={{ fontSize: 14, fontWeight: 600 }}>{d.label}</b><span>{d.group}</span><span>Zone {d.zone}</span><span>{d.key === 'half' ? 'Half 21K' : d.key === 'full' ? 'Speed' : 'Nike Move'}</span>
-                <span style={sx('font-variant-numeric: tabular-nums; text-align: right')}>{g ? n(g.n) : '…'}</span>
-              </div>
-            );
-          })}
-        </div></div>
-      </Section>
+      {form.some((q) => q.id === 'distance') && (
+        <Section title="Runner groups & start zones" num={3} sub="From the distance answer. Guests see their group and zone on the pass (P3); the Captures booth suggests the matching frame.">
+          <div style={{ overflowX: 'auto' }}><div style={{ minWidth: 420 }}>
+            <HeadRow cols="1.2fr 1fr 1fr 70px" labels={['Distance answer', 'Runner group', 'Start zone', <span key="g" style={{ display: 'block', textAlign: 'right' }}>Guests</span>]} />
+            {DISTANCES.map((d) => {
+              const g = r?.groups.find((x) => x.name === d.name);
+              return (
+                <div key={d.key} style={sx('display: grid; grid-template-columns: 1.2fr 1fr 1fr 70px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #E4E1DA; font-size: 13px')}>
+                  <b style={{ fontSize: 14, fontWeight: 600 }}>{d.label}</b><span>{d.group}</span><span>Zone {d.zone}</span>
+                  <span style={sx('font-variant-numeric: tabular-nums; text-align: right')}>{g ? n(g.n) : '…'}</span>
+                </div>
+              );
+            })}
+          </div></div>
+        </Section>
+      )}
     </AdminShell>
   );
 }
