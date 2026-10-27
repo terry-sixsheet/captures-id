@@ -7,7 +7,6 @@ import { useDemo } from '@/lib/demo';
 import type { EventCreate } from '@/lib/actions';
 import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const WIZ = ['Basics', 'Look', 'Review & publish'];
 /** Three ready looks (the sample events' colours); a brand's own files come later. */
 const LOOKS: { key: string; name: string; look: EventCreate['look'] }[] = [
@@ -46,7 +45,7 @@ export default function CreateEvent() {
   const create = async (status: 'draft' | 'open') => {
     if (!basicsOk || busy) return;
     setBusy(true); setErr('');
-    const r = await act({ type: 'admin.event.create', by: STAFF, event: { ...f, slug, passPrefix: prefix, status, look: { ...look, word: (word || f.brand).toUpperCase().slice(0, 12) } } });
+    const r = await act({ type: 'admin.event.create', event: { ...f, slug, passPrefix: prefix, status, look: { ...look, word: (word || f.brand).toUpperCase().slice(0, 12) } } });
     setBusy(false);
     if (r.ok && r.slug) router.push(`/admin/e/${r.slug}`); else setErr(`Could not create: ${r.error ?? 'unknown'}`);
   };

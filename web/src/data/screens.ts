@@ -55,6 +55,7 @@ export const GROUPS: Group[] = [
     { code: 'K4', title: 'Game booth — 07 Game', route: '/booth/game', design: 'K4-Game' },
   ] },
   { name: 'Admin — platform & events', side: 'admin', screens: [
+    { code: 'A2', title: 'Team sign-in (work email + code)', route: '/admin/sign-in', design: 'A2-TeamSignIn' },
     { code: 'A1', title: 'Members — CAPTURES ID', route: '/admin/members', design: 'A1-Members' },
     { code: 'E1', title: 'Events', route: '/admin/events', design: 'E1-EventsOverview' },
     { code: 'E2', title: 'Create event', route: '/admin/events/new', design: 'E2-CreateEventWizard' },

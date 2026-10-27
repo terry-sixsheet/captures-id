@@ -10,7 +10,6 @@ import { useSlug } from '@/app/admin/events/_kit';
 import { SoftBtn } from '../_kit';
 import type { Reports } from '@/server/admin';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const n = (x: number) => x.toLocaleString('en-US');
 
 export default function AISetup() {
@@ -22,7 +21,7 @@ export default function AISetup() {
   const [msg, setMsg] = useState('');
   const [r, setR] = useState<Reports | null>(null);
   useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
-  const toggleStage = async (v: boolean) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '05') : [...(j.stagesOff ?? []), '05'] }, by: STAFF }); setMsg(res.ok ? (v ? '05 AI on' : '05 AI off — hidden from guests from now on') : `Could not save: ${res.error}`); };
+  const toggleStage = async (v: boolean) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '05') : [...(j.stagesOff ?? []), '05'] } }); setMsg(res.ok ? (v ? '05 AI on' : '05 AI off — hidden from guests from now on') : `Could not save: ${res.error}`); };
 
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'AI']} current="Journey" stage="05"

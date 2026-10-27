@@ -1,5 +1,6 @@
 /** GET /api/admin/redemptions?event=<slug> — every coupon code given out in this event (W3), newest first, plus the counts for the side panel. */
 import { NextResponse } from 'next/server';
+import { gate } from '@/server/staff';
 import { db } from '@/server/db';
 import { hm } from '@/server/state';
 
@@ -7,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   const slug = new URL(req.url).searchParams.get('event') ?? '';
+  const g = await gate(slug); if (g instanceof NextResponse) return g;
   const event = await db.event.findUnique({ where: { slug } });
   if (!event) return NextResponse.json({ ok: false, error: 'event' }, { status: 404 });
   const codes = await db.couponCode.findMany({

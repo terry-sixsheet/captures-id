@@ -11,6 +11,7 @@ import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
 import { MAIN_EVENT, hm } from './state';
 import { seedBest } from './seed-data';
+import { staffFor, staffSignIn, staffSignOut } from './staff';
 import { revealPhone } from './admin';
 import { revealMemberPhone } from './admin2';
 import { verifyPlayQr } from './playqr';
@@ -79,8 +80,24 @@ async function attachHeld(phone: string, participationId: string, eventId: strin
   return held.length;
 }
 
+/** The event a coupon code belongs to (W3 staff check is scoped to the staff member's events). */
+async function couponEventSlug(code: string) {
+  const cc = await db.couponCode.findUnique({ where: { code: code.trim().toUpperCase() }, include: { coupon: { include: { event: true } } } });
+  return cc?.coupon.event.slug ?? '';
+}
+/** Admin actions that only CAPTURES staff may run (not an event team). */
+const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.member.reveal']);
+
 export async function run(a: Action): Promise<ActionResult> {
   const memberId = await currentMemberId();
+  // admin side: a signed-in staff member allowed on this event; their name goes in the audit log
+  let actor = '';
+  if (a.type.startsWith('admin.') || a.type === 'code.used') {
+    const slug = 'slug' in a ? a.slug : a.type === 'code.used' ? await couponEventSlug(a.code) : null;
+    const r = await staffFor(slug, CAPTURES_ONLY.has(a.type));
+    if ('error' in r) return fail(r.error);
+    actor = r.staff.name;
+  }
   const need = () => { if (!memberId) throw new Error('sign in first'); return memberId; };
 
   switch (a.type) {
@@ -266,12 +283,31 @@ export async function run(a: Action): Promise<ActionResult> {
         return ok({ code });
       });
     }
+    case 'staff.request': {
+      const email = a.email.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('email');
+      await db.staffCode.create({ data: { email, code: DEV_CODE, expiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
+      return ok({ devCode: DEV_CODE }); // no email is sent yet — the code is shown on screen in dev (same answer for unknown emails)
+    }
+    case 'staff.verify': {
+      const email = a.email.trim().toLowerCase();
+      const c = await db.staffCode.findFirst({ where: { email, usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
+      if (!c || c.code !== a.code) return fail('code');
+      await db.staffCode.update({ where: { id: c.id }, data: { usedAt: new Date() } });
+      const s = await db.staff.findUnique({ where: { email } });
+      if (!s) return fail('not on the team'); // only people CAPTURES added can sign in
+      await staffSignIn(s.id);
+      await db.auditLog.create({ data: { actor: s.name, action: 'staff.signin', detail: { email } } });
+      return ok();
+    }
+    case 'staff.signOut': await staffSignOut(); return ok();
+
     case 'code.used': {
       const cc = await db.couponCode.findUnique({ where: { code: a.code.trim().toUpperCase() } });
       if (!cc) return fail('not found');
       if (cc.status === 'used') return fail('used');
-      await db.couponCode.update({ where: { id: cc.id }, data: { status: 'used', usedAt: new Date(), usedBy: a.by ?? 'staff' } });
-      await db.auditLog.create({ data: { actor: a.by ?? 'staff', action: 'code.used', detail: { code: cc.code } } });
+      await db.couponCode.update({ where: { id: cc.id }, data: { status: 'used', usedAt: new Date(), usedBy: actor } });
+      await db.auditLog.create({ data: { actor, action: 'code.used', detail: { code: cc.code } } });
       return ok();
     }
     case 'admin.coupons.save': {
@@ -302,14 +338,14 @@ export async function run(a: Action): Promise<ActionResult> {
         if (!display?.given) return fail('consent withdrawn'); // the guest took it back — it can't go back on the list
       }
       await db.media.update({ where: { id: m.id }, data: { liveGallery: a.state } });
-      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.gallery.set', detail: { slug: a.slug, mediaId: m.id, state: a.state, what: `Live Gallery: photo ${a.state === 'approved' ? 'approved for the list' : 'hidden from the list'}` } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.gallery.set', detail: { slug: a.slug, mediaId: m.id, state: a.state, what: `Live Gallery: photo ${a.state === 'approved' ? 'approved for the list' : 'hidden from the list'}` } } });
       return ok();
     }
     case 'admin.gallery.approveAll': {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       if (!event) return fail('event');
       const r = await db.media.updateMany({ where: { eventId: event.id, liveGallery: 'sent' }, data: { liveGallery: 'approved' } });
-      if (r.count) await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.gallery.approveAll', detail: { slug: a.slug, count: r.count, what: `Live Gallery: approved ${r.count} waiting photo${r.count === 1 ? '' : 's'}` } } });
+      if (r.count) await db.auditLog.create({ data: { actor, action: 'admin.gallery.approveAll', detail: { slug: a.slug, count: r.count, what: `Live Gallery: approved ${r.count} waiting photo${r.count === 1 ? '' : 's'}` } } });
       return ok();
     }
     case 'admin.pointRules.save': {
@@ -321,7 +357,7 @@ export async function run(a: Action): Promise<ActionResult> {
         const cap = r.cap == null || r.cap === 0 ? null : Math.max(1, Math.floor(Number(r.cap)));
         await db.pointRule.upsert({ where: { eventId_stage: { eventId: event.id, stage: r.stage } }, create: { eventId: event.id, stage: r.stage, points, limitKind: r.limitKind, cap }, update: { points, limitKind: r.limitKind, cap } });
       }
-      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.pointRules.save', detail: { slug: a.slug, rules: a.rules as unknown as Prisma.InputJsonValue, what: `Point rules: ${a.rules.map((r) => `${r.stage} → ${r.points}${r.cap ? ` (max ${r.cap})` : ''}`).join(', ')}` } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.pointRules.save', detail: { slug: a.slug, rules: a.rules as unknown as Prisma.InputJsonValue, what: `Point rules: ${a.rules.map((r) => `${r.stage} → ${r.points}${r.cap ? ` (max ${r.cap})` : ''}`).join(', ')}` } } });
       return ok();
     }
     case 'admin.event.save': {
@@ -339,15 +375,15 @@ export async function run(a: Action): Promise<ActionResult> {
       await db.event.update({ where: { id: event.id }, data });
       const changed = Object.keys(p).filter((k) => (p as Record<string, unknown>)[k] !== undefined);
       const what = p.status ? `Status → ${({ draft: 'Draft', open: 'Published', live: 'Live', ended: 'Completed' } as Record<string, string>)[p.status]}` : `Event settings: ${changed.join(', ')}`;
-      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.event.save', detail: { slug: a.slug, patch: p as Prisma.InputJsonValue, what } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.event.save', detail: { slug: a.slug, patch: p as Prisma.InputJsonValue, what } } });
       return ok();
     }
     case 'admin.participant.reveal': {
-      const phone = await revealPhone(a.slug, a.id, a.by ?? 'admin');
+      const phone = await revealPhone(a.slug, a.id, actor);
       return phone ? ok({ phone }) : fail('not shared');
     }
     case 'admin.member.reveal': {
-      const phone = await revealMemberPhone(a.id, a.by ?? 'admin');
+      const phone = await revealMemberPhone(a.id, actor);
       return phone ? ok({ phone }) : fail('member');
     }
     case 'admin.journey.save': {
@@ -362,7 +398,7 @@ export async function run(a: Action): Promise<ActionResult> {
       if (journey.games && journey.games.length === 0) return fail('at least one game');
       await db.event.update({ where: { id: event.id }, data: { journey: JSON.parse(JSON.stringify(journey)) as Prisma.InputJsonValue } });
       const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
-      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
       return ok();
     }
     case 'admin.event.create': {
@@ -378,7 +414,7 @@ export async function run(a: Action): Promise<ActionResult> {
         slug, orgId: org.id, name: e.name.trim(), brand: orgName, dateTh: e.dateTh?.trim() || e.dateEn?.trim() || '', dateEn: e.dateEn?.trim() || '', placeTh: e.placeTh?.trim() || e.placeEn?.trim() || '', placeEn: e.placeEn?.trim() || '',
         status: e.status === 'open' ? 'open' : 'draft', isPublic: true, look: e.look as Prisma.InputJsonValue, passName: e.passName?.trim() || 'Pass', passPrefix: prefix,
       } });
-      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.event.create', detail: { slug, what: `Event created (${e.status === 'open' ? 'published' : 'draft'})` } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.event.create', detail: { slug, what: `Event created (${e.status === 'open' ? 'published' : 'draft'})` } } });
       return ok({ slug });
     }
     case 'admin.event.purge': {
@@ -390,7 +426,7 @@ export async function run(a: Action): Promise<ActionResult> {
       await db.eventParticipation.deleteMany({ where: { eventId: event.id } }); // consents, attempts, points, redemptions, sessions and media go with it
       await db.boothSession.deleteMany({ where: { eventId: event.id } }); // sessions held for a typed phone number
       await db.media.deleteMany({ where: { eventId: event.id } });
-      await db.auditLog.create({ data: { actor: a.by ?? 'admin', action: 'admin.event.purge', detail: { slug: a.slug, removed: n, what: `Deleted all event data: ${n} guest record${n === 1 ? '' : 's'}, their photos, points and codes` } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.event.purge', detail: { slug: a.slug, removed: n, what: `Deleted all event data: ${n} guest record${n === 1 ? '' : 's'}, their photos, points and codes` } } });
       return ok({ removed: n });
     }
 

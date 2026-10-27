@@ -6,7 +6,6 @@ import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@
 import { REPORT_TABS } from '@/data/admin-results';
 import { sx } from '@/lib/sx';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 type Kind = { kind: string; title: string; sub: string };
 type LogRow = { time: string; what: string; who: string; kind: string };
 const ONLY: [string, string, string][] = [['all', 'Everyone', 'Every guest with a pass'], ['marketing', 'Marketing consent only', 'Guests who said yes to brand marketing'], ['display', 'Live Gallery consent only', 'Guests who allowed their photo on screen']];
@@ -22,7 +21,7 @@ export default function ExportCenter() {
   const load = useCallback(async () => { const r = await fetch(`/api/admin/export?event=${slug}&log=1`).then((x) => x.json()).catch(() => null); if (r?.ok) { setKinds(r.kinds); setLog(r.log); } }, [slug]);
   useEffect(() => { load(); }, [load]);
 
-  const url = `/api/admin/export?event=${slug}&kind=${kind}&only=${only}&by=${encodeURIComponent(STAFF)}`;
+  const url = `/api/admin/export?event=${slug}&kind=${kind}&only=${only}`;
   const doExport = () => { window.location.href = url; setLast(`${kinds.find((k) => k.kind === kind)?.title ?? kind} · downloading…`); setTimeout(load, 1200); };
 
   return (

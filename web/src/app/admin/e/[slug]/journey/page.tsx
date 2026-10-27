@@ -9,7 +9,6 @@ import { useSlug } from '@/app/admin/events/_kit';
 import { Always, Kpis, StageCode } from './_kit';
 import type { Reports } from '@/server/admin';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const COLS = '34px minmax(0, 1fr) 112px 150px 56px';
 const n = (x: number) => x.toLocaleString('en-US');
 
@@ -28,7 +27,7 @@ export default function JourneyPage() {
 
   const toggle = async (code: string, on: boolean) => {
     const next = on ? off.filter((c) => c !== code) : [...off, code];
-    const res = await act({ type: 'admin.journey.save', slug, journey: { ...demo.journey[slug], stagesOff: next }, by: STAFF });
+    const res = await act({ type: 'admin.journey.save', slug, journey: { ...demo.journey[slug], stagesOff: next } });
     setMsg(res.ok ? `${code} ${on ? 'on' : 'off'} — guests see it ${on ? 'again' : 'no more'} from now` : `Could not save: ${res.error}`);
   };
 

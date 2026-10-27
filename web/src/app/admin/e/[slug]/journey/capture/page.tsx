@@ -9,7 +9,6 @@ import { useSlug } from '@/app/admin/events/_kit';
 import { FrameArt } from '../_kit';
 import type { Reports } from '@/server/admin';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const n = (x: number) => x.toLocaleString('en-US');
 
 export default function CaptureSetup() {
@@ -24,7 +23,7 @@ export default function CaptureSetup() {
   useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
   const rule = (demo.pointRules[slug] ?? []).find((x) => x.stage === '04');
 
-  const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch }, by: STAFF }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
+  const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch } }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
   const toggleFrame = (k: string, v: boolean) => { const cur = FRAMES.map((f) => f.key).filter(on); save({ frames: v ? [...cur, k] : cur.filter((x) => x !== k) }); };
   const toggleLg = (v: boolean) => save({ stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '06') : [...(j.stagesOff ?? []), '06'] });
 

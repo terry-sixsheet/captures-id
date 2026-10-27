@@ -7,7 +7,6 @@ import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting } from '@/components/admin/ui';
 import { MiniMedia, StageNum, useSlug } from '@/app/admin/events/_kit';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 type Consent = { kind: string; version: string; given: boolean; at: string | null };
 type Detail = {
   id: string; shared: boolean; nick: string; contact: string; passNo: string; joinedAt: string; source: string; group: string; zone: string; type: string; done: number; gallery: string; marketing: boolean; last: string;
@@ -65,7 +64,7 @@ export default function Participant360() {
 
   const reveal = async () => {
     if (phone) { setPhone(null); return; }
-    const r = await act({ type: 'admin.participant.reveal', slug, id: p.id, by: STAFF });
+    const r = await act({ type: 'admin.participant.reveal', slug, id: p.id });
     if (r.ok && r.phone) setPhone(r.phone);
   };
   const consentOf = (kind: string) => p.consents.find((c) => c.kind === kind)!;

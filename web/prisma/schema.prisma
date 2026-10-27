@@ -274,3 +274,35 @@ model AuditLog {
   action String
   detail Json     @default("{}")
 }
+
+// ------------------------------------------------------------------ team (organizer side, A2)
+
+/// Someone who signs in to /admin: CAPTURES staff (every event + Members A1) or an event team member (only the events in `events`).
+/// Signs in with a work email + 6-digit code, no passwords. No email is sent yet: the code is DEV_OTP_CODE.
+model Staff {
+  id        String         @id @default(cuid())
+  email     String         @unique
+  name      String
+  role      String         // captures | event
+  events    String[]       // event slugs an event team member may open; empty for CAPTURES staff
+  createdAt DateTime       @default(now())
+  sessions  StaffSession[]
+}
+
+model StaffSession {
+  token     String   @id
+  staffId   String
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+/// One code per sign-in request (A2).
+model StaffCode {
+  id        String    @id @default(cuid())
+  email     String
+  code      String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+}

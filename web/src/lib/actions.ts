@@ -28,18 +28,22 @@ export type Action =
   | { type: 'profile.open'; slug: string }
   // points & coupons
   | { type: 'coupon.redeem'; slug: string; couponId: string }
-  | { type: 'code.used'; code: string; by?: string }
+  | { type: 'code.used'; code: string }
+  // team sign-in (A2): work email + 6-digit code; every admin.* action and code.used needs it
+  | { type: 'staff.request'; email: string }
+  | { type: 'staff.verify'; email: string; code: string }
+  | { type: 'staff.signOut' }
   | { type: 'admin.coupons.save'; slug: string; coupons: CouponInput[] }
   // organizer screens on the database (no team sign-in yet — `by` is the staff name shown in the audit log)
-  | { type: 'admin.gallery.set'; slug: string; mediaId: string; state: 'approved' | 'hidden'; by?: string } // B6 approve / hide / restore
-  | { type: 'admin.gallery.approveAll'; slug: string; by?: string }
-  | { type: 'admin.pointRules.save'; slug: string; rules: PointRuleInput[]; by?: string } // W1
-  | { type: 'admin.event.save'; slug: string; patch: EventPatch; by?: string } // E4 / E6
-  | { type: 'admin.participant.reveal'; slug: string; id: string; by?: string } // R4 "Show full number (logged)"
-  | { type: 'admin.member.reveal'; id: string; by?: string } // A1
-  | { type: 'admin.journey.save'; slug: string; journey: JourneyInput; by?: string } // J1–J7 switches
-  | { type: 'admin.event.create'; event: EventCreate; by?: string } // E2
-  | { type: 'admin.event.purge'; slug: string; confirm: string; by?: string } // E4 danger zone: every guest record of the event
+  | { type: 'admin.gallery.set'; slug: string; mediaId: string; state: 'approved' | 'hidden' } // B6 approve / hide / restore
+  | { type: 'admin.gallery.approveAll'; slug: string }
+  | { type: 'admin.pointRules.save'; slug: string; rules: PointRuleInput[] } // W1
+  | { type: 'admin.event.save'; slug: string; patch: EventPatch } // E4 / E6
+  | { type: 'admin.participant.reveal'; slug: string; id: string } // R4 "Show full number (logged)"
+  | { type: 'admin.member.reveal'; id: string } // A1
+  | { type: 'admin.journey.save'; slug: string; journey: JourneyInput } // J1–J7 switches
+  | { type: 'admin.event.create'; event: EventCreate } // E2
+  | { type: 'admin.event.purge'; slug: string; confirm: string } // E4 danger zone: every guest record of the event
   // booth claim (H10)
   | { type: 'claim.verify'; phone: string; code: string }
   | { type: 'claim.create'; nickname: string; share: boolean; marketing: boolean }

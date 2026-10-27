@@ -8,7 +8,6 @@ import type { EventDetail } from '@/server/admin';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { Status, useSlug } from '@/app/admin/events/_kit';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const STATUS_SUB: Record<string, string> = { draft: 'Nothing is public yet. Finish setup, then publish.', open: 'Registration is open; booths wait for the start time.', live: 'Registration and booths are open', ended: 'Booths stopped; guests keep their photos and profile page until the delete date' };
 
 function Input({ label, value, onChange, mono }: { label: string; value: string; onChange: (v: string) => void; mono?: boolean }) {
@@ -36,7 +35,7 @@ export default function EventSettings() {
   useEffect(() => { load(); }, [load]);
 
   const save = async (patch: EventPatch, what: string) => {
-    const r = await act({ type: 'admin.event.save', slug, patch, by: STAFF });
+    const r = await act({ type: 'admin.event.save', slug, patch });
     setMsg(r.ok ? `${what} saved` : `Could not save: ${r.error}`);
     if (r.ok) { setDraft({}); await load(); }
   };
@@ -99,7 +98,7 @@ export default function EventSettings() {
             <span style={{ fontSize: 13, lineHeight: '18px' }}>Removes every guest record of <b>{ev.name}</b>: {ev.registered} participation{ev.registered === 1 ? '' : 's'} with their answers, consents, stage results, photos, points and coupon codes. CAPTURES IDs, the event itself, its point rules and coupon list stay. Type the event name to confirm.</span>
             <div style={sx('display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end')}>
               <Input label="Event name" value={purge} onChange={setPurge} />
-              <button type="button" disabled={purge.trim() !== ev.name} onClick={async () => { const r = await act({ type: 'admin.event.purge', slug, confirm: purge, by: STAFF }); setMsg(r.ok ? `Deleted ${r.removed ?? 0} guest record${r.removed === 1 ? '' : 's'}` : `Could not delete: ${r.error}`); setPurge(null); await load(); }}
+              <button type="button" disabled={purge.trim() !== ev.name} onClick={async () => { const r = await act({ type: 'admin.event.purge', slug, confirm: purge }); setMsg(r.ok ? `Deleted ${r.removed ?? 0} guest record${r.removed === 1 ? '' : 's'}` : `Could not delete: ${r.error}`); setPurge(null); await load(); }}
                 style={sx(`height: 42px; padding: 0 16px; background: #9B3B2F; color: #FFFFFF; border: 0; border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer${purge.trim() !== ev.name ? '; opacity: .45' : ''}`)}>Delete everything</button>
               <Btn onClick={() => setPurge(null)}>Cancel</Btn>
             </div>

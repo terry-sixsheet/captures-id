@@ -63,8 +63,15 @@ export async function seedAll(db: PrismaClient) {
     if (re) await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type: 'reaction', result: { display: `${re} ms`, value: re }, at: day(2026, 10, 24, 14, 22) } });
     if (me) await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type: 'memory', result: { display: `0:${String(me).padStart(2, '0')}`, value: me }, at: day(2026, 10, 24, 14, 25) } });
   }
+  // team (A2): who can sign in to /admin — CAPTURES staff see every event, an event team only theirs (sample accounts)
+  for (const t of STAFF) await db.staff.upsert({ where: { email: t.email }, create: t, update: { name: t.name, role: t.role, events: t.events } });
   return seedBest(db);
 }
+
+export const STAFF = [
+  { email: 'krit@captures.co', name: 'Krit C.', role: 'captures', events: [] as string[] },
+  { email: 'fah.j@nike.example', name: 'Fah J.', role: 'event', events: ['nike-move-bkk'] },
+];
 
 /** Best: joined Nike Move Bangkok and Kinetic Night Run, 70 points (2 booth sessions, Play, 3 games), photos, one held booth session to claim (H10). */
 export async function seedBest(db: PrismaClient) {

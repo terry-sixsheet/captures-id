@@ -12,7 +12,6 @@ type Item = { id: string; name: string; time: string; kind: 'booth' | 'upload' |
 type LastExport = { time: string; by: string; rows: number; changesSince: number };
 const MEDIA = { booth: '#F2F8D9', upload: '#3D3D44', ai: '#2F3550' };
 const TAG = { booth: ['Booth', '#FFFFFF', INK], upload: ['Upload', '#FFF1D6', '#9A5B00'], ai: ['AI', '#E3EAFF', '#1F4FD6'] } as const;
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 
 export default function LiveGallery() {
   const a = useAe();
@@ -32,10 +31,10 @@ export default function LiveGallery() {
   const count = (v: LgState) => list.filter((x) => x.state === v).length;
   const n = { all: list.length, waiting: count('waiting'), approved: count('approved'), hidden: count('hidden'), withdrawn: count('withdrawn') };
   const total = n.approved;
-  const set = async (id: string, v: 'approved' | 'hidden') => { await act({ type: 'admin.gallery.set', slug, mediaId: id, state: v, by: STAFF }); await load(); };
-  const approveAll = async () => { if (!n.waiting) return; await act({ type: 'admin.gallery.approveAll', slug, by: STAFF }); await load(); };
+  const set = async (id: string, v: 'approved' | 'hidden') => { await act({ type: 'admin.gallery.set', slug, mediaId: id, state: v }); await load(); };
+  const approveAll = async () => { if (!n.waiting) return; await act({ type: 'admin.gallery.approveAll', slug }); await load(); };
   // the projector list = the approved photos as a CSV (order, media id, guest, photo, booth, frame) — logged like every export
-  const doExport = () => { window.location.href = `/api/admin/export?event=${slug}&kind=gallery&only=display&by=${encodeURIComponent(STAFF)}`; setTimeout(load, 1500); };
+  const doExport = () => { window.location.href = `/api/admin/export?event=${slug}&kind=gallery&only=display`; setTimeout(load, 1500); };
   const dirty = total > 0 && (!exp || exp.changesSince > 0);
 
   const fbtn = (id: Filter, label: string, c: number) => {

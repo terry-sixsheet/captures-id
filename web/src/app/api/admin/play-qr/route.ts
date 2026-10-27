@@ -3,6 +3,7 @@
  * (one use, 2 minutes) and its QR as an SVG. GET …&check=<nonce> — has a guest scanned it yet (and who).
  */
 import { NextResponse } from 'next/server';
+import { gate } from '@/server/staff';
 import { toString as qrSvg } from 'qrcode';
 import { db } from '@/server/db';
 import { PLAY_QR_SECONDS, signPlayQr } from '@/server/playqr';
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const q = url.searchParams;
   const slug = q.get('event') ?? '';
+  const g = await gate(slug); if (g instanceof NextResponse) return g;
   const event = await db.event.findUnique({ where: { slug } });
   if (!event) return NextResponse.json({ ok: false, error: 'event' }, { status: 404 });
 

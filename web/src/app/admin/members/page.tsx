@@ -6,7 +6,6 @@ import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { HeadRow, Status } from '@/app/admin/events/_kit';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const COLS = '1fr 1.2fr 1fr 2.2fr 40px 1fr';
 type Ev = { slug: string; name: string; date: string; status: string; participationId: string; passNo: string; share: boolean; marketing: boolean; shareVersion: string; mktVersion: string };
 type Member = { id: string; nick: string; cid: string; phone: string; email: string; birthYear: string; gender: string; since: string; isSeed: boolean; events: Ev[]; privacy: { version: string; at: string } | null };
@@ -24,7 +23,7 @@ export default function Members() {
   const needle = norm(q);
   const list = (rows ?? []).filter((m) => !needle || [m.nick, m.cid, m.phone].some((v) => norm(v).includes(needle)));
   const m = (rows ?? []).find((x) => x.id === sel) ?? list[0] ?? null;
-  const reveal = async () => { if (!m) return; if (phone) { setPhone(null); return; } const r = await act({ type: 'admin.member.reveal', id: m.id, by: STAFF }); if (r.ok && r.phone) setPhone(r.phone); };
+  const reveal = async () => { if (!m) return; if (phone) { setPhone(null); return; } const r = await act({ type: 'admin.member.reveal', id: m.id }); if (r.ok && r.phone) setPhone(r.phone); };
 
   const aside = m ? (
     <>

@@ -8,7 +8,6 @@ import { J_GAMES, useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import type { Reports } from '@/server/admin';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const COLS = '44px 34px 1.1fr 1fr 1.2fr 60px';
 const n = (x: number) => x.toLocaleString('en-US');
 
@@ -24,7 +23,7 @@ export default function GameSetup() {
   useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
   const rule = (demo.pointRules[slug] ?? []).find((x) => x.stage === '07');
 
-  const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch }, by: STAFF }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
+  const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch } }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
   const toggleGame = (k: string, v: boolean) => { const cur = J_GAMES.map((g) => g.key).filter(on); save({ games: v ? [...cur, k] : cur.filter((x) => x !== k) }); };
   const toggleStage = (v: boolean) => save({ stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '07') : [...(j.stagesOff ?? []), '07'] });
 

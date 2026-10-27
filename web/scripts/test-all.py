@@ -33,6 +33,14 @@ class Guest:
     def booth(self, path, **body):
         return self.ctx.post('/api/booth/' + path, data=body or None).json()
 
+def Staff(p, email='krit@captures.co'):
+    """A browser-less staff member signed in to the admin side (A2: work email + code)."""
+    g = Guest(p)
+    g.act(type='staff.request', email=email)
+    r = g.act(type='staff.verify', email=email, code=CODE)
+    assert r['ok'], r
+    return g
+
 def api_tests(p):
     print('A · rules through the API')
     best = Guest(p)
@@ -42,6 +50,35 @@ def api_tests(p):
     check(s['member']['memberCode'] == 'CAP-7K2M-Q9X4' and s['joined'][NIKE]['passNo'] == '#NMV-03842', 'Best: CAPTURES ID and Move Pass number as designed')
     check(s['points'].get(KIN, 0) == 0 and KIN in s['joined'], 'Points are per event: Kinetic shows 0 even though Best joined it')
     check(len(s['extra']['leaderboards:nike-move-bkk']['tap']) == 9, 'Leaderboard: the 9 other guests, never me')
+
+    # --- team sign-in (A2): the admin side needs a staff sign-in; an event team sees only its events
+    anon = Guest(p)
+    check(anon.ctx.get(f'/api/admin/participants?event={NIKE}').status == 401, 'A2: admin API refuses a signed-out visitor (401)')
+    r = anon.act(type='admin.gallery.approveAll', slug=NIKE)
+    check(not r['ok'] and r['error'] == 'staff sign-in needed', 'A2: admin actions refuse a signed-out visitor')
+    r = anon.act(type='code.used', code='NMV-NOPE-0000')
+    check(not r['ok'] and r['error'] == 'staff sign-in needed', 'A2: the W3 code check refuses a signed-out visitor')
+    r = anon.act(type='staff.request', email='not-an-email')
+    check(not r['ok'] and r['error'] == 'email', 'A2: a bad email is refused')
+    anon.act(type='staff.request', email='krit@captures.co')
+    r = anon.act(type='staff.verify', email='krit@captures.co', code='000000')
+    check(not r['ok'] and r['error'] == 'code', 'A2: wrong code refused')
+    anon.act(type='staff.request', email='stranger@example.com')
+    r = anon.act(type='staff.verify', email='stranger@example.com', code=CODE)
+    check(not r['ok'] and r['error'] == 'not on the team', 'A2: an email that is not on a team cannot sign in')
+    fah = Staff(p, 'fah.j@nike.example')
+    me = fah.ctx.get('/api/admin/me').json()
+    check(me['ok'] and me['staff']['name'] == 'Fah J.' and me['staff']['role'] == 'event', 'A2: event team member signed in')
+    check(fah.ctx.get(f'/api/admin/participants?event={NIKE}').status == 200 and fah.ctx.get(f'/api/admin/participants?event={KIN}').status == 403, 'A2: an event team opens its event, not another (403)')
+    check(fah.ctx.get('/api/admin/members').status == 403, 'A2: Members (A1) is CAPTURES staff only')
+    check([e['slug'] for e in fah.ctx.get('/api/admin/events').json()['events']] == [NIKE], 'A2: the events list shows only their events')
+    r = fah.act(type='admin.event.purge', slug=NIKE, confirm='x')
+    check(not r['ok'] and r['error'] == 'CAPTURES staff only', 'A2: deleting event data is CAPTURES staff only')
+    r = fah.act(type='staff.signOut')
+    check(r['ok'] and fah.ctx.get('/api/admin/me').status == 401, 'A2: sign out ends the staff session')
+    krit = Staff(p)
+    check(krit.ctx.get('/api/admin/members').status == 200 and len(krit.ctx.get('/api/admin/events').json()['events']) >= 3, 'A2: CAPTURES staff open every event and Members')
+    check(krit.state()['signedIn'] is False, 'A2: a staff sign-in is not a guest sign-in')
 
     # --- sign-in codes and a new CAPTURES ID
     g = Guest(p)
@@ -107,19 +144,20 @@ def api_tests(p):
     check(len(s['quizAnswers']) == 4 and not s['playDone'], 'Quiz: 4 answers kept, Play not done until the staff QR is scanned')
     r = g.act(type='play.scan', slug=NIKE, token='not-a-staff-qr')
     check(not r['ok'] and r['error'] == 'qr', 'play.scan with a made-up token is refused')
-    staffqr = g.ctx.get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=32').json()          # B7: staff type the score → signed QR link
+    b7 = Staff(p)                                                                     # the Play Booth staff phone, signed in
+    staffqr = b7.ctx.get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=32').json()          # B7: staff type the score → signed QR link
     check(staffqr['ok'] and '/play/result?r=' in staffqr['link'] and staffqr['svg'].startswith('<svg'), 'B7: staff QR = a signed link + a real QR image')
-    chk = g.ctx.get(f'/api/admin/play-qr?event={NIKE}&check={staffqr["nonce"]}').json()
+    chk = b7.ctx.get(f'/api/admin/play-qr?event={NIKE}&check={staffqr["nonce"]}').json()
     check(chk['ok'] and chk['used'] is False, 'B7: not scanned yet')
     r = g.act(type='play.scan', slug=NIKE, token=staffqr['token']); s = g.state()
     check(r['ok'] and s['playDone'] and s['points'][NIKE] == 15, 'play.scan with the staff QR → Play done, +15')
     pr = s['extra'].get('playResult') or {}
     check(pr.get('type') == 'Speed' and pr.get('answered') == 4 and pr.get('score') == 32, f"Play result: Move type Speed from the answers, booth score 32 (got {pr.get('type')} / {pr.get('score')})")
-    chk = g.ctx.get(f'/api/admin/play-qr?event={NIKE}&check={staffqr["nonce"]}').json()
+    chk = b7.ctx.get(f'/api/admin/play-qr?event={NIKE}&check={staffqr["nonce"]}').json()
     check(chk['used'] is True and chk['nickname'] == 'Tester' and chk['type'] == 'Speed', 'B7: the staff phone sees who scanned (Tester · Speed)')
     r = g.act(type='play.scan', slug=NIKE, token=staffqr['token']); s = g.state()
     check(not r['ok'] and r['error'] == 'used' and s['points'][NIKE] == 15, 'The same QR a second time is refused (one use); still 15')
-    lower = g.ctx.get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=20').json()
+    lower = b7.ctx.get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=20').json()
     r = g.act(type='play.scan', slug=NIKE, token=lower['token']); s = g.state()
     check(r['ok'] and (s['extra'].get('playResult') or {}).get('score') == 32 and s['points'][NIKE] == 15, 'A lower score never replaces the result; points once')
     check(len(s['history']) == 1 and s['history'][0]['points'] == 15 and s['history'][0]['slug'] == NIKE, 'Points history has one Play entry')
@@ -162,7 +200,7 @@ def api_tests(p):
     check(r['ok'] and s['liveGallery']['sent'] and s['liveGallery']['photo'] == 2 and s['liveGallery']['consent'], 'Live Gallery: photo 2 sent with consent')
 
     # --- admin screens read the database (R3 / R4 / D1 / B5 / B6) and B6 writes come back to the guest
-    adm = Guest(p)
+    adm = Staff(p)
     pa = adm.ctx.get(f'/api/admin/participants?event={NIKE}').json()
     me = next((x for x in pa.get('rows', []) if x['passNo'] == s['joined'][NIKE]['passNo']), None)
     check(pa['ok'] and me and me['nick'] == 'Tester' and me['contact'] == f'{phone[:3]}-•••-{phone[-4:]}' and me['gallery'] == 'Waiting' and me['done'] >= 5,
@@ -172,7 +210,7 @@ def api_tests(p):
     codes = [t[0] for t in d.get('timeline', [])]
     check(d['ok'] and d['nick'] == 'Tester' and '04' in codes and '06' in codes and len(d['quiz']) == 4 and d['answers']['interests'] == ['Running'], 'R4 participant 360: timeline, quiz and answers from the records')
     check(next(c for c in d['consents'] if c['kind'] == 'share_with_brand')['given'] and next(c for c in d['consents'] if c['kind'] == 'display')['given'], 'R4: consents with versions')
-    r = adm.act(type='admin.participant.reveal', slug=NIKE, id=me['id'], by='Test staff')
+    r = adm.act(type='admin.participant.reveal', slug=NIKE, id=me['id'])
     check(r['ok'] and r['phone'].replace('-', '') == phone, 'R4: "Show full number" returns the full number (logged)')
     rp = adm.ctx.get(f'/api/admin/reports?event={NIKE}').json()
     check(rp['ok'] and rp['registered'] >= 2 and rp['perStage']['04'] >= 1 and rp['perStage']['06'] >= 1 and rp['liveGallery']['sent'] >= 1 and rp['points']['given'] >= 75, 'D1 reports: counts from QuestAttempt / BoothSession / Media / PointEntry')
@@ -182,16 +220,16 @@ def api_tests(p):
     ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
     item = next((x for x in ga.get('items', []) if x['name'] == 'Tester' and x['state'] == 'waiting'), None)
     check(ga['ok'] and item and item['photo'] == 2, 'B6 gallery: the sent photo is waiting for review')
-    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved', by='Test staff'); s = g.state()
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved'); s = g.state()
     check(r['ok'] and s['liveGallery']['onScreen'] and s['liveGallery']['sent'], 'B6 approve -> guest sees "on screen"')
-    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='hidden', by='Test staff'); s = g.state()
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='hidden'); s = g.state()
     check(r['ok'] and not s['liveGallery']['onScreen'] and s['liveGallery']['sent'], 'B6 hide -> off the screen, still counted as sent')
     ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
     it2 = next((x for x in ga['items'] if x['id'] == item['id']), None)
-    check(it2 and it2['state'] == 'hidden' and 'Test staff' in (it2.get('hiddenNote') or ''), 'B6: hidden photo shows who hid it (audit log)')
-    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved', by='Test staff')
+    check(it2 and it2['state'] == 'hidden' and 'Krit C.' in (it2.get('hiddenNote') or ''), 'B6: hidden photo shows who hid it (audit log)')
+    r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId=item['id'], state='approved')
     check(r['ok'] and g.state()['liveGallery']['onScreen'], 'B6 restore -> back on the screen')
-    r = adm.act(type='admin.gallery.approveAll', slug=NIKE, by='Test staff')
+    r = adm.act(type='admin.gallery.approveAll', slug=NIKE)
     check(r['ok'], 'B6 approve all waiting -> ok')
     r = adm.act(type='admin.gallery.set', slug=NIKE, mediaId='nope', state='approved')
     check(not r['ok'], 'B6: unknown media refused')
@@ -232,16 +270,18 @@ def api_tests(p):
     check(r['ok'] and s['points'][NIKE] == 20 and len(s['redemptions']) == 2, 'Redeem drink (30) → balance 20')
     r = g.act(type='coupon.redeem', slug=NIKE, couponId='drink')
     check(not r['ok'] and r['error'] == 'points', 'Drink again → not enough points (per-guest limit allows it)')
-    staff = Guest(p)
+    staff = Staff(p, 'fah.j@nike.example')                                        # the Nike team at the pickup point
     r = staff.act(type='code.used', code='NMV-NOPE-0000')
     check(not r['ok'] and r['error'] == 'not found', 'Staff check: unknown code')
-    r = staff.act(type='code.used', code=code.lower(), by='Staff A')
+    r = staff.act(type='code.used', code=code.lower())
     check(r['ok'] and g.state()['redemptions'][0]['used'], 'Staff check: code marked used (case-insensitive)')
+    rows = staff.ctx.get(f'/api/admin/redemptions?event={NIKE}').json()['rows']
+    check(any(x['code'] == code and x['by'].startswith('Fah J.') for x in rows), 'W3: who marked it used = the signed-in staff member')
     r = staff.act(type='code.used', code=code)
     check(not r['ok'] and r['error'] == 'used', 'Staff check: the same code a second time is refused')
 
     # --- admin: add, change and remove a coupon
-    admin = Guest(p)
+    admin = Staff(p)
     allc = admin.state()['coupons'][NIKE]
     prev = next((c for c in allc if c['id'] == 'testcoupon'), None)          # left over from an earlier run (codes issued → never deleted)
     cur = [c for c in allc if c['id'] != 'testcoupon']
@@ -333,7 +373,7 @@ def api_tests(p):
     rules0 = best.state()['pointRules'][NIKE]
     check(sorted(r['stage'] for r in rules0) == ['03', '04', '07'] and next(r for r in rules0 if r['stage'] == '04')['points'] == 20, 'W1: the three earn rules come with the state')
     new_rules = [dict(r, points=7, cap=30) if r['stage'] == '07' else r for r in rules0]
-    r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=new_rules, by='Test staff')
+    r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=new_rules)
     g7 = next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '07')
     check(r['ok'] and g7['points'] == 7 and g7['cap'] == 30, 'W1 save -> Game rule 7 points, cap 30')
     best.act(type='game.result', slug=NIKE, key='reaction', display='300 ms', value=300)
@@ -344,22 +384,22 @@ def api_tests(p):
     check(next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '07')['points'] == 5, 'W1: rules restored (5 / 25)')
     ev0 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
     check(ev0['ok'] and ev0['name'] == 'Nike Move Bangkok' and ev0['status'] == 'live' and ev0['isPublic'] and len(ev0['pointRules']) == 3, 'E4: event read from the database with rules')
-    r = admin.act(type='admin.event.save', slug=NIKE, patch={'name': 'Nike Move Bangkok (test)', 'isPublic': False, 'status': 'ended', 'shareVersion': 'v3.1'}, by='Test staff')
+    r = admin.act(type='admin.event.save', slug=NIKE, patch={'name': 'Nike Move Bangkok (test)', 'isPublic': False, 'status': 'ended', 'shareVersion': 'v3.1'})
     ev1 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
     check(r['ok'] and ev1['name'] == 'Nike Move Bangkok (test)' and not ev1['isPublic'] and ev1['status'] == 'ended' and ev1['shareVersion'] == 'v3.1', 'E4 / E6 save -> name, private, ended, consent version changed')
-    check(ev1['log'] and ev1['log'][0]['who'] == 'Test staff', 'E4: the change log shows the save')
+    check(ev1['log'] and ev1['log'][0]['who'] == 'Krit C.', 'E4: the change log shows the save')
     r = admin.act(type='admin.event.save', slug=NIKE, patch={'name': '  '})
     check(not r['ok'], 'E4: an empty name is refused')
     r = admin.act(type='admin.event.save', slug=NIKE, patch={'status': 'weird'})
     check(not r['ok'], 'E4: an unknown status is refused')
-    admin.act(type='admin.event.save', slug=NIKE, patch={'name': ev0['name'], 'isPublic': True, 'status': 'live', 'shareVersion': ev0['shareVersion']}, by='Test staff')
+    admin.act(type='admin.event.save', slug=NIKE, patch={'name': ev0['name'], 'isPublic': True, 'status': 'live', 'shareVersion': ev0['shareVersion']})
     ev2 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
     check(ev2['name'] == ev0['name'] and ev2['isPublic'] and ev2['status'] == 'live' and ev2['shareVersion'] == ev0['shareVersion'], 'E4: restored')
     lst = admin.ctx.get('/api/admin/events').json()
     check(lst['ok'] and any(e['slug'] == NIKE and e['registered'] >= 1 for e in lst['events']), 'E1: events list with registered counts')
 
     # --- J1 / J3 / J4 / J6: switches saved to Event.journey reach the guest's state
-    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['05', '07'], 'frames': ['half', 'none'], 'games': ['tap', 'spin'], 'playGames': ['touch']}, by='Test staff')
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['05', '07'], 'frames': ['half', 'none'], 'games': ['tap', 'spin'], 'playGames': ['touch']})
     j = best.state()['journey'][NIKE]
     check(r['ok'] and sorted(j['stagesOff']) == ['05', '07'] and j['frames'] == ['half', 'none'] and j['games'] == ['tap', 'spin'] and j['playGames'] == ['touch'], 'J1–J6: stages off, frames, games and booth games saved and in the guest state')
     r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['04', '08']})
@@ -370,7 +410,7 @@ def api_tests(p):
     check(best.state()['journey'][NIKE].get('stagesOff') == [] and 'frames' not in best.state()['journey'][NIKE], 'Journey reset: everything on')
 
     # --- E2: create an event; E4: delete all of its guest data
-    r = admin.act(type='admin.event.create', by='Test staff', event={'name': f'Test Event {STAMP}', 'brand': 'Test Brand', 'dateEn': 'Sat 5 Dec 2026', 'dateTh': 'ส. 5 ธ.ค. 2569', 'placeEn': 'Test Hall', 'placeTh': 'เทสต์ฮอลล์',
+    r = admin.act(type='admin.event.create', event={'name': f'Test Event {STAMP}', 'brand': 'Test Brand', 'dateEn': 'Sat 5 Dec 2026', 'dateTh': 'ส. 5 ธ.ค. 2569', 'placeEn': 'Test Hall', 'placeTh': 'เทสต์ฮอลล์',
                                                                      'look': {'bg': '#111111', 'fg': '#FFFFFF', 'accent': '#CEFF00', 'mark': 'word', 'word': 'TEST', 'cover': '/covers/nike-move-bkk.svg'}, 'passName': 'Test Pass', 'passPrefix': 'tst', 'status': 'open'})
     new_slug = r.get('slug', '')
     ne = admin.ctx.get(f'/api/admin/events?event={new_slug}').json()
@@ -380,13 +420,13 @@ def api_tests(p):
     check(r['ok'] and s['joined'][new_slug]['passNo'].startswith('#TST-'), 'A guest can join the new event and gets a #TST- pass')
     r = admin.act(type='admin.event.purge', slug=new_slug, confirm='wrong name')
     check(not r['ok'], 'E4: delete all event data needs the exact event name')
-    r = admin.act(type='admin.event.purge', slug=new_slug, confirm=f'Test Event {STAMP}', by='Test staff')
+    r = admin.act(type='admin.event.purge', slug=new_slug, confirm=f'Test Event {STAMP}')
     check(r['ok'] and r['removed'] == 1 and new_slug not in best.state()['joined'], 'E4: delete all event data → the guest record is gone, the event stays')
-    r = admin.act(type='admin.event.create', by='Test staff', event={'name': ' ', 'brand': 'x', 'dateEn': '', 'dateTh': '', 'placeEn': '', 'placeTh': '', 'look': {'bg': '#111', 'fg': '#fff', 'accent': '#CEFF00', 'mark': 'word', 'cover': ''}, 'passName': 'P', 'passPrefix': 'P', 'status': 'draft'})
+    r = admin.act(type='admin.event.create', event={'name': ' ', 'brand': 'x', 'dateEn': '', 'dateTh': '', 'placeEn': '', 'placeTh': '', 'look': {'bg': '#111', 'fg': '#fff', 'accent': '#CEFF00', 'mark': 'word', 'cover': ''}, 'passName': 'P', 'passPrefix': 'P', 'status': 'draft'})
     check(not r['ok'], 'E2: an event needs a name')
 
     # --- D3 / W3 / B6: CSV exports, consent-checked and logged
-    csv = admin.ctx.get(f'/api/admin/export?event={NIKE}&kind=guests&by=Test%20staff')
+    csv = admin.ctx.get(f'/api/admin/export?event={NIKE}&kind=guests')
     body_csv = csv.text()
     check(csv.status == 200 and 'text/csv' in csv.headers.get('content-type', '') and body_csv.startswith('\ufeffpass_no,nickname') and '#NMV-03842' in body_csv, 'D3: guests CSV downloads with Best in it')
     mk = admin.ctx.get(f'/api/admin/export?event={NIKE}&kind=guests&only=marketing').text()
@@ -395,7 +435,7 @@ def api_tests(p):
     check(gal.startswith('\ufefforder,media_id') and len(gal.strip().split('\r\n')) >= 2, 'B6: the projector list CSV has the approved photos')
     check(admin.ctx.get(f'/api/admin/export?event={NIKE}&kind=nope').status == 400, 'D3: unknown export kind → 400')
     lg = admin.ctx.get(f'/api/admin/export?event={NIKE}&log=1').json()
-    check(lg['ok'] and len(lg['log']) >= 3 and lg['log'][0]['who'] in ('admin', 'Test staff'), 'D3: every export is in the audit log')
+    check(lg['ok'] and len(lg['log']) >= 3 and lg['log'][0]['who'] == 'Krit C.', 'D3: every export is in the audit log')
     ga = admin.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
     check(ga['lastExport'] and ga['lastExport']['rows'] >= 1, 'B6: shows the last projector export')
 
@@ -403,7 +443,7 @@ def api_tests(p):
     mem = admin.ctx.get('/api/admin/members').json()
     bestrow = next((m for m in mem['rows'] if m['cid'] == 'CAP-7K2M-Q9X4'), None)
     check(mem['ok'] and bestrow and bestrow['phone'] == '081-•••-4821' and any(e['slug'] == NIKE for e in bestrow['events']), 'A1: members from the database, phone masked, events joined')
-    r = admin.act(type='admin.member.reveal', id=bestrow['id'], by='Test staff')
+    r = admin.act(type='admin.member.reveal', id=bestrow['id'])
     check(r['ok'] and r['phone'] == '081-234-4821', 'A1: show full phone (logged)')
     md = admin.ctx.get(f'/api/admin/media?event={NIKE}').json()
     check(md['ok'] and md['counts']['photos'] >= 8 and any(i['guest'] == 'Best' and i['gallery'] == 'On screen' for i in md['items']), 'D2: media rows with guest and Live Gallery state')
@@ -435,6 +475,13 @@ def reset(pg, fresh=False):
     wait_act(pg, lambda: pg.get_by_role('button', name='Start fresh (new guest)' if fresh else 'Reset demo (Best)').click())
 def otp(pg, code=CODE):
     pg.locator('input[autocomplete=one-time-code]').first.fill(code)
+
+def staff_page(b, email='krit@captures.co'):
+    """A desktop browser page signed in to the admin side (A2)."""
+    pg = b.new_page(viewport={'width': 1280, 'height': 900})
+    pg.request.post(BASE + '/api/act', data={'type': 'staff.request', 'email': email})
+    pg.request.post(BASE + '/api/act', data={'type': 'staff.verify', 'email': email, 'code': CODE})
+    return pg
 
 def ui_tests(p):
     print('B · screens in a browser (390×844)')
@@ -545,7 +592,7 @@ def ui_tests(p):
             if i < 3: pg.get_by_role('button', name='ข้อถัดไป').click(); pg.wait_for_timeout(150)
         pg.get_by_role('link', name='ส่งคำตอบ').click(); pg.wait_for_url('**/play/result'); pg.locator('main').first.wait_for()
         check('สแกน QR จากทีมงาน' in body(), 'T5c: asks the guest to scan the staff QR')
-        qr = p.request.new_context(base_url=BASE).get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=28').json()   # B7: the staff phone's QR = this link
+        qr = Staff(p).ctx.get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=28').json()   # B7: the staff phone's QR = this link
         with pg.expect_response(lambda r: '/api/act' in r.url): pg.goto(qr['link'], wait_until='networkidle')
         pg.wait_for_function("document.querySelector('main').innerText.includes('บันทึกผลแล้ว')", timeout=15000)
         t = body()
@@ -604,7 +651,7 @@ def ui_tests(p):
         S['code'] = codes[0] if codes else ''
         goto(pg, E + '/points')
         check('Gatorade' in body() and '5' in body(), 'C1: balance 5 and the redemption listed')
-        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2 = staff_page(b)
         pg2.goto(BASE + '/admin/e/nike-move-bkk/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         pg2.get_by_text(S['code']).first.wait_for(timeout=10000)
         check('Mali B' in pg2.locator('body').inner_text(), 'W3: the redemption is listed from the database with the guest name')
@@ -650,7 +697,7 @@ def ui_tests(p):
     section('H10 claim', claim)
 
     def admin_coupons():
-        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2 = staff_page(b)
         pg2.goto(BASE + '/admin/e/nike-move-bkk/points/coupons', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         pg2.get_by_role('button', name='New coupon').first.click()
         pg2.get_by_label('Name (Thai) *').fill('ทดสอบ UI'); pg2.get_by_label('Name (English)').fill('UI test'); pg2.get_by_label('Points *').fill('5'); pg2.get_by_label('How many *').fill('3')
@@ -672,7 +719,7 @@ def ui_tests(p):
         api.post('/api/act', data={'type': 'auth.verify', 'phone': '08' + STAMP + '9', 'code': CODE})
         api.post('/api/act', data={'type': 'member.create', 'nickname': 'Admin Check'})
         api.post('/api/act', data={'type': 'event.join', 'slug': NIKE, 'answers': {'distance': 'half', 'freq': '3-4', 'interests': ['Running']}, 'share': True, 'marketing': True})
-        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2 = staff_page(b)
         pg2.goto(BASE + '/admin/e/nike-move-bkk/participants', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         pg2.get_by_text('Admin Check').first.wait_for(timeout=20000)
         check('Admin Check' in pg2.locator('main').inner_text(), 'R3: a guest who just joined is in the participants list')
@@ -688,7 +735,8 @@ def ui_tests(p):
         goto(pg, E + '/points')
         check('+6 / เกม' in body(), 'W1 -> C1: the guest "how to earn" text shows the saved number')
         rules = api.get('/api/state').json()['pointRules'][NIKE]
-        api.post('/api/act', data={'type': 'admin.pointRules.save', 'slug': NIKE, 'rules': [dict(r, points=5) if r['stage'] == '07' else r for r in rules]})
+        pg2.request.post(BASE + '/api/act', data={'type': 'admin.pointRules.save', 'slug': NIKE, 'rules': [dict(r, points=5) if r['stage'] == '07' else r for r in rules]})   # signed in as staff
+        check(next(x for x in api.get('/api/state').json()['pointRules'][NIKE] if x['stage'] == '07')['points'] == 5, 'W1: game rule back to 5 after the check')
         pg2.goto(BASE + '/admin/e/nike-move-bkk/reports', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         pg2.wait_for_function("!document.querySelector('main').innerText.includes('Registered\\n…')", timeout=20000)   # the KPI shows … until the counts arrive
         check('Registered' in pg2.locator('main').inner_text(), 'D1: dashboard numbers loaded from the database')
@@ -716,12 +764,32 @@ def ui_tests(p):
                  A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/points/redemptions', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings', A + '/settings/look',
                  '/booth/attract', '/booth/game']
         for path in paths:
-            pg2 = b.new_page(viewport={'width': 1280, 'height': 900}); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
+            pg2 = staff_page(b); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
             if not r or r.status >= 400: bad.append(path)
         check(not bad, f'Admin + booth pages all open ({bad or f"{len(paths)} ok"})')
-        gone = [p_ for p_ in ['/admin/sign-in', '/admin/booths', A + '/booths/console', A + '/booths/states', '/admin/settings/team', '/admin/events/status', A + '/promotions'] if (lambda r: r and r.status == 200)(b.new_page().goto(BASE + p_, wait_until='commit'))]
-        check(not gone, f'Removed admin screens are gone ({gone or "7 return 404"})')
+        gone = [p_ for p_ in ['/admin/booths', A + '/booths/console', A + '/booths/states', '/admin/settings/team', '/admin/events/status', A + '/promotions'] if (lambda r: r and r.status == 200)(staff_page(b).goto(BASE + p_, wait_until='commit'))]
+        check(not gone, f'Removed admin screens are gone ({gone or "6 return 404"})')
     section('admin pages', admin_pages)
+
+    def team_sign_in():
+        pg2 = b.new_page(viewport={'width': 1280, 'height': 900})
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/participants', wait_until='networkidle')
+        check('/admin/sign-in' in pg2.url, 'A2: a signed-out visitor is sent to the sign-in page')
+        pg2.get_by_label('Work email').fill('krit@captures.co')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Send code').click()
+        check(CODE in pg2.locator('body').inner_text(), 'A2: the test code is shown (no email is sent yet)')
+        pg2.get_by_label('6-digit code').fill(CODE)
+        pg2.get_by_role('button', name='Sign in').click()
+        pg2.wait_for_url('**/participants', timeout=20000); pg2.get_by_role('button', name='Sign out Krit C.').wait_for(timeout=15000)
+        check('/admin/e/nike-move-bkk/participants' in pg2.url, 'A2: signed in → back to the page asked for, with the sign-out badge')
+        pg2.get_by_role('button', name='Sign out Krit C.').click(); pg2.wait_for_url('**/admin/sign-in**', timeout=20000)
+        check('/admin/sign-in' in pg2.url, 'A2: sign out → back to the sign-in page')
+        pg2.close()
+        pf = staff_page(b, 'fah.j@nike.example')
+        pf.goto(BASE + '/admin/e/kinetic-night-run/participants', wait_until='networkidle'); pf.get_by_text('This event is not yours').wait_for(timeout=15000)
+        check(pf.get_by_label('Members').count() == 0, 'A2: an event team sees "not yours" on another event, and no Members in the rail')
+        pf.close()
+    section('A2 team sign-in', team_sign_in)
     b.close()
 
 with sync_playwright() as p:

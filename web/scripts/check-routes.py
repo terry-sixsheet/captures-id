@@ -23,6 +23,9 @@ bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context()
+    code = os.environ.get('DEV_OTP_CODE', '123456')               # admin pages are seen signed in as CAPTURES staff (A2)
+    ctx.request.post(BASE + '/api/act', data={'type': 'staff.request', 'email': 'krit@captures.co'})
+    ctx.request.post(BASE + '/api/act', data={'type': 'staff.verify', 'email': 'krit@captures.co', 'code': code})
     if '--fresh' in sys.argv:
         home = ctx.new_page()
         home.goto(BASE + '/', wait_until='networkidle')

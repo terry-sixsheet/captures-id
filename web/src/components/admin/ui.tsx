@@ -5,7 +5,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { Icon, QR } from '@/components/guest/ui';
 
@@ -27,6 +27,23 @@ export function useEventHead(slug: string) {
   useEffect(() => { fetch(`/api/admin/events?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) setEv(r); }).catch(() => {}); }, [slug]);
   return ev;
 }
+export type StaffMe = { name: string; email: string; role: string; events: string[] };
+/** Who is signed in to the admin side (A2). Signed out or expired → back to the sign-in page. */
+export function useStaff() {
+  const [me, setMe] = useState<StaffMe | null>(null);
+  const router = useRouter();
+  const path = usePathname();
+  useEffect(() => {
+    fetch('/api/admin/me').then((r) => r.json()).then((r) => {
+      if (r.ok) setMe(r.staff); else router.replace(`/admin/sign-in?next=${encodeURIComponent(path)}`);
+    }).catch(() => {});
+  }, [router, path]);
+  return me;
+}
+const signOut = async () => {
+  await fetch('/api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'staff.signOut' }) });
+  window.location.href = '/admin/sign-in';
+};
 /** The event slug from the URL (nike-move-bkk outside an event). */
 export function useAdminSlug() {
   const p = useParams<{ slug?: string }>();
@@ -37,7 +54,7 @@ export const STAGE_TABS: [string, string, string][] = [
   ['05', 'AI', ae('/journey/ai')], ['06', 'Live Gallery', ae('/booths/live-gallery')], ['07', 'Game', ae('/journey/game')], ['08', 'Profile', ae('/journey/profile')],
 ];
 
-function Rail({ current }: { current: string }) {
+function Rail({ current, me }: { current: string; me: StaffMe | null }) {
   const item = (href: string, label: string, icon: string) => {
     const cur = current === label;
     return (
@@ -50,8 +67,14 @@ function Rail({ current }: { current: string }) {
   return (
     <nav aria-label="Organization" style={sx('width: 64px; flex: none; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; align-self: stretch; position: sticky; top: 0; height: 100vh')}>
       <Link href="/admin/events" aria-label="CAPTURES ID home" style={sx('width: 40px; height: 40px; background: #231F20; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px; color: #DEFF4C; text-decoration: none; margin-bottom: 12px')}>C</Link>
-      {item('/admin/events', 'Events', 'cal')}{item('/admin/members', 'Members', 'users')}
-      <Link href="/" aria-label="Home — every screen" title="Home" style={sx('margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; border: 1px solid #E4E1DA; color: #231F20; display: flex; align-items: center; justify-content: center; text-decoration: none')}><Icon name="map" size={16} /></Link>
+      {item('/admin/events', 'Events', 'cal')}{me?.role === 'captures' && item('/admin/members', 'Members', 'users')}
+      {me && (
+        <button type="button" onClick={signOut} aria-label={`Sign out ${me.name}`} title={`${me.name} · ${me.email} — sign out`}
+          style={sx('margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: #F5F4EF; border: 1px solid #E4E1DA; color: #231F20; font-size: 12px; font-weight: 600; cursor: pointer')}>
+          {me.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+        </button>
+      )}
+      <Link href="/" aria-label="Home — every screen" title="Home" style={sx('width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; border: 1px solid #E4E1DA; color: #231F20; display: flex; align-items: center; justify-content: center; text-decoration: none')}><Icon name="map" size={16} /></Link>
     </nav>
   );
 }
@@ -95,11 +118,13 @@ export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 
   subtabs?: [string, string][]; currentTab?: string; children: ReactNode; aside?: ReactNode;
 }) {
   const slug = useAdminSlug();
-  const ev = useEventHead(nav === 'event' ? slug : '');
+  const me = useStaff();
+  const allowed = !me || nav !== 'event' || me.role === 'captures' || me.events.includes(slug);
+  const ev = useEventHead(nav === 'event' && allowed ? slug : '');
   return (
     <div className="admin">
-      <Rail current={rail} />
-      {nav === 'event' && <EventSidebar current={current} slug={slug} ev={ev} />}
+      <Rail current={rail} me={me} />
+      {nav === 'event' && allowed && <EventSidebar current={current} slug={slug} ev={ev} />}
       <main style={sx('flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column')}>
         <header style={sx('background: #FFFFFF; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column')}>
           <div style={sx('min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 32px; gap: 12px')}>
@@ -137,9 +162,14 @@ export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 
         <div style={sx('padding: 24px 32px 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; max-width: 1280px; width: 100%')}>
           <div style={sx('flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px')}>
             {title && <span style={{ display: 'none' }}>{title}</span>}
-            {children}
+            {allowed ? children : (
+              <div role="status" style={sx('background: #FFFFFF; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 6px')}>
+                <b style={{ fontSize: 17 }}>This event is not yours</b>
+                <span style={{ fontSize: 14, color: MUTED }}>You are signed in as {me?.name} for {me?.events.join(', ') || 'no event'}. Ask CAPTURES to add you to this event.</span>
+              </div>
+            )}
           </div>
-          {aside && <aside style={sx('flex: 0 1 360px; min-width: 300px; display: flex; flex-direction: column; gap: 16px')}>{aside}</aside>}
+          {aside && allowed && <aside style={sx('flex: 0 1 360px; min-width: 300px; display: flex; flex-direction: column; gap: 16px')}>{aside}</aside>}
         </div>
       </main>
     </div>

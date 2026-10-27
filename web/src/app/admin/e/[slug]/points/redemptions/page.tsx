@@ -10,7 +10,6 @@ import { sx } from '@/lib/sx';
 type Row = { time: string; guest: string; coupon: string; code: string; cost: number; used: boolean; by: string };
 type Stats = { issued: number; used: number; unused: number };
 
-const STAFF = 'Fah J. · Register Booth'; // until team sign-in (A2) is on the database
 const norm = (s: string) => s.trim().toUpperCase();
 
 export default function Redemptions() {
@@ -31,7 +30,7 @@ export default function Redemptions() {
   const all = rows;
   const hit = checked ? all.find((r) => norm(r.code) === norm(checked)) : undefined;
 
-  const markUsed = async (c: string) => { await act({ type: 'code.used', code: c, by: STAFF }); await load(); };
+  const markUsed = async (c: string) => { await act({ type: 'code.used', code: c }); await load(); };
 
   return (
     <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Redemptions & code check']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points/redemptions')}
@@ -49,7 +48,7 @@ export default function Redemptions() {
       </>}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."
-        right={<Btn icon="download" href={`/api/admin/export?event=${slug}&kind=redemptions&by=${encodeURIComponent(STAFF)}`}>Export CSV</Btn>} />
+        right={<Btn icon="download" href={`/api/admin/export?event=${slug}&kind=redemptions`}>Export CSV</Btn>} />
       <Section title="Check a code" sub="Type or scan the guest’s code (QR on their coupon page, C3)." num={1}>
         <form onSubmit={(e) => { e.preventDefault(); setChecked(code); }} style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <Field key={fk} label="Code" value={code} mono onChange={(v) => { setCode(v); setChecked(null); }} />

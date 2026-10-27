@@ -10,7 +10,6 @@ import type { PointRuleInput } from '@/lib/actions';
 import type { Reports } from '@/server/admin';
 import { sx } from '@/lib/sx';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 /** The three earn rules (27 Oct 2026): stage, name, limit kind, how the limit reads, when the points come in. */
 const EARN: { stage: '04' | '03' | '07'; name: string; limitKind: 'per_session' | 'once' | 'per_game'; limit: (cap: number | null) => string; how: string; capLabel?: string }[] = [
   { stage: '04', name: 'Capture', limitKind: 'per_session', limit: (c) => `Per booth session${c ? ` · max ${c}` : ''}`, how: 'CAPTURES booth API · session complete', capLabel: 'Max sessions' },
@@ -45,7 +44,7 @@ export default function PointRules() {
 
   const save = async () => {
     const rules: PointRuleInput[] = EARN.map((e) => ({ stage: e.stage, points: num(val(e.stage).points), limitKind: e.limitKind, cap: e.limitKind === 'once' ? null : num(val(e.stage).cap) || null }));
-    const res = await act({ type: 'admin.pointRules.save', slug, rules, by: STAFF });
+    const res = await act({ type: 'admin.pointRules.save', slug, rules });
     if (res.ok) { setDraft({}); setMsg('Saved — guests see the new numbers on their points page (C1) right away.'); } else setMsg(`Could not save: ${res.error}`);
   };
   const preview = EARN.map((e) => ({ ...e, points: num(val(e.stage).points), cap: num(val(e.stage).cap) || null }));

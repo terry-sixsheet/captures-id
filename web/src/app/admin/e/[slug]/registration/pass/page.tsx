@@ -8,7 +8,6 @@ import { AdminShell, ae, Btn, Chip, Note, PhonePreview, QR, Section, Setting, Ti
 import { regTabs } from '@/data/admin-events';
 import { useSlug } from '@/app/admin/events/_kit';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 function Input({ label, value, onChange, hint, mono }: { label: string; value: string; onChange: (v: string) => void; hint?: string; mono?: boolean }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 200px', minWidth: 0 }}>
@@ -29,7 +28,7 @@ export default function RegistrationSettings() {
   const load = useCallback(async () => { const r = await fetch(`/api/admin/events?event=${slug}`).then((x) => x.json()).catch(() => null); if (r?.ok) { setEv(r); setPassName(r.passName); setPrefix(r.passPrefix); } }, [slug]);
   useEffect(() => { load(); }, [load]);
   const dirty = !!ev && (passName.trim() !== ev.passName || prefix.trim().toUpperCase() !== ev.passPrefix);
-  const save = async () => { const r = await act({ type: 'admin.event.save', slug, patch: { passName: passName.trim(), passPrefix: prefix.trim().toUpperCase() }, by: STAFF }); setMsg(r.ok ? 'Saved — new passes use this name and prefix' : `Could not save: ${r.error}`); await load(); };
+  const save = async () => { const r = await act({ type: 'admin.event.save', slug, patch: { passName: passName.trim(), passPrefix: prefix.trim().toUpperCase() } }); setMsg(r.ok ? 'Saved — new passes use this name and prefix' : `Could not save: ${r.error}`); await load(); };
 
   return (
     <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Pass']} current="Registration" subtabs={regTabs(slug)} currentTab={ae('/registration/pass', slug)}

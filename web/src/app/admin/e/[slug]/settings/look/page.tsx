@@ -7,7 +7,6 @@ import type { EventDetail } from '@/server/admin';
 import { AdminShell, ae, Btn, Field, Icon, Note, PhonePreview, Section, Setting, Stats, TitleBlock, ToggleRow } from '@/components/admin/ui';
 import { useSlug } from '@/app/admin/events/_kit';
 
-const STAFF = 'Krit C.'; // until team sign-in (A2) is on the database
 const SOURCE_LABEL: Record<string, string> = { link: 'Direct link / QR', booth: 'Booth QR at the venue', hub: 'CAPTURES ID events hub', claim: 'Claimed booth photos (H10)' };
 
 export default function EventLook() {
@@ -24,8 +23,8 @@ export default function EventLook() {
   }, [slug]);
   useEffect(() => { load(); }, [load]);
 
-  const savePublic = async (v: boolean) => { const r = await act({ type: 'admin.event.save', slug, patch: { isPublic: v }, by: STAFF }); setMsg(r.ok ? (v ? 'Listed on the events hub' : 'Now private — link or QR only') : `Could not save: ${r.error}`); await load(); };
-  const saveName = async () => { const r = await act({ type: 'admin.event.save', slug, patch: { name: name.trim() }, by: STAFF }); setMsg(r.ok ? 'Name saved' : `Could not save: ${r.error}`); await load(); };
+  const savePublic = async (v: boolean) => { const r = await act({ type: 'admin.event.save', slug, patch: { isPublic: v } }); setMsg(r.ok ? (v ? 'Listed on the events hub' : 'Now private — link or QR only') : `Could not save: ${r.error}`); await load(); };
+  const saveName = async () => { const r = await act({ type: 'admin.event.save', slug, patch: { name: name.trim() } }); setMsg(r.ok ? 'Name saved' : `Could not save: ${r.error}`); await load(); };
   const link = `captures.id/e/${slug}`;
   const copy = () => { try { void navigator.clipboard?.writeText(`${window.location.origin}/e/${slug}`); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); };
 
