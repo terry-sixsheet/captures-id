@@ -4,7 +4,6 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
-import { regTabs } from '@/data/admin-events';
 import { DISTANCES } from '@/data/event-screens';
 import { formOf, formProblem, QUESTION_TYPES, type FormQuestion, type QuestionType } from '@/data/form';
 import { HeadRow, useSlug } from '@/app/admin/events/_kit';
@@ -82,7 +81,7 @@ export default function FormBuilder() {
   const answers = (r as (Reports & { answers?: { id: string; q: string; rows: { label: string; n: number; pct: number }[] }[] }) | null)?.answers ?? [];
 
   return (
-    <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Form']} current="Registration" subtabs={regTabs(slug)} currentTab={ae('/registration', slug)}
+    <AdminShell crumbs={[['Journey', ae('/journey', slug)], '02 Register']} current="Journey" stage="02"
       aside={<>
         <Stats title="How guests answered" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [
           ...answers.flatMap((a) => a.rows.slice(0, 6).map((x) => [`${a.q} · ${x.label}`, `${n(x.n)} · ${x.pct}%`, x.pct] as const)),

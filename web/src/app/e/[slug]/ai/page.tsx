@@ -11,7 +11,10 @@ export default function AiDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
   const { demo, act } = useDemo();
-  const source = (demo.extra.aiSource as string | undefined) ?? 'booth';
+  const allowed = demo.journey[slug]?.aiSources;
+  const sources = AI_SOURCES.filter((s) => !allowed || allowed.includes(s.key));   // the photo sources this event allows (J5)
+  const saved = demo.extra.aiSource as string | undefined;
+  const source = saved && sources.some((s) => s.key === saved) ? saved : sources[0]?.key ?? 'booth';
   return (
     <Phone>
       <BackHeader href={ev('/quests', slug)} eyebrow="05 · AI · custom page" />
@@ -27,7 +30,7 @@ export default function AiDetail() {
           </span>
         </div>
         <span style={sx('font-size: 16px; font-weight: 600')}>{t('อัปโหลดรูปของคุณ')}</span>
-        {AI_SOURCES.map((s) => {
+        {sources.map((s) => {
           const on = s.key === source;
           return (
             <button key={s.key} type="button" aria-pressed={on} onClick={() => act({ type: 'pref.set', slug, key: 'aiSource', value: s.key })}

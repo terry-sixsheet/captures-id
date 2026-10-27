@@ -20,6 +20,8 @@ export default function Redemptions() {
   const [code, setCode] = useState('');
   const [checked, setChecked] = useState<string | null>(null);
   const [fk, setFk] = useState(0); // remount the code field when a row fills it
+  const [show, setShow] = useState<'all' | 'issued' | 'used'>('all');
+  const [limit, setLimit] = useState(20); // newest first; staff rarely need more than the latest codes
 
   // Every code given out in this event, from the database (all guests, not just this browser's).
   const load = useCallback(async () => {
@@ -29,11 +31,13 @@ export default function Redemptions() {
   useEffect(() => { load(); }, [load]);
   const all = rows;
   const hit = checked ? all.find((r) => norm(r.code) === norm(checked)) : undefined;
+  const listed = all.filter((r) => show === 'all' || (show === 'used' ? r.used : !r.used));
+  const shown = listed.slice(0, limit);
 
   const markUsed = async (c: string) => { await act({ type: 'code.used', code: c }); await load(); };
 
   return (
-    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Redemptions & code check']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points/redemptions')}
+    <AdminShell crumbs={['Coupon check']} current="Coupon check"
       aside={<Stats title="Codes" rows={[['Issued', String(stats.issued)], ['Used', `${stats.used}${stats.issued ? ` · ${Math.round(100 * stats.used / stats.issued)}%` : ''}`, stats.issued ? Math.round(100 * stats.used / stats.issued) : 0], ['Unused', String(stats.unused)], ['Expired', '0']]} />}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."
@@ -66,9 +70,15 @@ export default function Redemptions() {
         )}
         <Note>A used, expired or unknown code shows why in plain words — e.g. “Used at 14:49 by Fah J.” — and can’t be used again.</Note>
       </Section>
-      <Section title="Redeemed" sub={`${all.length} · newest first`} num={2}>
-        <Table cols="60px 80px minmax(0, 1.4fr) 1.3fr 90px 1.3fr" head={['Time', 'Guest', 'Coupon', 'Code', 'Status', 'Used by']} highlight={hit ? all.indexOf(hit) : undefined}
-          rows={all.map((r) => [
+      <Section title="Redeemed" sub={`${all.length} codes · newest first`} num={2}>
+        <div role="group" aria-label="Show" style={sx('display: flex; gap: 6px; flex-wrap: wrap')}>
+          {([['all', `All ${all.length}`], ['issued', `Not used ${all.filter((r) => !r.used).length}`], ['used', `Used ${all.filter((r) => r.used).length}`]] as const).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={show === k} onClick={() => { setShow(k); setLimit(20); }}
+              style={sx(`height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; ${show === k ? 'background: #231F20; color: #FFFFFF; border: 1px solid #231F20' : 'background: #FFFFFF; color: #231F20; border: 1px solid #E4E1DA'}`)}>{label}</button>
+          ))}
+        </div>
+        <Table cols="60px 80px minmax(0, 1.4fr) 1.3fr 90px 1.3fr" head={['Time', 'Guest', 'Coupon', 'Code', 'Status', 'Used by']} highlight={hit && shown.includes(hit) ? shown.indexOf(hit) : undefined}
+          rows={shown.map((r) => [
             <span key="t" style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums' }}>{r.time}</span>,
             <b key="g">{r.guest}</b>,
             r.coupon,
@@ -77,6 +87,7 @@ export default function Redemptions() {
             <Chip key="s" kind={r.used ? 'ok' : 'warn'}>{r.used ? 'Used' : 'Issued'}</Chip>,
             <span key="b" style={{ color: '#5A5654' }}>{r.by}</span>,
           ])} />
+        {listed.length > shown.length && <Btn onClick={() => setLimit((x) => x + 50)}>Show more ({listed.length - shown.length})</Btn>}
       </Section>
     </AdminShell>
   );

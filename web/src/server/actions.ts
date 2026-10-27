@@ -5,7 +5,7 @@
 import { randomInt } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import type { Action, ActionResult, CouponInput } from '@/lib/actions';
-import { moveType, playGameOf, type PlayResult } from '@/data/stage-screens';
+import { moveType, playGameOf, quizOf, type PlayResult } from '@/data/stage-screens';
 import { makeCode } from '@/data/sample';
 import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
@@ -88,7 +88,7 @@ async function couponEventSlug(code: string) {
   return cc?.coupon.event.slug ?? '';
 }
 /** Admin actions that only CAPTURES staff may run (not an event team). */
-const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.member.reveal']);
+const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.event.delete', 'admin.member.reveal']);
 
 export async function run(a: Action): Promise<ActionResult> {
   const memberId = await currentMemberId();
@@ -213,7 +213,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const prev = await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '03' } });
       const prevScore = Number((prev?.result as { score?: number } | undefined)?.score ?? -1);
       if (prev && qr.s < prevScore) return ok({ already: true }); // one Play result per guest — a lower score never replaces it
-      const m = moveType((prefs.quizAnswers as Record<number, string>) ?? {}, qr.s);
+      const m = moveType((prefs.quizAnswers as Record<number, string>) ?? {}, qr.s, quizOf(p.event.journey as JourneyConfig));
       const now = hm(new Date());
       const result: PlayResult & { nonce: string } = { type: m.type, pct: m.pct, game: g.key, score: qr.s, answered: m.answered, playedAt: now, quizAt: now, scannedAt: now, nonce: qr.n };
       await setPrefs(p.id, { playGame: g.key });
@@ -399,13 +399,19 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       if (!event) return fail('event');
       const j = a.journey;
-      const stagesOff = (j.stagesOff ?? []).filter((s) => ['03', '05', '06', '07'].includes(s)); // 01, 02, 04 Capture and 08 Profile are always on
+      const kept0 = (event.journey ?? {}) as { stagesOff?: string[] };
+      const stagesOff = (j.stagesOff ?? kept0.stagesOff ?? []).filter((s) => ['03', '05', '06', '07'].includes(s)); // not sent = unchanged; 01, 02, 04 Capture and 08 Profile are always on
       const clean = (xs: string[] | undefined) => (xs ? Array.from(new Set(xs.map(String))) : undefined);
       const kept = { ...((event.journey ?? {}) as Record<string, unknown>) }; // other settings stored with the journey (e.g. the R1 form) stay
-      const journey = { ...kept, stagesOff, frames: clean(j.frames), games: clean(j.games), playGames: clean(j.playGames) };
+      const journey: Record<string, unknown> & { frames?: string[]; games?: string[]; playGames?: string[]; aiSources?: string[] } = { ...kept, stagesOff };
+      for (const k of ['frames', 'games', 'playGames', 'aiSources'] as const) {
+        if (j[k] === null) delete journey[k]; // back to "all on"
+        else if (j[k]) journey[k] = clean(j[k] as string[]);
+      }
       if (journey.frames && journey.frames.length === 0) return fail('at least one frame');
       if (journey.playGames && journey.playGames.length === 0) return fail('at least one booth game');
       if (journey.games && journey.games.length === 0) return fail('at least one game');
+      if (journey.aiSources && journey.aiSources.length === 0) return fail('at least one photo source');
       await db.event.update({ where: { id: event.id }, data: { journey: JSON.parse(JSON.stringify(journey)) as Prisma.InputJsonValue } });
       const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
       await db.auditLog.create({ data: { actor, action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
@@ -426,6 +432,31 @@ export async function run(a: Action): Promise<ActionResult> {
       await db.auditLog.create({ data: { actor, action: 'admin.form.save', detail: { slug: a.slug, what: `Registration form: ${form.length} question${form.length === 1 ? '' : 's'} (${form.map((q) => q.en || q.th).join(' · ')})` } } });
       return ok();
     }
+    case 'admin.quiz.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const quiz = (a.quiz ?? []).map((q) => ({ q: String(q.q ?? '').trim(), options: (q.options ?? []).map((o) => ({ th: String(o.th ?? '').trim(), type: o.type })) }));
+      if (quiz.length < 1 || quiz.length > 6) return fail('1 to 6 questions');
+      for (const q of quiz) {
+        if (!q.q) return fail('every question needs text');
+        if (q.options.length < 2 || q.options.length > 4) return fail(`“${q.q}” needs 2 to 4 answers`);
+        if (q.options.some((o) => !o.th) || new Set(q.options.map((o) => o.th)).size !== q.options.length) return fail(`“${q.q}” has an empty or repeated answer`);
+        if (q.options.some((o) => !['Speed', 'Power', 'Energy'].includes(o.type))) return fail('every answer points to Speed, Power or Energy');
+      }
+      await db.event.update({ where: { id: event.id }, data: { journey: { ...((event.journey ?? {}) as Record<string, unknown>), quiz } as Prisma.InputJsonValue } });
+      await db.auditLog.create({ data: { actor, action: 'admin.quiz.save', detail: { slug: a.slug, what: `Play quiz: ${quiz.length} question${quiz.length === 1 ? '' : 's'}` } } });
+      return ok();
+    }
+    case 'admin.attract.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const t = { title: String(a.attract?.title ?? '').trim().slice(0, 60), highlight: String(a.attract?.highlight ?? '').trim().slice(0, 30), sub: String(a.attract?.sub ?? '').trim().slice(0, 120), subEn: String(a.attract?.subEn ?? '').trim().slice(0, 120) };
+      if (!t.title) return fail('the headline is empty');
+      if (t.highlight && !t.title.includes(t.highlight)) return fail('the highlighted word must be in the headline');
+      await db.event.update({ where: { id: event.id }, data: { journey: { ...((event.journey ?? {}) as Record<string, unknown>), attract: t } as Prisma.InputJsonValue } });
+      await db.auditLog.create({ data: { actor, action: 'admin.attract.save', detail: { slug: a.slug, what: `Landing headline: “${t.title}”` } } });
+      return ok();
+    }
     case 'admin.participant.answers': {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       const p = event ? await db.eventParticipation.findFirst({ where: { id: a.id, eventId: event.id } }) : null;
@@ -438,6 +469,14 @@ export async function run(a: Action): Promise<ActionResult> {
       if (missing.length) return fail(`required: ${missing.join(', ')}`);
       await db.eventParticipation.update({ where: { id: p.id }, data: { answers: answers as Prisma.InputJsonValue } });
       await db.auditLog.create({ data: { actor, action: 'admin.participant.answers', detail: { slug: a.slug, participationId: p.id, what: `Corrected a guest's registration answers (${p.passNo})` } } });
+      return ok();
+    }
+    case 'admin.event.delete': {
+      const event = await db.event.findUnique({ where: { slug: a.slug }, include: { _count: { select: { participations: true } } } });
+      if (!event) return fail('event');
+      if (event._count.participations > 0) return fail('guests have joined — delete their data first');
+      await db.event.delete({ where: { id: event.id } }); // its rules, coupons and sessions go with it; the audit log stays
+      await db.auditLog.create({ data: { actor, action: 'admin.event.delete', detail: { slug: a.slug, what: `Deleted the event “${event.name}”` } } });
       return ok();
     }
     case 'admin.event.create': {

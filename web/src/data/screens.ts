@@ -61,11 +61,9 @@ export const GROUPS: Group[] = [
     { code: 'E2', title: 'Create event', route: '/admin/events/new', design: 'E2-CreateEventWizard' },
     { code: 'E3', title: 'Event overview', route: A, design: 'E3-EventOverview' },
     { code: 'E4', title: 'Event settings', route: `${A}/settings`, design: 'E4-EventSettings' },
-    { code: 'E6', title: 'Event look & link', route: `${A}/settings/look`, design: 'E6-EventLook' },
   ] },
   { name: 'Admin — registration & journey', side: 'admin', screens: [
     { code: 'R1', title: 'Form, question types & runner groups', route: `${A}/registration`, design: 'R1-FormBuilder' },
-    { code: 'R2', title: 'Pass', route: `${A}/registration/pass`, design: 'R2-RegistrationSettings' },
     { code: 'R3', title: 'Participants', route: `${A}/participants`, design: 'R3-Participants' },
     { code: 'R4', title: 'Participant 360', route: `${A}/participants/best`, design: 'R4-Participant360' },
     { code: 'J1', title: 'Journey — stage builder', route: `${A}/journey`, design: 'J1-Journey' },
@@ -74,7 +72,6 @@ export const GROUPS: Group[] = [
     { code: 'J4', title: '04 Capture setup — frames, Live Gallery', route: `${A}/journey/capture`, design: 'J4-CaptureSetup' },
     { code: 'J5', title: '05 AI setup — custom page', route: `${A}/journey/ai`, design: 'J5-AISetup' },
     { code: 'J6', title: '07 Game setup — 4 game types', route: `${A}/journey/game`, design: 'J6-GameSetup' },
-    { code: 'J7', title: '08 Profile setup', route: `${A}/journey/profile`, design: 'J7-ProfileSetup' },
   ] },
   { name: 'Admin — booths', side: 'admin', screens: [
     { code: 'B5', title: 'Capture sessions', route: `${A}/booths/sessions`, design: 'B5-CaptureSessions' },
@@ -84,7 +81,7 @@ export const GROUPS: Group[] = [
   { name: 'Admin — points, results, settings', side: 'admin', screens: [
     { code: 'W1', title: 'Points — rules', route: `${A}/points`, design: 'W1-PointRules' },
     { code: 'W2', title: 'Coupons', route: `${A}/points/coupons`, design: 'W2-Coupons' },
-    { code: 'W3', title: 'Redemptions & code check', route: `${A}/points/redemptions`, design: 'W3-Redemptions' },
+    { code: 'W3', title: 'Coupon check (redemptions)', route: `${A}/points/redemptions`, design: 'W3-Redemptions' },
     { code: 'D1', title: 'Dashboard', route: `${A}/reports`, design: 'D1-EventDashboard' },
     { code: 'D2', title: 'Media gallery', route: `${A}/reports/media`, design: 'D2-MediaGallery' },
     { code: 'D3', title: 'Export center', route: `${A}/reports/export`, design: 'D3-ExportCenter' },

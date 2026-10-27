@@ -16,10 +16,20 @@ export const SLUG = 'nike-move-bkk';
 export const ae = (path = '', slug = SLUG) => `/admin/e/${slug}${path}`;
 
 // ------------------------------------------------------------------ navigation
-const NAV: [string, string][] = [
-  ['Overview', ''], ['Registration', '/registration'], ['Journey', '/journey'], ['Booths & Media', '/booths/sessions'],
-  ['Points & coupons', '/points'], ['Participants', '/participants'], ['Reports', '/reports'], ['Event settings', '/settings'],
+/** The event sidebar, grouped by the organizer's job: set up before the day, run it on the day, look at results after. */
+const NAV: [string | null, [string, string][]][] = [
+  [null, [['Overview', '']]],
+  ['Set up', [['Journey', '/journey'], ['Points & coupons', '/points'], ['Event settings', '/settings']]],
+  ['Event day', [['Live Gallery', '/booths/live-gallery'], ['Play Booth staff', '/booths/play-staff'], ['Coupon check', '/points/redemptions'], ['Booth sessions', '/booths/sessions']]],
+  ['Results', [['Participants', '/participants'], ['Reports', '/reports']]],
 ];
+/** Which sidebar item a page belongs to — worked out from its address, so a page can't point at the wrong item. */
+function navFor(path: string, slug: string) {
+  const rest = path.replace(`/admin/e/${slug}`, '');
+  if (rest.startsWith('/registration') || rest.startsWith('/journey')) return 'Journey'; // every stage is set up in Journey (02 Register too)
+  const hit = NAV.flatMap(([, items]) => items).filter(([, p]) => p && (rest === p || rest.startsWith(`${p}/`))).sort((a, b) => b[1].length - a[1].length)[0];
+  return hit ? hit[0] : rest === '' ? 'Overview' : '';
+}
 /** The event the sidebar and breadcrumb show — read once per page from the database. */
 type EventHead = { name: string; statusWord: string; dateEn: string; placeEn: string; status: string };
 export function useEventHead(slug: string) {
@@ -51,7 +61,7 @@ export function useAdminSlug() {
 }
 export const STAGE_TABS: [string, string, string][] = [
   ['01', 'Attract', ae('/journey/attract')], ['02', 'Register', ae('/registration')], ['03', 'Play', ae('/journey/play')], ['04', 'Capture', ae('/journey/capture')],
-  ['05', 'AI', ae('/journey/ai')], ['06', 'Live Gallery', ae('/booths/live-gallery')], ['07', 'Game', ae('/journey/game')], ['08', 'Profile', ae('/journey/profile')],
+  ['05', 'AI', ae('/journey/ai')], ['06', 'Live Gallery', ae('/booths/live-gallery')], ['07', 'Game', ae('/journey/game')],
 ];
 
 function Rail({ current, me }: { current: string; me: StaffMe | null }) {
@@ -79,10 +89,11 @@ function Rail({ current, me }: { current: string; me: StaffMe | null }) {
   );
 }
 
-function EventSidebar({ current, slug, ev }: { current: string; slug: string; ev: EventHead | null }) {
+function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
   const live = ev?.status === 'live';
+  const current = navFor(usePathname() ?? '', slug);
   return (
-    <nav className="admin-side" aria-label="Event workspace" style={sx('width: 240px; flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; align-self: stretch')}>
+    <nav className="admin-side" aria-label="Event workspace" style={sx('width: 240px; flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto')}>
       <div style={sx('padding: 20px 16px 16px; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column; gap: 8px')}>
         <Link href="/admin/events" style={sx('font-size: 12px; color: #5A5654; text-decoration: none')}>← All events</Link>
         <div style={sx('font-weight: 600; font-size: 15px')}>{ev?.name ?? '…'}</div>
@@ -93,15 +104,20 @@ function EventSidebar({ current, slug, ev }: { current: string; slug: string; ev
         <Link href={`/e/${slug}`} style={sx('margin-top: 6px; height: 36px; border: 1px solid #231F20; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #231F20')}>View participant experience <Icon name="ext" size={14} /></Link>
       </div>
       <div style={sx('padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px')}>
-        {NAV.map(([label, path]) => {
-          const cur = label === current;
-          return (
-            <Link key={label} href={ae(path, slug)} aria-current={cur ? 'page' : undefined}
-              style={{ display: 'flex', alignItems: 'center', height: 40, padding: '0 12px', textDecoration: 'none', borderRadius: 12, background: cur ? INK : 'transparent', color: cur ? '#FFFFFF' : INK, fontWeight: cur ? 600 : 400 }}>
-              {label}
-            </Link>
-          );
-        })}
+        {NAV.map(([group, items]) => (
+          <div key={group ?? 'top'} role="group" aria-label={group ?? 'Event'} style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px')}>
+            {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 10px 12px 4px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
+            {items.map(([label, path]) => {
+              const cur = label === current;
+              return (
+                <Link key={label} href={ae(path, slug)} aria-current={cur ? 'page' : undefined}
+                  style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 12px', textDecoration: 'none', borderRadius: 12, background: cur ? INK : 'transparent', color: cur ? '#FFFFFF' : INK, fontWeight: cur ? 600 : 400 }}>
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </nav>
   );
@@ -124,7 +140,7 @@ export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 
   return (
     <div className="admin">
       <Rail current={rail} me={me} />
-      {nav === 'event' && allowed && <EventSidebar current={current} slug={slug} ev={ev} />}
+      {nav === 'event' && allowed && <EventSidebar slug={slug} ev={ev} />}
       <main style={sx('flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column')}>
         <header style={sx('background: #FFFFFF; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column')}>
           <div style={sx('min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 32px; gap: 12px')}>
@@ -323,10 +339,10 @@ export { QR, Icon };
 export function Table({ cols, head, rows, highlight }: { cols: string; head: string[]; rows: ReactNode[][]; highlight?: number }) {
   return (
     <div style={{ overflowX: 'auto' }}>
-      <div style={{ minWidth: 640 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 10, fontSize: 12, fontWeight: 600, color: MUTED, padding: '0 0 6px' }}>{head.map((h, i) => <span key={i}>{h}</span>)}</div>
+      <div role="table" style={{ minWidth: 640 }}>
+        <div role="row" style={{ display: 'grid', gridTemplateColumns: cols, gap: 10, fontSize: 12, fontWeight: 600, color: MUTED, padding: '0 0 6px' }}>{head.map((h, i) => <span key={i} role="columnheader">{h}</span>)}</div>
         {rows.map((r, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: cols, gap: 10, alignItems: 'center', padding: '9px 0', borderTop: `1px solid ${LINE}`, fontSize: 13, background: highlight === i ? VTINT : undefined }}>{r.map((c, j) => <span key={j} style={{ minWidth: 0 }}>{c}</span>)}</div>
+          <div key={i} role="row" style={{ display: 'grid', gridTemplateColumns: cols, gap: 10, alignItems: 'center', padding: '9px 0', borderTop: `1px solid ${LINE}`, fontSize: 13, background: highlight === i ? VTINT : undefined }}>{r.map((c, j) => <span key={j} style={{ minWidth: 0 }}>{c}</span>)}</div>
         ))}
       </div>
     </div>

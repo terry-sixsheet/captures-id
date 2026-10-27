@@ -170,8 +170,8 @@ export async function checklistOf(slug: string) {
   const couponsOn = e.coupons.filter((c) => c.on).length;
   return [
     { ok: true, text: `Journey · ${stagesOn} of 8 stages on`, href: '/journey' },
-    { ok: !!look.cover, text: look.cover ? 'Event look & cover picture set' : 'No cover picture yet', href: '/settings/look' },
-    { ok: e.isPublic, text: e.isPublic ? 'Listed on the CAPTURES ID events hub' : 'Private — link or QR only', href: '/settings/look' },
+    { ok: !!look.cover, text: look.cover ? 'Event look & cover picture set' : 'No cover picture yet', href: '/settings' },
+    { ok: e.isPublic, text: e.isPublic ? 'Listed on the CAPTURES ID events hub' : 'Private — link or QR only', href: '/settings' },
     { ok: e.pointRules.length > 0, text: e.pointRules.length ? `Points on · ${e.pointRules.length} earn rules` : 'Points off (no earn rules yet)', href: '/points' },
     { ok: couponsOn > 0, text: `${couponsOn} coupon${couponsOn === 1 ? '' : 's'} showing to guests`, href: '/points/coupons' },
     { ok: !!e.retentionUntil, text: e.retentionUntil ? `Event data deleted on ${enDate(e.retentionUntil)}` : 'No delete date for event data', href: '/settings' },

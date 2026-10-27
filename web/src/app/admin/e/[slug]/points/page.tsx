@@ -61,17 +61,16 @@ export default function PointRules() {
         ] : [['Points given', '…']]} />
       </>}>
       <TitleBlock title="Points — rules for this event"
-        sub={`Points belong to ${event.name} only — they never move to another event or brand. Guests earn them automatically when a stage is done and spend them on coupons (W2). Off by default for new events.`}
+        sub={`Points belong to ${event.name} only. Guests earn them when a stage is done and spend them on coupons.`}
         right={<Chip kind={saved.length ? 'ok' : 'muted'}>{saved.length ? 'On for this event' : 'Off — no earn rules yet'}</Chip>} />
       <Section title="Earn rules — Captures photos, Play and Game only" sub="No other stage gives points (Register, AI, Live Gallery and Profile earn nothing). Points are given only on success and stay in this event. Saving the rules turns points on for this event." num={1}>
-        <Table cols="36px 110px 90px 1.3fr 1.5fr" head={['', 'Stage', 'Points', 'Limit', 'Comes in when']} highlight={3}
+        <Table cols="36px 110px 90px minmax(0, 1fr)" head={['', 'Stage', 'Points', 'Limit']} highlight={3}
           rows={EARN.map((e) => [
             <span key="c" style={{ color: '#5A5654' }}>{e.stage}</span>, <b key="n">{e.name}</b>,
             <NumBox key="p" label={`${e.name} points`} value={val(e.stage).points} onChange={setVal(e.stage, 'points')} />,
             <span key="l" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               {e.limitKind === 'once' ? 'Once' : <>{e.limitKind === 'per_session' ? 'Per booth session' : 'Per game'} · {e.capLabel?.toLowerCase()} <NumBox label={`${e.name} ${e.capLabel}`} value={val(e.stage).cap} onChange={setVal(e.stage, 'cap')} /></>}
             </span>,
-            <span key="h" style={{ color: '#5A5654' }}>{e.how}</span>,
           ])} />
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <Btn kind="primary" icon="check" onClick={save} style={dirty ? undefined : { opacity: 0.45, cursor: 'default' }}>Save rules</Btn>
@@ -80,12 +79,7 @@ export default function PointRules() {
         </div>
         <Note>Changes apply to points earned from now on; points already given stay as they are. An empty limit means no cap.</Note>
       </Section>
-      <Section title="How points come in" sub="The booth never sends points itself; it reports a finished session and the system adds the points. Same for the staff QR and the games." num={2}>
-        <Setting label="Same session reported twice" sub="Points are added once — keyed on the session ID"><Chip kind="ink">Once per session</Chip></Setting>
-        <Setting label="Phone number typed at the booth" sub="Points are held for that number and arrive when the owner claims with an SMS code (H10); dropped after 7 days"><Chip kind="ink">Held until claimed</Chip></Setting>
-        <Setting label="Guest leaves the event" sub="Points and unused coupons go with the rest of their event data"><Chip kind="muted">Removed</Chip></Setting>
-        <Note>Shown to the guest on the Captures booth tab (“+{current('04').points} แต้ม จากตู้ CAPTURES”) and in the points history (C1). Coupons: <a href={ae('/points/coupons', slug)} style={{ color: '#231F20' }}>W2</a>.</Note>
-      </Section>
+      <Note>The booth reports a finished session and the system adds the points — once per session, even if reported twice. Points typed in by phone at the booth wait until the owner claims them (7 days).</Note>
     </AdminShell>
   );
 }

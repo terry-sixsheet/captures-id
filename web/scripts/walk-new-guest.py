@@ -31,10 +31,14 @@ with sync_playwright() as p:
     pg.locator('input[type=tel]').fill('089-999-0000')
     btn(pg, 'ส่งรหัส')                                       # send code — dev: no SMS, the test code shows on screen (DEV_OTP_CODE)
     pg.locator('input[autocomplete=one-time-code]').fill('123456')
-    btn(pg, 'Next'); step(pg, 'P2 create ID')
+    with pg.expect_response(lambda r: '/api/act' in r.url):     # the code is checked on the server — wait for it
+        pg.get_by_role('button', name='Next').first.click()
+    pg.get_by_text('Create your CAPTURES ID').wait_for(timeout=20000); step(pg, 'P2 create ID')
     pg.locator('input').first.fill('Mint')
     pg.locator('input[type=checkbox]').first.check()
-    btn(pg, 'Next'); step(pg, 'P2 question 1')                # one screen per question of the event's form (R1)
+    with pg.expect_response(lambda r: '/api/act' in r.url):     # the CAPTURES ID is created on the server
+        pg.get_by_role('button', name='Next').first.click()
+    pg.get_by_role('radiogroup').first.wait_for(timeout=20000); step(pg, 'P2 question 1')                # one screen per question of the event's form (R1)
     pg.get_by_role('radio').nth(2).click()
     btn(pg, 'Next'); step(pg, 'P2 question 2')
     pg.get_by_role('radio', name='3–4 ครั้ง').click()

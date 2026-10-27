@@ -1,5 +1,6 @@
 'use client';
 /** E2 — Create event: three short steps (basics, look, review & publish) that make a real Event (admin.event.create). Design: design/project/E2-CreateEventWizard.dc.html */
+import { LOOKS } from '@/data/admin-events';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { sx } from '@/lib/sx';
@@ -9,11 +10,6 @@ import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/com
 
 const WIZ = ['Basics', 'Look', 'Review & publish'];
 /** Three ready looks (the sample events' colours); a brand's own files come later. */
-const LOOKS: { key: string; name: string; look: EventCreate['look'] }[] = [
-  { key: 'volt', name: 'Black · Volt', look: { bg: '#111111', fg: '#FFFFFF', accent: '#CEFF00', mark: 'word', cover: '/covers/nike-move-bkk.svg' } },
-  { key: 'night', name: 'Night blue · orange', look: { bg: '#1F2A44', fg: '#FFFFFF', accent: '#FF8A4C', mark: 'word', cover: '/covers/kinetic-night-run.svg' } },
-  { key: 'forest', name: 'Forest · sand', look: { bg: '#2E3B2A', fg: '#F2EAD3', accent: '#E8D9B5', mark: 'word', cover: '/covers/trailhead-2026.svg' } },
-];
 const H2 = ({ children }: { children: ReactNode }) => <h2 style={sx('margin: 0; font-size: 20px; font-weight: 500')}>{children}</h2>;
 const Row = ({ children }: { children: ReactNode }) => <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>{children}</div>;
 function Input({ label, value, onChange, hint, mono }: { label: string; value: string; onChange: (v: string) => void; hint?: string; mono?: boolean }) {

@@ -9,7 +9,7 @@ import type { JourneyConfig } from '../lib/state';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
 import { DISTANCES, FRAMES, FREQS } from '../data/event-screens';
-import { QUIZ } from '../data/sample';
+import { attractOf, quizOf } from '../data/stage-screens';
 
 export const STAGE_NAMES: Record<string, string> = { '01': 'Attract', '02': 'Register', '03': 'Play', '04': 'Capture', '05': 'AI', '06': 'Live Gallery', '07': 'Game', '08': 'Profile' };
 export const GAME_NAMES: Record<string, string> = { tap: 'Tap challenge', reaction: 'Reaction', memory: 'Memory', spin: 'Spin wheel' };
@@ -165,7 +165,7 @@ export async function participantDetail(slug: string, id: string) {
     raw: (p.answers ?? {}) as FormAnswers,
     line: prefs.line === true,
     timeline,
-    quiz: QUIZ.map((q, i) => ({ q: q.q, a: quizAnswers[i] ?? '—' })),
+    quiz: quizOf(event.journey as JourneyConfig).map((q, i) => ({ q: q.q, a: quizAnswers[i] ?? '—' })),
     media, retentionUntil: event.retentionUntil ? enDate(event.retentionUntil) : null,
     pointEntries: p.points.map((e) => ({ at: hm(e.at), what: e.whatEn, points: e.points })),
     redemptions: p.redemptions.map((r) => ({ at: hm(r.at), coupon: r.coupon.en, code: r.code.code, used: r.code.status === 'used', cost: r.pointsSpent })),
@@ -200,6 +200,7 @@ export async function reportsOf(slug: string) {
   const groups = DISTANCES.map((d) => { const n = ps.filter((p) => ((p.answers ?? {}) as Answers).distance === d.key).length; return { name: d.name, n, pct: pct(n, registered) }; });
   const plays = ps.map((p) => p.attempts.find((a) => a.stage === '03')).filter(Boolean) as Full['attempts'];
   const moveTypes = ['Speed', 'Power', 'Energy'].map((t) => ({ type: t, pct: pct(plays.filter((a) => (a.result as { type?: string }).type === t).length, plays.length) }));
+  const QUIZ = quizOf(event.journey as JourneyConfig);   // this event's quiz (J3)
   const quizDone = ps.filter((p) => Object.keys((((p.prefs ?? {}) as Prefs).quizAnswers as object) ?? {}).length === QUIZ.length).length;
   const quizTop = QUIZ.map((q, i) => {
     const tally: Record<string, number> = {};
@@ -330,6 +331,8 @@ export async function eventDetail(slug: string) {
     registered: e._count.participations,
     pointRules: e.pointRules.map((r) => ({ stage: r.stage, points: r.points, limitKind: r.limitKind, cap: r.cap })),
     journey: (e.journey ?? {}) as { stagesOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[] },
+    // what this event uses right now (saved, or the designed default): the Play quiz (J3) and the landing headline (J2)
+    quiz: quizOf(e.journey as JourneyConfig), attract: attractOf(e.journey as JourneyConfig),
     log, sources,
   };
 }

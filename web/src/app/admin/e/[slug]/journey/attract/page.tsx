@@ -1,12 +1,44 @@
 'use client';
-/** J2 — 01 Attract: the landing page (P1) and LED portal (K1) — what they show, the event's direct link + QR to share. Static content is code for Phase 1. Design: design/project/J2-AttractSetup.dc.html */
+/** J2 — 01 Attract: the landing headline (saved to Event.journey — P1 follows), the pages to check, the event's direct link + QR to share. Design: design/project/J2-AttractSetup.dc.html */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, Btn, Caps, Chip, Field, MUTED, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
+import { AdminShell, Btn, Field, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
+import { attractOf } from '@/data/stage-screens';
+import { useDemo } from '@/lib/demo';
+import type { AttractText } from '@/lib/state';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import { SoftBtn } from '../_kit';
+
+const INPUT = 'height: 40px; border: 1px solid #E4E1DA; border-radius: 12px; background: #FFFFFF; padding: 0 12px; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box';
+
+/** The landing page (P1) headline: the line, the word drawn with the accent, the line under it (Thai + English). */
+function HeadlineEditor({ slug }: { slug: string }) {
+  const { demo, act } = useDemo();
+  const savedJson = JSON.stringify(attractOf(demo.journey[slug]));
+  const [h, setH] = useState<AttractText>(JSON.parse(savedJson));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { setH(JSON.parse(savedJson)); }, [savedJson]);
+  const dirty = JSON.stringify(h) !== savedJson;
+  const set = (k: keyof AttractText) => (e: React.ChangeEvent<HTMLInputElement>) => { setH({ ...h, [k]: e.target.value }); setMsg(null); };
+  const save = async () => { const r = await act({ type: 'admin.attract.save', slug, attract: h }); setMsg(r.ok ? { ok: true, text: 'Saved — the landing page shows it now.' } : { ok: false, text: r.error ?? 'Could not save' }); };
+  return (
+    <Section title="Landing headline" num={1} sub="The big line on the landing page (P1).">
+      <div style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px')}>
+        <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Headline<input aria-label="Headline" value={h.title} maxLength={60} onChange={set('title')} style={sx(INPUT)} /></label>
+        <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Highlighted word (in the headline)<input aria-label="Highlighted word" value={h.highlight} maxLength={30} onChange={set('highlight')} style={sx(INPUT)} /></label>
+        <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Line under it (Thai)<input aria-label="Line under it (Thai)" value={h.sub} maxLength={120} onChange={set('sub')} style={sx(INPUT)} /></label>
+        <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Line under it (English)<input aria-label="Line under it (English)" value={h.subEn} maxLength={120} onChange={set('subEn')} style={sx(INPUT)} /></label>
+      </div>
+      <div style={sx('display: flex; gap: 8px; align-items: center; flex-wrap: wrap')}>
+        <span style={{ opacity: dirty ? 1 : 0.45, pointerEvents: dirty ? 'auto' : 'none' }}><Btn kind="primary" icon="check" onClick={save}>Save headline</Btn></span>
+        {dirty && <Btn onClick={() => { setH(JSON.parse(savedJson)); setMsg(null); }}>Undo</Btn>}
+        {msg && <span role="status" style={{ fontSize: 13, color: msg.ok ? '#2F6B4F' : '#A3341F' }}>{msg.text}</span>}
+      </div>
+    </Section>
+  );
+}
 
 export default function AttractSetup() {
   const a = useAe();
@@ -24,29 +56,17 @@ export default function AttractSetup() {
   const copy = () => { try { void navigator.clipboard?.writeText(link); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); };
 
   return (
-    <AdminShell crumbs={[['Journey', a('/journey')], 'Attract']} current="Journey" stage="01" right={<Btn href={`/e/${slug}`} icon="eye">Preview as guest</Btn>}
-      aside={<>
-        <div style={sx('display: flex; flex-direction: column; gap: 8px')}>
-          <span style={{ display: 'flex', justifyContent: 'space-between' }}><Caps>LED preview (K1)</Caps><Link href="/booth/attract" style={{ fontSize: 12, color: MUTED }}>Open →</Link></span>
-          <div style={sx('width: 200px; height: 300px; align-self: center; background: #111111; color: #FFFFFF; border: 6px solid #F2F8D9; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px')}>
-            <span style={sx('font-size: 26px; font-weight: 600; line-height: 1.05; margin-top: 30px')}>How do you move?</span>
-            <span style={sx('margin-top: auto; display: flex; align-items: center; gap: 8px')}>
-              {svg ? <span style={{ width: 56, height: 56, background: '#FFFFFF', borderRadius: 6, padding: 2 }} dangerouslySetInnerHTML={{ __html: svg }} /> : <span style={{ width: 56, height: 56, background: '#FFFFFF', borderRadius: 6 }} />}
-              <span style={{ fontSize: 11, color: '#D4D4D4' }}>Scan to get your pass</span>
-            </span>
-          </div>
-        </div>
-      </>}>
+    <AdminShell crumbs={[['Journey', a('/journey')], 'Attract']} current="Journey" stage="01" right={<Btn href={`/e/${slug}`} icon="eye">Preview as guest</Btn>}>
       <TitleBlock title="01 Attract — landing & link"
-        sub="The landing page and the LED portal are static: they hold content only — no rules, no data collected. The look (colours, cover) comes from Event look & link (E6); the words are built into the pages for Phase 1."
-        right={<Chip kind="ink">Static</Chip>} />
-      <Section title="Static pages in this event" num={1}>
+        sub="What guests see before they join, and the link to share. Colours and cover are set in Event settings." />
+      <HeadlineEditor slug={slug} />
+      <Section title="Pages to check" num={2}>
         {([['Landing (P1)', 'Campaign line · how it works · join / sign-in buttons', `/e/${slug}`], ['LED portal (K1)', 'Headline · register QR', '/booth/attract'], ['Pass card (P3)', 'Logo · group · zone · QR', `/e/${slug}/pass`], ['Help (P8)', 'FAQ · recover my pass', `/e/${slug}/help`]] as [string, string, string][]).map(([t, s, href]) => (
           <Setting key={t} label={t} sub={s}><Btn href={href} icon="ext">Open</Btn></Setting>
         ))}
-        <Btn href={a('/settings/look')} icon="ext">Event look & link (E6)</Btn>
+        <Btn href={a('/settings')} icon="ext">Colours & cover — Event settings</Btn>
       </Section>
-      <Section title="Share the landing" sub="The event’s direct link. Put the QR on posters and the LED portal." num={2}>
+      <Section title="Share the landing" sub="The event’s direct link. Put the QR on posters and the LED portal." num={3}>
         <div style={sx('display: flex; gap: 14px; align-items: center; flex-wrap: wrap')}>
           {svg ? <span style={{ width: 96, height: 96, background: '#FFFFFF', borderRadius: 12, padding: 4, flex: 'none' }} dangerouslySetInnerHTML={{ __html: svg }} /> : <span style={{ width: 96, height: 96, background: '#F5F4EF', borderRadius: 12 }} />}
           <div style={sx('display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 240px')}>

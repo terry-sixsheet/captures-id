@@ -9,7 +9,7 @@ import { useSlug } from '@/app/admin/events/_kit';
 import { Always, Kpis, StageCode } from './_kit';
 import type { Reports } from '@/server/admin';
 
-const COLS = '34px minmax(0, 1fr) 112px 150px 56px';
+const COLS = '34px minmax(0, 1fr) 104px 168px 56px';
 const n = (x: number) => x.toLocaleString('en-US');
 
 export default function JourneyPage() {
@@ -32,18 +32,13 @@ export default function JourneyPage() {
   };
 
   return (
-    <AdminShell crumbs={['Journey']} current="Journey"
-      aside={<>
-        <Section title="Points, not prizes">
-          <Note>A stage is simply done or not. If points are on for this event (W1), only Captures booth photos, Play and Game add points, which guests spend on coupons.</Note>
-        </Section>
-      </>}>
+    <AdminShell crumbs={['Journey']} current="Journey">
       <TitleBlock title="Journey"
-        sub="The stages guests walk through, in this order. One pass joins them. Each stage has its own setup; turn a stage off and it disappears from the guest’s Quest map and Profile summary from now on."
+        sub="The stages guests walk through, in this order. One pass joins them. Open a stage to set it up; switch it off and guests stop seeing it from now on."
         right={<><Btn href={`/e/${slug}/quests`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>} />
       <Kpis items={[['Stages on', `${stagesOn} of 8`, '01, 02, 04 Capture and 08 Profile are always on'], ['Registered', r ? n(reg) : '…', 'passes issued'], ['Finished all stages', r ? n(r.finishedAll) : '…', `${reg ? Math.round((100 * (r?.finishedAll ?? 0)) / reg) : 0}% of registered`]]} />
       <div style={{ overflowX: 'auto' }}>
-        <div style={{ minWidth: 680, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ minWidth: 560, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 12, padding: '0 15px', fontSize: 11, fontWeight: 600, color: MUTED }}>
             <span /><span>Name guests see · stage · done when</span><span>Done</span><span>Setup</span><span style={{ textAlign: 'right' }}>On</span>
           </div>
@@ -65,7 +60,7 @@ export default function JourneyPage() {
                     <span style={{ fontSize: 12, color: MUTED }}><b style={{ fontSize: 13, color: INK, fontVariantNumeric: 'tabular-nums' }}>{r ? n(done) : '…'}</b> guests</span>
                     <span style={{ height: 6, background: G3, display: 'flex', borderRadius: 999 }}><span style={{ width: `${pct}%`, background: s.code === '01' ? '#77726F' : INK, borderRadius: 999 }} /></span>
                   </div>
-                  <Btn href={a(s.setup)} icon="gear" style={{ width: '100%', padding: '0 10px', fontSize: 13 }}>{s.setupLabel}</Btn>
+                  {s.setup ? <Btn href={a(s.setup)} icon="gear" style={{ width: '100%', padding: '0 10px', fontSize: 13 }}>{s.setupLabel}</Btn> : <span style={{ fontSize: 12, color: MUTED }}>Follows the stages that are on</span>}
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                     {s.canOff ? <Toggle on={v} onChange={(on) => toggle(s.code, on)} label={`${s.code} ${s.stage} on`} /> : <Always />}
                   </div>
@@ -75,7 +70,7 @@ export default function JourneyPage() {
           </div>
         </div>
       </div>
-      <Note>Guests can do 03–08 in any order on the day; the Quest map only suggests this one. Turning a stage off hides it for guests from now on — anything already collected stays in their profile and in reports. Every change is logged.</Note>
+      <Note>Guests can do 03–08 in any order. Switching a stage off keeps what was already collected. Every change is logged.</Note>
     </AdminShell>
   );
 }

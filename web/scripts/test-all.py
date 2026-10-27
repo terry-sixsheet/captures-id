@@ -441,7 +441,7 @@ def api_tests(p):
     check(r['ok'] and best.state()['journey'][NIKE].get('stagesOff') == [], 'J1: 04 Capture and 08 Profile cannot be turned off')
     r = admin.act(type='admin.journey.save', slug=NIKE, journey={'frames': []})
     check(not r['ok'], 'J4: at least one frame must stay on')
-    admin.act(type='admin.journey.save', slug=NIKE, journey={})
+    admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': [], 'frames': None, 'games': None, 'playGames': None, 'aiSources': None})
     check(best.state()['journey'][NIKE].get('stagesOff') == [] and 'frames' not in best.state()['journey'][NIKE], 'Journey reset: everything on')
 
     # --- E2: create an event; E4: delete all of its guest data
@@ -457,6 +457,42 @@ def api_tests(p):
     check(not r['ok'], 'E4: delete all event data needs the exact event name')
     r = admin.act(type='admin.event.purge', slug=new_slug, confirm=f'Test Event {STAMP}')
     check(r['ok'] and r['removed'] == 1 and new_slug not in best.state()['joined'], 'E4: delete all event data → the guest record is gone, the event stays')
+    r = admin.act(type='admin.event.delete', slug=NIKE)
+    check(not r['ok'] and 'guests' in r['error'], 'E4: an event guests joined cannot be deleted')
+    r = admin.act(type='admin.event.delete', slug=new_slug)
+    check(r['ok'] and not any(e['slug'] == new_slug for e in admin.ctx.get('/api/admin/events').json()['events']), 'E4: an event with no guests is deleted (test events clean up after themselves)')
+
+    # --- J3 quiz, J2 landing headline, J5 photo sources, Event settings look: saved, reach the guest, put back
+    ev0 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
+    quiz0, head0, look0 = ev0['quiz'], ev0['attract'], ev0['look']
+    check(len(quiz0) == 4 and all(len(q['options']) == 3 for q in quiz0), 'J3: the designed quiz (4 questions × 3 answers) is the default')
+    r = admin.act(type='admin.quiz.save', slug=NIKE, quiz=[{'q': 'ข้อเดียว', 'options': [{'th': 'A', 'type': 'Speed'}]}])
+    check(not r['ok'] and '2 to 4' in r['error'], 'J3: a question with one answer is refused')
+    r = admin.act(type='admin.quiz.save', slug=NIKE, quiz=[{'q': 'ข้อเดียว', 'options': [{'th': 'A', 'type': 'Fast'}, {'th': 'B', 'type': 'Power'}]}])
+    check(not r['ok'] and 'Speed, Power or Energy' in r['error'], 'J3: an answer must point to Speed, Power or Energy')
+    q2 = [{'q': 'ชอบวิ่งตอนไหน?', 'options': [{'th': 'เช้า', 'type': 'Energy'}, {'th': 'เย็น', 'type': 'Power'}]}]
+    r = admin.act(type='admin.quiz.save', slug=NIKE, quiz=q2)
+    check(r['ok'] and best.state()['journey'][NIKE]['quiz'] == q2, 'J3: a one-question quiz saved for the event')
+    r = admin.act(type='admin.quiz.save', slug=NIKE, quiz=quiz0)
+    check(r['ok'] and admin.ctx.get(f'/api/admin/events?event={NIKE}').json()['quiz'] == quiz0, 'J3: quiz put back')
+    r = admin.act(type='admin.attract.save', slug=NIKE, attract={'title': 'Run the city', 'highlight': 'moon', 'sub': 'x', 'subEn': 'x'})
+    check(not r['ok'] and 'highlighted word' in r['error'], 'J2: the highlighted word must be in the headline')
+    r = admin.act(type='admin.attract.save', slug=NIKE, attract={'title': 'Run the city', 'highlight': 'city', 'sub': 'วิ่งทั้งเมือง', 'subEn': 'Run it all'})
+    check(r['ok'] and best.state()['journey'][NIKE]['attract']['title'] == 'Run the city', 'J2: landing headline saved')
+    admin.act(type='admin.attract.save', slug=NIKE, attract=head0)
+    j0 = best.state()['journey'][NIKE]
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={**j0, 'aiSources': []})
+    check(not r['ok'], 'J5: at least one AI photo source stays on')
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={**j0, 'aiSources': ['camera']})
+    j1 = best.state()['journey'][NIKE]
+    check(r['ok'] and j1['aiSources'] == ['camera'] and j1.get('quiz') == quiz0 and j1.get('form'), 'J5: photo sources saved; quiz and form kept')
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': j1.get('stagesOff', [])})
+    check(r['ok'] and best.state()['journey'][NIKE].get('aiSources') == ['camera'], 'J1: saving only the stage switches keeps the other journey settings')
+    admin.act(type='admin.journey.save', slug=NIKE, journey={**j0, 'aiSources': None})
+    r = admin.act(type='admin.event.save', slug=NIKE, patch={'look': {**look0, 'accent': '#FF0055'}})
+    check(r['ok'] and next(e for e in best.state()['events'] if e['slug'] == NIKE)['look']['accent'] == '#FF0055', 'Event settings: look saved and the guest pages get it')
+    admin.act(type='admin.event.save', slug=NIKE, patch={'look': look0})
+
     r = admin.act(type='admin.event.create', event={'name': ' ', 'brand': 'x', 'dateEn': '', 'dateTh': '', 'placeEn': '', 'placeTh': '', 'look': {'bg': '#111', 'fg': '#fff', 'accent': '#CEFF00', 'mark': 'word', 'cover': ''}, 'passName': 'P', 'passPrefix': 'P', 'status': 'draft'})
     check(not r['ok'], 'E2: an event needs a name')
 
@@ -796,9 +832,9 @@ def ui_tests(p):
     def admin_pages():
         bad = []
         A = '/admin/e/nike-move-bkk'
-        paths = ['/admin', '/admin/overview', '/admin/events', '/admin/events/new', '/admin/members', A, A + '/registration', A + '/registration/pass', A + '/participants', A + '/journey',
-                 A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/ai', A + '/journey/game', A + '/journey/profile', A + '/booths/sessions', A + '/booths/live-gallery',
-                 A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/points/redemptions', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings', A + '/settings/look',
+        paths = ['/admin', '/admin/overview', '/admin/events', '/admin/events/new', '/admin/members', A, A + '/registration', A + '/participants', A + '/journey',
+                 A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/ai', A + '/journey/game', A + '/booths/sessions', A + '/booths/live-gallery',
+                 A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/points/redemptions', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings',
                  '/booth/attract', '/booth/game']
         for path in paths:
             pg2 = staff_page(b); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
@@ -807,6 +843,54 @@ def ui_tests(p):
         gone = [p_ for p_ in ['/admin/booths', A + '/booths/console', A + '/booths/states', '/admin/settings/team', '/admin/events/status', A + '/promotions'] if (lambda r: r and r.status == 200)(staff_page(b).goto(BASE + p_, wait_until='commit'))]
         check(not gone, f'Removed admin screens are gone ({gone or "6 return 404"})')
     section('admin pages', admin_pages)
+
+    def admin_ux():
+        A = '/admin/e/nike-move-bkk'
+        pg2 = staff_page(b); pg2.set_viewport_size({'width': 1366, 'height': 900})
+        for old, new in [(A + '/registration/pass', '/settings'), (A + '/settings/look', '/settings'), (A + '/journey/profile', '/journey')]:
+            pg2.goto(BASE + old, wait_until='networkidle')
+            check(pg2.url.endswith(A + new), f'Merged page {old.split(A)[1]} → {new}')
+        pg2.goto(BASE + A + '/registration', wait_until='networkidle'); pg2.get_by_role('group', name='Set up').wait_for(timeout=15000)
+        groups = [pg2.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results')]
+        check(groups == [1, 1, 1], 'Sidebar grouped: Set up · Event day · Results')
+        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Journey', '02 Register lives in Journey (sidebar)')
+        check(pg2.get_by_role('tab', name='Register').count() == 1 and pg2.get_by_role('tab', name='Profile').count() == 0, 'Stage tabs 01–07 (Profile has nothing to set up)')
+        pg2.goto(BASE + A + '/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
+        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Coupon check', 'Coupon check is an event-day item')
+        rows = pg2.locator('main [role=row]').count()
+        check(rows <= 21, f'Coupon check shows the newest 20 first ({rows - 1} rows)')
+        pg2.get_by_role('button', name='Used', exact=False).last.click(); pg2.wait_for_timeout(200)
+        check(all('Used' in pg2.locator('main [role=row]').nth(i).inner_text() for i in range(1, min(4, pg2.locator('main [role=row]').count()))), 'Coupon check: filter "Used" shows used codes only')
+        pg2.goto(BASE + A + '/journey', wait_until='networkidle'); sw = pg2.get_by_role('switch', name='05 AI on'); sw.wait_for(timeout=15000)
+        box = sw.bounding_box(); main = pg2.locator('main').bounding_box()
+        check(box and box['x'] + box['width'] <= main['x'] + main['width'] and box['x'] + box['width'] <= 1366, 'J1: the stage switch is fully visible at 1366 px')
+        pg2.goto(BASE + A + '/journey/play', wait_until='networkidle'); pg2.get_by_test_id('quiz-question').first.wait_for(timeout=15000)
+        check(pg2.get_by_test_id('quiz-question').count() == 4 and 'fixed for Phase 1' not in pg2.locator('main').inner_text(), 'J3: the quiz is editable on screen')
+        pg2.get_by_label('Quiz question 1', exact=True).fill('คำถามทดสอบ?')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Save quiz').click()
+        pg2.get_by_text('Saved — guests get these questions now.').wait_for(timeout=10000)
+        gp = b.new_page(viewport={'width': 390, 'height': 844}); gp.goto(BASE + '/e/nike-move-bkk/play/quiz', wait_until='networkidle'); gp.locator('main').first.wait_for()
+        check('คำถามทดสอบ?' in gp.locator('body').inner_text(), 'J3 → T5: the guest quiz shows the edited question')
+        api = p.request.new_context(base_url=BASE)
+        q0 = pg2.request.get(BASE + f'/api/admin/events?event={NIKE}').json()['quiz']
+        pg2.request.post(BASE + '/api/act', data={'type': 'admin.quiz.save', 'slug': NIKE, 'quiz': [dict(q0[0], q='เวลาออกกำลังกาย คุณชอบแบบไหน?')] + q0[1:]})
+        pg2.goto(BASE + A + '/journey/attract', wait_until='networkidle'); pg2.get_by_label('Headline').wait_for(timeout=15000)
+        check(pg2.get_by_text('LED preview').count() == 0, 'J2: no LED preview on the admin screen')
+        h0 = {k: pg2.get_by_label(lbl).input_value() for k, lbl in [('title', 'Headline'), ('highlight', 'Highlighted word'), ('sub', 'Line under it (Thai)'), ('subEn', 'Line under it (English)')]}
+        pg2.get_by_label('Headline').fill('Find your city'); pg2.get_by_label('Highlighted word').fill('city')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Save headline').click()
+        gp.goto(BASE + '/e/nike-move-bkk', wait_until='networkidle'); gp.locator('main, h1').first.wait_for()
+        check('Find your city' in gp.locator('h1').first.inner_text(), 'J2 → P1: the landing page shows the new headline')
+        pg2.request.post(BASE + '/api/act', data={'type': 'admin.attract.save', 'slug': NIKE, 'attract': h0})
+        pg2.goto(BASE + A + '/journey/ai', wait_until='networkidle'); pg2.get_by_role('switch', name='Take a photo now').wait_for(timeout=15000)
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='Choose from your album').click()
+        gp.goto(BASE + '/e/nike-move-bkk/ai', wait_until='networkidle'); gp.locator('main').first.wait_for()
+        check('เลือกจากอัลบั้ม' not in gp.locator('main').inner_text() and 'ถ่ายรูปตอนนี้' in gp.locator('main').inner_text(), 'J5 → T2: a switched-off photo source disappears for guests')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='Choose from your album').click()
+        pg2.goto(BASE + A + '/settings', wait_until='networkidle'); pg2.get_by_label('Accent colour').wait_for(timeout=15000)
+        check(pg2.get_by_role('button', name='Copy link').count() == 1 and pg2.get_by_role('switch', name='List on the CAPTURES ID events hub').count() == 1, 'Event settings holds the link, QR and the public switch')
+        gp.close(); pg2.close()
+    section('admin UX (29 Oct review)', admin_ux)
 
     def team_sign_in():
         pg2 = b.new_page(viewport={'width': 1280, 'height': 900})

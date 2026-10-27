@@ -5,7 +5,8 @@ import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import type { EventPatch } from '@/lib/actions';
 import type { EventDetail } from '@/server/admin';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock, ToggleRow } from '@/components/admin/ui';
+import { COVERS, LOOKS } from '@/data/admin-events';
 import { Status, useSlug } from '@/app/admin/events/_kit';
 
 const STATUS_SUB: Record<string, string> = { draft: 'Nothing is public yet. Finish setup, then publish.', open: 'Registration is open; booths wait for the start time.', live: 'Registration and booths are open', ended: 'Booths stopped; guests keep their photos and profile page until the delete date' };
@@ -27,6 +28,8 @@ export default function EventSettings() {
   const [draft, setDraft] = useState<EventPatch>({});
   const [msg, setMsg] = useState('');
   const [purge, setPurge] = useState<string | null>(null); // the typed event name, while the danger box is open
+  const [look, setLook] = useState<Record<string, string> | null>(null); // look being edited (null = as saved)
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/admin/events?event=${slug}`).then((x) => x.json()).catch(() => null);
@@ -60,23 +63,59 @@ export default function EventSettings() {
           {ev.status === 'live' && <Btn onClick={() => save({ status: 'ended' }, 'Status')}>End event now</Btn>}
           {ended && <Btn onClick={() => save({ status: 'live' }, 'Status')}>Undo — back to Live</Btn>}
         </div>
-        <Note>Draft: nothing is public. Published: guests can register and get a pass. Live: booths and stages run. Completed: booths stop; guests keep their photos and profile until the delete date.</Note>
       </Section>
       <Section title="Basics" num={2}>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}><Input label="Event name" value={field('name')} onChange={set('name')} /></div>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}><Input label="Date (English)" value={field('dateEn')} onChange={set('dateEn')} /><Input label="Date (Thai)" value={field('dateTh')} onChange={set('dateTh')} /></div>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}><Input label="Venue (English)" value={field('placeEn')} onChange={set('placeEn')} /><Input label="Venue (Thai)" value={field('placeTh')} onChange={set('placeTh')} /></div>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}><Input label="Pass name" value={field('passName')} onChange={set('passName')} /><Input label="Pass number prefix" value={field('passPrefix')} onChange={set('passPrefix')} mono /></div>
-        {/* sample: capacity and opening hours are not in the database yet */}
-        <Note>Capacity 3,000 · open 11:00 – 21:00 (ICT) — sample values until these fields exist in the database.</Note>
         <div style={{ display: 'flex', gap: 8 }}>
           <Btn kind="primary" icon="check" onClick={() => save(draft, 'Basics')} style={dirty ? undefined : { opacity: 0.45, cursor: 'default' }}>Save changes</Btn>
           {dirty && <Btn onClick={() => { setDraft({}); setMsg(''); }}>Cancel</Btn>}
         </div>
       </Section>
-      <Section title="Look & link" num={3}>
-        <Setting label="Look" sub={`${ev.brand} colours and cover on key moments`}><Btn href={ae('/settings/look', slug)}>Event look & link (E6)</Btn></Setting>
-        <Setting label="Direct link" sub={ev.isPublic ? 'Public · listed on the CAPTURES ID events hub' : 'Private · only the link or QR opens it'}><span style={sx('font-variant-numeric: tabular-nums; font-size: 13px')}>captures.id/e/{slug}</span></Setting>
+      <Section title="Link & look" num={3} sub="Where guests find the event, and how its own pages look (landing, pass, booth screens). CAPTURES ID pages keep the CAPTURES look.">
+        <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
+          <span style={sx('flex: 1 1 220px; height: 42px; display: flex; align-items: center; padding: 0 12px; border-radius: 14px; background: #F5F4EF; font-size: 13px; font-variant-numeric: tabular-nums')}>captures.id/e/{slug}</span>
+          <Btn icon={copied ? 'check' : 'link'} onClick={() => { try { void navigator.clipboard?.writeText(`${window.location.origin}/e/${slug}`); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy link'}</Btn>
+          <Btn href={`/api/admin/link-qr?event=${slug}&download=1`} icon="download">QR (SVG)</Btn>
+        </div>
+        <ToggleRow label="List on the CAPTURES ID events hub" sub={ev.isPublic ? 'Public — anyone can find it' : 'Private — only the link or QR opens it'} on={ev.isPublic} onChange={(v) => save({ isPublic: v }, v ? 'Listed on the events hub —' : 'Private —')} />
+        {(() => {
+          const L = { ...(ev.look as Record<string, string>), ...(look ?? {}) };
+          const setL = (k: string, v: string) => { setMsg(''); setLook({ ...(look ?? {}), [k]: v }); };
+          return (
+            <div style={sx('display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; padding-top: 6px; border-top: 1px solid #E4E1DA')}>
+              <span aria-label="Look preview" style={{ width: 168, height: 96, flex: 'none', borderRadius: 14, background: `${L.cover ? `url(${L.cover}) center / cover, ` : ''}${L.bg}`, color: L.fg, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 10 }}>
+                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: L.accent }}>{L.mark === 'nike' ? 'NIKE' : (L.word || ev.brand).toUpperCase()}</span>
+                <b style={{ fontSize: 13, fontWeight: 600, textShadow: '0 1px 6px rgba(0,0,0,.4)' }}>{ev.name}</b>
+              </span>
+              <div style={sx('flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px')}>
+                <div role="group" aria-label="Start from a look" style={sx('display: flex; flex-wrap: wrap; gap: 6px')}>
+                  {LOOKS.map((p) => <Btn key={p.key} onClick={() => { setMsg(''); setLook({ bg: p.look.bg, fg: p.look.fg, accent: p.look.accent, cover: p.look.cover }); }}>{p.name}</Btn>)}
+                </div>
+                <div style={sx('display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end')}>
+                  {([['bg', 'Background'], ['fg', 'Text'], ['accent', 'Accent']] as const).map(([k, label]) => (
+                    <label key={k} style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>{label}
+                      <input type="color" aria-label={`${label} colour`} value={L[k] ?? '#000000'} onChange={(e) => setL(k, e.target.value.toUpperCase())} style={sx('width: 56px; height: 40px; border: 1px solid #E4E1DA; border-radius: 10px; background: #FFFFFF; padding: 2px; cursor: pointer')} />
+                    </label>
+                  ))}
+                  {L.mark !== 'nike' && <Input label="Word mark" value={L.word ?? ''} onChange={(v) => setL('word', v)} />}
+                  <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Cover picture
+                    <select aria-label="Cover picture" value={L.cover ?? ''} onChange={(e) => setL('cover', e.target.value)} style={sx('height: 42px; padding: 0 10px; border: 1px solid #E4E1DA; border-radius: 14px; background: #F5F4EF; font-size: 13px')}>
+                      <option value="">No picture</option>
+                      {COVERS.map(([src, name]) => <option key={src} value={src}>{name}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Btn kind="primary" icon="check" onClick={async () => { await save({ look: L }, 'Look'); setLook(null); }} style={look ? undefined : { opacity: 0.45, cursor: 'default' }}>Save look</Btn>
+                  {look && <Btn onClick={() => { setLook(null); setMsg(''); }}>Cancel</Btn>}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </Section>
       <Section title="Data & consent" num={4}>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 10px')}>
@@ -84,12 +123,20 @@ export default function EventSettings() {
           <Input label="Marketing consent version" value={field('mktVersion')} onChange={set('mktVersion')} mono />
           <Input label="Delete event data on (YYYY-MM-DD, empty = keep)" value={(draft.retentionUntil ?? ev.retentionUntil ?? '') as string} onChange={(v) => { setMsg(''); setDraft((d) => ({ ...d, retentionUntil: v.trim() || null })); }} mono />
         </div>
-        <Setting label="Consents" sub={`Share with ${ev.brand} ${ev.shareVersion} (required to join) · marketing ${ev.mktVersion} (optional) · Live Gallery display v1.0 (per photo) · CAPTURES ID privacy is platform-wide`} />
-        <Setting label="Delete event data on" sub="Photos, profiles, stage activity"><Chip kind="ink">{ev.retentionText ?? 'Not set'}</Chip></Setting>
-        <Note>A new consent version asks guests again the next time they open the event; what they agreed to before stays recorded with its version.</Note>
+        <Note>A new consent version asks guests again next time; what they agreed to before stays recorded. Photos, profiles and stage activity are deleted on the date above.</Note>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Btn kind="primary" icon="check" onClick={() => save(draft, 'Data & consent')} style={dirty ? undefined : { opacity: 0.45, cursor: 'default' }}>Save changes</Btn>
+          {dirty && <Btn onClick={() => { setDraft({}); setMsg(''); }}>Cancel</Btn>}
+        </div>
       </Section>
       <Section title="Danger zone" sub="Logged · cannot be undone" num={5}>
-        {purge === null ? (
+        {ev.registered === 0 && (
+          <Setting label="Delete this event" sub="Only while no guest has joined. CAPTURES staff only.">
+            <button type="button" onClick={async () => { if (!window.confirm(`Delete “${ev.name}”? This cannot be undone.`)) return; const r = await act({ type: 'admin.event.delete', slug }); if (r.ok) window.location.href = '/admin/events'; else setMsg(`Could not delete: ${r.error}`); }}
+              style={sx('height: 40px; padding: 0 16px; background: #FFFFFF; color: #9B3B2F; border: 1px solid #9B3B2F; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer')}>Delete event</button>
+          </Setting>
+        )}
+        {ev.registered > 0 && (purge === null ? (
           <div>
             <button type="button" onClick={() => setPurge('')} style={sx('height: 40px; padding: 0 16px; background: #FFFFFF; color: #9B3B2F; border: 1px solid #9B3B2F; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer')}>Delete all event data…</button>
           </div>
@@ -103,7 +150,7 @@ export default function EventSettings() {
               <Btn onClick={() => setPurge(null)}>Cancel</Btn>
             </div>
           </div>
-        )}
+        ))}
       </Section>
     </AdminShell>
   );

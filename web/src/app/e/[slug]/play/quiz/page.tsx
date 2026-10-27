@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Btn, Dot, H1, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
-import { QUIZ } from '@/data/sample';
-import { QUIZ_EN } from '@/data/stage-screens';
+import { QUIZ_EN, quizOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -18,8 +17,9 @@ export default function PlayQuiz() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLang();
   const { demo, act } = useDemo();
+  const QUIZ = quizOf(demo.journey[slug]);   // this event's quiz (J3)
   const [idx, setIdx] = useState(0);
-  const q = QUIZ[idx];
+  const q = QUIZ[Math.min(idx, QUIZ.length - 1)];
   const picked = demo.quizAnswers[idx];
   const last = idx === QUIZ.length - 1;
   const pick = (a: string) => act({ type: 'quiz.answer', slug, idx, answer: a });

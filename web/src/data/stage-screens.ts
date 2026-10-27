@@ -2,6 +2,7 @@
  * Data + small helpers for the stage screens (03 Play T5, 05 AI T2, 07 Game T6), points & coupons (C1–C3) and booth screens (K1, K4).
  * Sample copy comes from the design files in design/project. Pure functions only; the server (src/server) does the writing.
  */
+import type { AttractText, JourneyConfig, QuizQuestion } from '@/lib/state';
 import { QUIZ } from '@/data/sample';
 import type { DemoState } from '@/lib/demo';
 
@@ -38,10 +39,15 @@ export const MOVE_LINES: Record<MoveType, string> = {
  * Move Type (decisions.md 22 Oct): % = share of the quiz answers (25% each of 4); the most-picked type wins;
  * a tie (or no quiz) goes to the booth score — Touch Reaction 30+ hits → Speed, otherwise Power (J3).
  */
-export function moveType(answers: Record<number, string>, boothScore: number) {
+/** 03 Play — the quiz this event asks (J3 edits it; the designed four questions until saved). */
+export const quizOf = (j?: JourneyConfig | null): QuizQuestion[] => j?.quiz ?? QUIZ.map(({ q, options }) => ({ q, options }));
+/** 01 Attract — the landing headline (J2 edits it). */
+export const attractOf = (j?: JourneyConfig | null): AttractText => ({ title: 'Unlock your move', highlight: 'move', sub: 'บัตรเดียว เล่นได้ทุกบูธ — ไม่ต้องกรอกซ้ำ', subEn: 'One pass for every booth — no forms twice', ...(j?.attract ?? {}) });
+
+export function moveType(answers: Record<number, string>, boothScore: number, quiz: QuizQuestion[] = QUIZ) {
   const count: Record<MoveType, number> = { Speed: 0, Power: 0, Energy: 0 };
   let n = 0;
-  QUIZ.forEach((q, i) => {
+  quiz.forEach((q, i) => {
     const opt = q.options.find((o) => o.th === answers[i]);
     if (opt) { count[opt.type] += 1; n += 1; }
   });

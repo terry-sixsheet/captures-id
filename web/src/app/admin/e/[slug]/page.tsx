@@ -52,7 +52,7 @@ export default function EventOverview() {
         {STAGE_LIST.map(([c, s]) => {
           const v = r?.perStage[c] ?? 0;
           return (
-            <Link key={c} href={setup[c]} style={sx('display: grid; grid-template-columns: 34px 140px minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 7px 0; min-height: 44px; border-top: 1px solid #E4E1DA; text-decoration: none; color: #231F20')}>
+            <Link key={c} href={setup[c] ?? ae('/journey', slug)} style={sx('display: grid; grid-template-columns: 34px 140px minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 7px 0; min-height: 44px; border-top: 1px solid #E4E1DA; text-decoration: none; color: #231F20')}>
               <StageNum code={c} />
               <b style={{ fontSize: 14, fontWeight: 600 }}>{s}</b>
               <Bar pct={pct(v)} color={c === '01' ? '#77726F' : '#231F20'} />

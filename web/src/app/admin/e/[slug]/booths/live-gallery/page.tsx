@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import { AdminShell, BORDER, Btn, Icon, INK, LINE, MUTED, TitleBlock } from '@/components/admin/ui';
-import { boothTabs, useAe, type LgState } from '@/data/admin-journey';
+import { useAe, type LgState } from '@/data/admin-journey';
 
 type Filter = 'all' | LgState;
 type Item = { id: string; name: string; time: string; kind: 'booth' | 'upload' | 'ai'; source: string; band?: string; photo: number; state: LgState; consentVersion: string; hiddenNote?: string };
@@ -54,7 +54,7 @@ export default function LiveGallery() {
   );
 
   return (
-    <AdminShell crumbs={[['Booths & Media', a('/booths/sessions')], 'Live Gallery']} current="Booths & Media" subtabs={boothTabs(a)} currentTab={a('/booths/live-gallery')}
+    <AdminShell crumbs={['Live Gallery']} current="Live Gallery"
       right={<span style={sx('display: inline-flex; align-items: center; gap: 6px; color: #5A5654')}><Icon name="lock" size={13} />Approve, hide and export are logged · Event Admin, Organizer</span>}
       aside={
         <section aria-label="Slideshow list" style={sx('background: #FFFFFF; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden')}>
@@ -65,14 +65,7 @@ export default function LiveGallery() {
           </div>
           <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: `1px solid ${LINE}` }}>
             <Btn kind="primary" icon="download" onClick={doExport} style={{ height: 44 }}>Export the list (CSV)</Btn>
-            <span style={{ fontSize: 12, color: MUTED, lineHeight: '17px' }}>Order, media id, nickname, photo number, booth and frame — newest approved first. The projector software plays the files; each export checks display consent again, so withdrawn photos are left out. Logged.</span>
-          </div>
-          <div style={sx('padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; background: #F5F4EF; font-size: 12px; color: #5A5654; line-height: 17px')}>
-            <b style={{ color: INK, fontWeight: 600 }}>Rules</b>
-            <span>Only photos sent with display consent reach this page.</span>
-            <span>Uploads from phones need a look before you approve them.</span>
-            <span>A guest can withdraw at any time; the photo leaves the list at once and can’t be restored.</span>
-            <span>Every approve, hide and export is written to the audit log.</span>
+            <span style={{ fontSize: 12, color: MUTED, lineHeight: '17px' }}>Newest approved first, for the projector software. A guest who withdraws consent is left out. Logged.</span>
           </div>
         </section>
       }>

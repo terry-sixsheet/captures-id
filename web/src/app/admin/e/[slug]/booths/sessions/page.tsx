@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { AdminShell, BORDER, Btn, Chip, MUTED, Note, Section, Setting, Table, TitleBlock } from '@/components/admin/ui';
-import { boothTabs, useAe } from '@/data/admin-journey';
+import { useAe } from '@/data/admin-journey';
 import { Kpis, Status } from '../../journey/_kit';
 
 type Row = { id: string; guest: string; stage: string; booth: string; frame: string; assets: string; status: string; time: string };
@@ -24,7 +24,7 @@ export default function CaptureSessions() {
   const rows = (all ?? []).filter((s) => (f.Stage === '04 + 05' || s.stage === f.Stage) && (f.Booth === 'All' || s.booth === f.Booth) && (f.Status === 'All' || s.status.startsWith(f.Status)));
 
   return (
-    <AdminShell crumbs={[['Booths & Media', a('/booths/sessions')], 'Capture sessions']} current="Booths & Media" subtabs={boothTabs(a)} currentTab={a('/booths/sessions')}
+    <AdminShell crumbs={['Booth sessions']} current="Booth sessions"
       aside={<>
         <Section title="Waiting to be claimed" sub="Phone number typed at the booth (H10)">
           <Setting label="Held sessions" sub="Photos + points arrive when the owner claims with an SMS code; dropped after 7 days"><Chip kind={stats.waitingClaim ? 'warn' : 'muted'}>{n(stats.waitingClaim)}</Chip></Setting>

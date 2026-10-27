@@ -68,7 +68,7 @@ export default function EventsOverview() {
           rows={list.map((e) => [
             <Link key="n" href={ae('', e.slug)} style={{ fontWeight: 600, color: '#231F20' }}>{e.name}</Link>,
             <Status key="s" text={e.statusWord} />, e.dateEn, <span key="w" style={{ color: '#5A5654' }}>{e.placeEn}</span>, `${n(e.registered)} registered`,
-            <span key="j" style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums' }}>captures.id/e/{e.slug} · {e.isPublic ? 'public' : 'private'}</span>,
+            <span key="j" title={`captures.id/e/${e.slug}`} style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>/{e.slug} · {e.isPublic ? 'public' : 'private'}</span>,
           ])} />
         {events !== null && list.length === 0 && <span style={{ fontSize: 13, color: '#5A5654' }}>No events with this status.</span>}
       </div>

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
-import { regTabs } from '@/data/admin-events';
 import { Bar, HeadRow, Status, useSlug } from '@/app/admin/events/_kit';
 
 const COLS = 'minmax(0, 1fr) 100px 78px 66px 104px 84px minmax(0, 1.3fr)';
@@ -33,7 +32,7 @@ export default function Participants() {
     && (!needle || p.nick.toLowerCase().includes(needle) || p.contact.includes(needle) || p.passNo.toLowerCase().includes(needle) || p.passNo.toLowerCase().replace('#', '').includes(needle.replace('#', ''))));
 
   return (
-    <AdminShell crumbs={[['Registration', ae('/registration', slug)], 'Participants']} current="Participants" subtabs={regTabs()} currentTab={ae('/participants')}
+    <AdminShell crumbs={['Participants']} current="Participants"
       aside={<>
         <Section title="Saved views" sub="Click one to filter the list">
           {([['all8', 'Finished all stages', 'Stages done = 8', stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (

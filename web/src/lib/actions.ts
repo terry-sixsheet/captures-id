@@ -3,6 +3,7 @@
  * and the server (server/actions.ts → run()). Keep this the single list; add a case in both places when you add one.
  */
 import type { Answers, FormQuestion } from '@/data/form';
+import type { AttractText, QuizQuestion } from './state';
 export type RegAnswers = Record<string, unknown>;
 
 export type Action =
@@ -44,8 +45,11 @@ export type Action =
   | { type: 'admin.member.reveal'; id: string } // A1
   | { type: 'admin.journey.save'; slug: string; journey: JourneyInput } // J1–J7 switches
   | { type: 'admin.form.save'; slug: string; form: FormQuestion[] } // R1 — the event's own questions
+  | { type: 'admin.quiz.save'; slug: string; quiz: QuizQuestion[] } // J3 — the Play quiz
+  | { type: 'admin.attract.save'; slug: string; attract: AttractText } // J2 — the landing headline
   | { type: 'admin.participant.answers'; slug: string; id: string; answers: Answers } // R4 — staff fix a guest's answers
   | { type: 'admin.event.create'; event: EventCreate } // E2
+  | { type: 'admin.event.delete'; slug: string } // E4 danger zone: an event nobody joined (CAPTURES staff)
   | { type: 'admin.event.purge'; slug: string; confirm: string } // E4 danger zone: every guest record of the event
   // booth claim (H10)
   | { type: 'claim.verify'; phone: string; code: string }
@@ -70,7 +74,8 @@ export type EventPatch = Partial<{
 }>;
 
 /** J1–J7 — which stages, frames, games and play games are on. Missing key = everything on; 01, 02, 04 and 08 cannot be turned off. */
-export type JourneyInput = { stagesOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[] };
+/** J1–J7 — only the keys sent change; a list sent as null goes back to "all on". */
+export type JourneyInput = { stagesOff?: string[]; frames?: string[] | null; games?: string[] | null; playGames?: string[] | null; aiSources?: string[] | null };
 
 /** E2 — a new event. */
 export type EventCreate = {

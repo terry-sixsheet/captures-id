@@ -1,17 +1,61 @@
 'use client';
-/** J3 — 03 Play: which offline booth games guests can pick (saved to Event.journey), the quiz as it is, how the Move Type is worked out, the staff QR. Design: design/project/J3-PlaySetup.dc.html */
+/** J3 — 03 Play: which offline booth games guests can pick and the quiz questions (both saved to Event.journey; the guest phone follows), the staff QR. Design: design/project/J3-PlaySetup.dc.html */
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, INK, LINE, MUTED, Section, Setting, SoftCard, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
-import { QUIZ } from '@/data/sample';
-import { PLAY_GAMES } from '@/data/stage-screens';
+import { AdminShell, Btn, Chip, INK, LINE, MUTED, Note, Section, Setting, SoftCard, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
+import { MOVE_TYPES, PLAY_GAMES, quizOf } from '@/data/stage-screens';
+import type { QuizQuestion } from '@/lib/state';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
 import { SoftBtn } from '../_kit';
 import type { Reports } from '@/server/admin';
 
 const n = (x: number) => x.toLocaleString('en-US');
+const INPUT = 'height: 38px; border: 1px solid #E4E1DA; border-radius: 10px; background: #FFFFFF; padding: 0 10px; font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box';
+const LINKBTN = 'background: none; border: 0; padding: 0 4px; font: inherit; font-size: 13px; color: #5A5654; cursor: pointer; min-height: 32px';
+
+/** The quiz guests answer after the booth game: 1–6 questions, 2–4 answers each, every answer points to a Move Type (no right answer). */
+function QuizEditor({ slug }: { slug: string }) {
+  const { demo, act } = useDemo();
+  const savedJson = JSON.stringify(quizOf(demo.journey[slug]));
+  const [quiz, setQuiz] = useState<QuizQuestion[]>(JSON.parse(savedJson));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { setQuiz(JSON.parse(savedJson)); }, [savedJson]);
+  const dirty = JSON.stringify(quiz) !== savedJson;
+  const setQ = (i: number, q: QuizQuestion) => { setQuiz(quiz.map((x, j) => (j === i ? q : x))); setMsg(null); };
+  const save = async () => { const r = await act({ type: 'admin.quiz.save', slug, quiz }); setMsg(r.ok ? { ok: true, text: 'Saved — guests get these questions now.' } : { ok: false, text: r.error ?? 'Could not save' }); };
+  return (
+    <Section title="Quiz on the phone" num={2} sub="After the booth game. Every answer points to a Move Type — there is no right answer. Guests who already answered keep their result.">
+      {quiz.map((q, i) => (
+        <div key={i} data-testid="quiz-question" style={sx('border: 1px solid #E4E1DA; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px')}>
+          <div style={sx('display: flex; gap: 8px; align-items: center')}>
+            <span style={sx(`width: 24px; height: 24px; border-radius: 8px; background: ${INK}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none`)}>{i + 1}</span>
+            <input aria-label={`Quiz question ${i + 1}`} placeholder="Question (Thai)" value={q.q} onChange={(e) => setQ(i, { ...q, q: e.target.value })} style={sx(INPUT)} />
+            <button type="button" aria-label={`Remove quiz question ${i + 1}`} disabled={quiz.length <= 1} onClick={() => { setQuiz(quiz.filter((_, j) => j !== i)); setMsg(null); }} style={sx(`${LINKBTN}; color: #A3341F`)}>Remove</button>
+          </div>
+          {q.options.map((o, k) => (
+            <div key={k} style={sx('display: flex; gap: 6px; align-items: center; padding-left: 32px')}>
+              <input aria-label={`Question ${i + 1} answer ${k + 1}`} placeholder="Answer (Thai)" value={o.th} onChange={(e) => setQ(i, { ...q, options: q.options.map((x, j) => (j === k ? { ...x, th: e.target.value } : x)) })} style={sx(INPUT)} />
+              <select aria-label={`Question ${i + 1} answer ${k + 1} Move Type`} value={o.type} onChange={(e) => setQ(i, { ...q, options: q.options.map((x, j) => (j === k ? { ...x, type: e.target.value as QuizQuestion['options'][number]['type'] } : x)) })} style={sx(`${INPUT}; width: 120px; flex: none`)}>
+                {MOVE_TYPES.map((m) => <option key={m} value={m}>→ {m}</option>)}
+              </select>
+              <button type="button" aria-label={`Remove answer ${k + 1} of question ${i + 1}`} disabled={q.options.length <= 2} onClick={() => setQ(i, { ...q, options: q.options.filter((_, j) => j !== k) })} style={sx(LINKBTN)}>✕</button>
+            </div>
+          ))}
+          {q.options.length < 4 && <button type="button" onClick={() => setQ(i, { ...q, options: [...q.options, { th: '', type: 'Speed' }] })} style={sx(`${LINKBTN}; align-self: flex-start; margin-left: 32px; color: #231F20; text-decoration: underline`)}>+ Add answer</button>}
+        </div>
+      ))}
+      <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
+        {quiz.length < 6 && <Btn icon="plus" onClick={() => { setQuiz([...quiz, { q: '', options: [{ th: '', type: 'Speed' }, { th: '', type: 'Power' }, { th: '', type: 'Energy' }] }]); setMsg(null); }}>Add a question</Btn>}
+        <span style={{ flex: 1 }} />
+        {dirty && <Btn onClick={() => { setQuiz(JSON.parse(savedJson)); setMsg(null); }}>Undo changes</Btn>}
+        <span style={{ opacity: dirty ? 1 : 0.45, pointerEvents: dirty ? 'auto' : 'none' }}><Btn kind="primary" icon="check" onClick={save}>Save quiz</Btn></span>
+      </div>
+      {msg && <span role="status" style={{ fontSize: 13, color: msg.ok ? '#2F6B4F' : '#A3341F' }}>{msg.text}</span>}
+    </Section>
+  );
+}
 
 export default function PlaySetup() {
   const a = useAe();
@@ -45,20 +89,8 @@ export default function PlaySetup() {
         ))}
         <Btn href={a('/booths/play-staff')} icon="ext">Open the staff phone (B7)</Btn>
       </Section>
-      <Section title="Quiz on the phone" sub="4 single-choice questions after the booth game; every answer points to a Move Type — there is no right answer. The questions are fixed for Phase 1." num={2}>
-        {QUIZ.map((q, i) => (
-          <div key={q.q} style={{ borderTop: `1px solid ${LINE}`, padding: '10px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={sx('display: flex; align-items: center; gap: 10px')}><span style={sx(`width: 24px; height: 24px; border-radius: 8px; background: ${INK}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none`)}>{i + 1}</span><b style={{ fontSize: 14, fontWeight: 600 }}>{q.q}</b></span>
-            <div style={sx('display: flex; flex-wrap: wrap; gap: 6px; padding-left: 34px')}>{q.options.map((o) => <Chip key={o.th}>{o.th} → {o.type}</Chip>)}</div>
-          </div>
-        ))}
-      </Section>
-      <Section title="Move Type — how the result is worked out" sub="Passed to Capture (frame suggestion) and the Profile page." num={3}>
-        <Setting label="Rule" sub="The most-picked type wins; percentages = share of the 4 answers"><Chip>Most picked</Chip></Setting>
-        <Setting label="If two types tie, or no quiz" sub="The booth score decides: Touch Reaction 30+ hits → Speed, otherwise Power"><Chip>Booth score</Chip></Setting>
-        <Setting label="Staff QR" sub="A signed link with the game and score · works once · 2 minutes · a higher score replaces an earlier result"><Chip kind="ink">One scan</Chip></Setting>
-        <Setting label="Points" sub="Set in Points & coupons (W1); given once, when the QR is scanned"><Btn href={a('/points')}>Point rules</Btn></Setting>
-      </Section>
+      <QuizEditor slug={slug} />
+      <Note>Move Type = the most-picked answer type; a tie (or no quiz) goes to the booth score — Touch Reaction 30+ hits → Speed, otherwise Power. The staff QR works once, for 2 minutes. Points: <a href={a('/points')} style={{ color: INK }}>point rules</a>.</Note>
     </AdminShell>
   );
 }

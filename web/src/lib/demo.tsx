@@ -46,7 +46,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(async (fresh = false) => { await act({ type: 'reset', mode: fresh ? 'fresh' : 'best' }); }, [act]);
 
   // nothing is drawn until the state has arrived, so a page never flashes the signed-out version first
-  return <DemoContext.Provider value={{ demo, ready, act, refresh, reset }}>{ready ? children : null}</DemoContext.Provider>;
+  return (
+    <DemoContext.Provider value={{ demo, ready, act, refresh, reset }}>
+      {ready ? children : <div role="status" aria-live="polite" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#77726F', fontSize: 14 }}>Loading…</div>}
+    </DemoContext.Provider>
+  );
 }
 
 export function useDemo() {

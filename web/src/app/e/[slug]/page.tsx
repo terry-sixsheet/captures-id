@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { Btn, EB, H1, Hl, Icon, LangSwitch, NikeLogo, Phone, ev } from '@/components/guest/ui';
 import { eventBySlug } from '@/data/sample';
+import { attractOf } from '@/data/stage-screens';
+import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { useSlug } from './pass/_kit';
@@ -48,6 +50,8 @@ export default function Landing() {
   const { t, lang } = useLang();
   const slug = useSlug();
   const e = eventBySlug(slug);
+  const { demo } = useDemo();
+  const head = attractOf(demo.journey[slug]);   // the headline the event team set (J2)
   const steps: [string, string, string][] = [
     ['pass', t('รับ Move Pass'), t('ไม่ถึง 1 นาที')],
     ['camera', t('เล่น · ถ่าย · AI'), t('บูธในงาน + มือถือ')],
@@ -66,8 +70,8 @@ export default function Landing() {
         </div>
         <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
           <span style={sx(EB)}>{e.name} · {lang === 'en' ? `${e.dateEn} · ${e.placeEn}` : `${e.date} · ${e.place}`}</span>
-          <h1 style={sx(`${H1}; font-size: 30px; font-weight: 600`)}>Unlock your <Hl>move</Hl></h1>
-          <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('บัตรเดียว เล่นได้ทุกบูธ — ไม่ต้องกรอกซ้ำ')}</span>
+          <h1 style={sx(`${H1}; font-size: 30px; font-weight: 600`)}>{head.highlight && head.title.includes(head.highlight) ? <>{head.title.slice(0, head.title.indexOf(head.highlight))}<Hl>{head.highlight}</Hl>{head.title.slice(head.title.indexOf(head.highlight) + head.highlight.length)}</> : head.title}</h1>
+          <span style={sx('font-size: 15px; color: var(--fg-2)')}>{lang === 'en' ? head.subEn || t(head.sub) : head.sub}</span>
         </div>
       </div>
       <main style={sx('flex: 1; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px')}>
