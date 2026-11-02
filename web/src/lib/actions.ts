@@ -19,11 +19,10 @@ export type Action =
   | { type: 'event.join'; slug: string; answers?: RegAnswers; share: boolean; marketing: boolean; source?: string }
   | { type: 'event.leave'; slug: string }
   | { type: 'consent.set'; slug: string; kind: 'brand_marketing' | 'display'; on: boolean }
-  | { type: 'pref.set'; slug: string; key: string; value: unknown } // frame, playGame, aiSource, line …
+  | { type: 'pref.set'; slug: string; key: string; value: unknown } // frame, playGame, line …
   // stages
   | { type: 'quiz.answer'; slug: string; idx: number; answer: string | null }
   | { type: 'play.scan'; slug: string; token: string } // the staff QR (B7) — a signed link that carries game + score, one use, 2 minutes
-  | { type: 'ai.done'; slug: string }
   | { type: 'gallery.pick'; slug: string; photo: number }
   | { type: 'gallery.send'; slug: string }
   | { type: 'game.result'; slug: string; key: 'tap' | 'reaction' | 'memory' | 'spin'; display?: string; value?: number; booth?: boolean }
@@ -61,8 +60,8 @@ export type CouponInput = {
   id: string; th: string; en: string; whereTh: string; whereEn: string; cost: number; stock: number; perPerson: number; on: boolean; icon?: string; prefix?: string;
 };
 
-/** W1 — one earn rule: stage 03 Play (once), 04 Capture (per session, cap = sessions), 07 Game (per game, cap = points). */
-export type PointRuleInput = { stage: '03' | '04' | '07'; points: number; limitKind: 'once' | 'per_session' | 'per_game'; cap: number | null };
+/** W1 — one earn rule: stage 03 Play (once), 04 Capture (per session, cap = sessions), 05 Game (per game, cap = points). */
+export type PointRuleInput = { stage: '03' | '04' | '05'; points: number; limitKind: 'once' | 'per_session' | 'per_game'; cap: number | null };
 
 /** E4 / E6 — the Event fields the organizer can change. Only the keys sent are changed. */
 export type EventPatch = Partial<{
@@ -75,7 +74,7 @@ export type EventPatch = Partial<{
 
 /** J1–J7 — which stages, frames, games and play games are on. Missing key = everything on; 01, 02, 04 and 08 cannot be turned off. */
 /** J1–J7 — only the keys sent change; a list sent as null goes back to "all on". */
-export type JourneyInput = { stagesOff?: string[]; frames?: string[] | null; games?: string[] | null; playGames?: string[] | null; aiSources?: string[] | null };
+export type JourneyInput = { stagesOff?: string[]; captureOff?: string[]; frames?: string[] | null; games?: string[] | null; playGames?: string[] | null };
 
 /** E2 — a new event. */
 export type EventCreate = {

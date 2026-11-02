@@ -1,5 +1,5 @@
 'use client';
-/** J1 — Journey: the 8 stages, on/off (saved to Event.journey — the guest's Quest map follows), today's counts, links to each setup. Design: design/project/J1-Journey.dc.html */
+/** J1 — Journey: the 6 stages, on/off (saved to Event.journey — the guest's Quest map follows), today's counts, links to each setup. Design: design/project/J1-Journey.dc.html */
 import { useCallback, useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
@@ -36,7 +36,7 @@ export default function JourneyPage() {
       <TitleBlock title="Journey"
         sub="The stages guests walk through, in this order. One pass joins them. Open a stage to set it up; switch it off and guests stop seeing it from now on."
         right={<><Btn href={`/e/${slug}/quests`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>} />
-      <Kpis items={[['Stages on', `${stagesOn} of 8`, '01, 02, 04 Capture and 08 Profile are always on'], ['Registered', r ? n(reg) : '…', 'passes issued'], ['Finished all stages', r ? n(r.finishedAll) : '…', `${reg ? Math.round((100 * (r?.finishedAll ?? 0)) / reg) : 0}% of registered`]]} />
+      <Kpis items={[['Stages on', `${stagesOn} of ${J_STAGES.length}`, '01, 02, 04 Capture and 06 Profile are always on'], ['Registered', r ? n(reg) : '…', 'passes issued'], ['Finished all stages', r ? n(r.finishedAll) : '…', `${reg ? Math.round((100 * (r?.finishedAll ?? 0)) / reg) : 0}% of registered`]]} />
       <div style={{ overflowX: 'auto' }}>
         <div style={{ minWidth: 560, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'grid', gridTemplateColumns: COLS, gap: 12, padding: '0 15px', fontSize: 11, fontWeight: 600, color: MUTED }}>
@@ -70,7 +70,7 @@ export default function JourneyPage() {
           </div>
         </div>
       </div>
-      <Note>Guests can do 03–08 in any order. Switching a stage off keeps what was already collected. Every change is logged.</Note>
+      <Note>Guests can do 03–06 in any order. Switching a stage off keeps what was already collected. Every change is logged.</Note>
     </AdminShell>
   );
 }

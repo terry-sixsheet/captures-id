@@ -27,16 +27,14 @@ export const setEventsCache = (list: EventInfo[]) => { DB_EVENTS = list; };
 export const allEvents = (): EventInfo[] => (DB_EVENTS.length ? DB_EVENTS : EVENTS);
 export const eventBySlug = (slug: string) => allEvents().find((e) => e.slug === slug) ?? EVENTS.find((e) => e.slug === slug) ?? EVENTS[0];
 
-/** The 8 stages of the Nike journey (J1). */
+/** The 6 stages of the Nike journey (J1). */
 export const STAGES = [
   { code: '01', key: 'attract', name: 'Attract', campaign: 'Enter the Nike world' },
   { code: '02', key: 'register', name: 'Register', campaign: 'Create your Move Pass' },
   { code: '03', key: 'play', name: 'Play', campaign: 'Find your move' },
   { code: '04', key: 'capture', name: 'Capture', campaign: 'Capture your move' },
-  { code: '05', key: 'ai', name: 'AI', campaign: 'Create your Nike world' },
-  { code: '06', key: 'gallery', name: 'Live Gallery', campaign: 'Live Gallery' },
-  { code: '07', key: 'game', name: 'Game', campaign: 'Move & play' },
-  { code: '08', key: 'profile', name: 'Profile', campaign: 'Your Nike profile' },
+  { code: '05', key: 'game', name: 'Game', campaign: 'Move & play' },
+  { code: '06', key: 'profile', name: 'Profile', campaign: 'Your Nike profile' },
 ] as const;
 
 /** 03 Play quiz — Best's answers (single choice, every answer points to a Move Type). */
@@ -62,7 +60,7 @@ export const EARN_RULES = [
   { th: 'เล่นเกม', en: 'Play a game', points: '+5 / เกม · สูงสุด 25', pointsEn: '+5 / game · max 25' },
 ];
 
-/** 07 Game — 4 types. */
+/** 05 Game — 4 types. */
 export const GAMES = [
   { key: 'tap', route: 'tap', icon: 'bolt', name: 'Tap challenge', typeTh: 'ความเร็ว', typeEn: 'Speed', result: '8,420' },
   { key: 'reaction', route: 'reaction', icon: 'clock', name: 'Reaction', typeTh: 'ความไว', typeEn: 'Reaction', result: '241 ms' },
@@ -74,7 +72,7 @@ export const BOOTHS = [
   { id: 'K1', name: 'K1 LED portal', stage: '01 Attract', status: 'Online' },
   { id: 'B-06', name: 'B-06 Play Booth', stage: '03 Play', status: 'Online' },
   { id: 'B-04', name: 'B-04 Captures booth', stage: '04 Capture', status: 'Online' },
-  { id: 'K4', name: 'K4 Game Booth', stage: '07 Game', status: 'Online' },
+  { id: 'K4', name: 'K4 Game Booth', stage: '05 Game', status: 'Online' },
   { id: 'B-07', name: 'B-07 Register kiosk', stage: 'Not assigned', status: 'Spare' },
 ];
 

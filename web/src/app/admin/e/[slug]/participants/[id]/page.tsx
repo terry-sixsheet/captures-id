@@ -1,5 +1,6 @@
 'use client';
 /** R4 — Participant 360: everything one guest did at this event, with consents — from the database (GET /api/admin/participants?id=). Design: design/project/R4-Participant360.dc.html */
+import { STAGE_LIST } from '@/data/admin-events';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
@@ -78,7 +79,7 @@ function Header({ p }: { p: Detail }) {
           <span style={sx('font-variant-numeric: tabular-nums; font-size: 13px; color: #5A5654')}>{p.memberCode} · {p.passNo}</span>
         </div>
         <div style={sx('display: flex; gap: 6px; flex-wrap: wrap')}>
-          {p.group !== '—' && <Chip>{p.group} · zone {p.zone}</Chip>}{p.type !== '—' && <Chip kind="ink">{p.type}</Chip>}<Chip>{p.done} of 8 stages</Chip>
+          {p.group !== '—' && <Chip>{p.group} · zone {p.zone}</Chip>}{p.type !== '—' && <Chip kind="ink">{p.type}</Chip>}<Chip>{p.done} of {STAGE_LIST.length} stages</Chip>
           <Chip kind={p.marketing ? 'ok' : 'muted'}>Marketing: {p.marketing ? 'yes' : 'no'}</Chip>
           {p.gallery !== '—' && <Chip kind={p.gallery === 'On screen' ? 'ok' : 'warn'}>Live Gallery: {p.gallery.toLowerCase()}</Chip>}
           <Chip kind="muted">{p.points} points</Chip>
@@ -141,9 +142,9 @@ export default function Participant360() {
         </Section>
       </>}>
       <Header p={p} />
-      <Section title="Journey" sub={`Joined ${p.joinedAt} · ${p.done} of 8 stages · every stage writes one Stage Activity record`}>
+      <Section title="Journey" sub={`Joined ${p.joinedAt} · ${p.done} of ${STAGE_LIST.length} stages · every stage writes one Stage Activity record`}>
         {p.timeline.map(([c, s, t, d]) => (
-          <div key={c} style={sx('display: grid; grid-template-columns: 34px 110px 54px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid #E4E1DA')}>
+          <div key={`${c} ${s}`} style={sx('display: grid; grid-template-columns: 34px 110px 54px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid #E4E1DA')}>
             <StageNum code={c} />
             <b style={{ fontSize: 14, fontWeight: 600 }}>{s}</b>
             <span style={sx('font-variant-numeric: tabular-nums; font-size: 12px; color: #5A5654')}>{t}</span>

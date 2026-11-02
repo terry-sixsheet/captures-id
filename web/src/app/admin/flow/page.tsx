@@ -9,14 +9,14 @@ type Step = { code: string; title: string; sub: string; stem?: string; dark?: bo
 const LANES: { title: string; sub: string; steps: Step[] }[] = [
   { title: '1 · Set up', sub: 'organizer, before the event', steps: [
     { code: 'E2 · E4', title: 'Event, brand, languages', sub: 'Nike Move Bangkok · TH/EN · brand layer', stem: 'E4-EventSettings' },
-    { code: 'J1', title: 'Journey', sub: '8 stages · order · on/off', stem: 'J1-Journey', dark: true },
+    { code: 'J1', title: 'Journey', sub: '6 stages · order · on/off', stem: 'J1-Journey', dark: true },
     { code: 'J2–J7', title: 'Stage setups', sub: 'Landing & LED · games & quiz · frames · AI worlds · games · profile', stem: 'J3-PlaySetup' },
     { code: 'R1 · R2 · S2', title: 'Registration & consents', sub: 'Nickname, phone, distance → group & zone · 3 consents', stem: 'R1-FormBuilder' },
   ] },
   { title: '2 · Guest', sub: 'on the day, one Move Pass', steps: [
     { code: '02', title: 'Register → Move Pass', sub: 'Member ID + signed pass QR (no personal data) by SMS', stem: 'P2-Register', dark: true },
-    { code: '03–07', title: 'Play · Capture · AI · Live Gallery · Game', sub: 'Any order. Booths scan the pass; Play saves via the staff QR', stem: 'P4-Quests' },
-    { code: '08', title: 'Profile page', sub: 'Summary, quiz answers, interests, LINE follow, offers', stem: 'P7-Rewards' },
+    { code: '03–05', title: 'Play · Capture (photos, AI, Live Gallery) · Game', sub: 'Any order. Booths scan the pass; Play saves via the staff QR', stem: 'P4-Quests' },
+    { code: '06', title: 'Profile page', sub: 'Summary, quiz answers, interests, LINE follow, offers', stem: 'P7-Rewards' },
     { code: 'P5', title: 'Privacy', sub: 'Withdraw marketing or display consent any time', stem: 'P5-Privacy' },
   ] },
   { title: '3 · Stored', sub: 'one record type per stage', steps: [

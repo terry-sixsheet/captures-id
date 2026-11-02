@@ -33,7 +33,7 @@ export async function seedAll(db: PrismaClient) {
   }
   const ev = await db.event.findUniqueOrThrow({ where: { slug: 'nike-move-bkk' } });
   // W1 — only Captures photos, Play and Game earn points (27 Oct 2026)
-  for (const [stage, points, limitKind, cap] of [['04', 20, 'per_session', 3], ['03', 15, 'once', null], ['07', 5, 'per_game', 25]] as const) {
+  for (const [stage, points, limitKind, cap] of [['04', 20, 'per_session', 3], ['03', 15, 'once', null], ['05', 5, 'per_game', 25]] as const) {
     await db.pointRule.upsert({ where: { eventId_stage: { eventId: ev.id, stage } }, create: { eventId: ev.id, stage, points, limitKind, cap }, update: { points, limitKind, cap } });
   }
   // W2 — the sample coupons; "left" numbers come from issuedBase (codes given out before this database)
@@ -55,13 +55,13 @@ export async function seedAll(db: PrismaClient) {
       create: { memberId: m.id, eventId: ev.id, passNo: `#NMV-0${String(1000 + n)}`, passToken: tok(), joinedAt: day(2026, 10, 24, 11, n), consents: { create: [{ kind: 'share_with_brand', version: 'v3.0' }] } },
       update: {},
     });
-    await db.questAttempt.deleteMany({ where: { participationId: p.id, stage: '07' } });
+    await db.questAttempt.deleteMany({ where: { participationId: p.id, stage: '05' } });
     const tap = LEADERBOARDS.tap.find((r) => r.name === name)?.score;
     const re = LEADERBOARDS.reaction.find((r) => r.name === name)?.score;
     const me = LEADERBOARDS.memory.find((r) => r.name === name)?.score;
-    if (tap) await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type: 'tap', result: { display: tap.toLocaleString('en-US'), value: tap }, at: day(2026, 10, 24, 14, 20) } });
-    if (re) await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type: 'reaction', result: { display: `${re} ms`, value: re }, at: day(2026, 10, 24, 14, 22) } });
-    if (me) await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type: 'memory', result: { display: `0:${String(me).padStart(2, '0')}`, value: me }, at: day(2026, 10, 24, 14, 25) } });
+    if (tap) await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'tap', result: { display: tap.toLocaleString('en-US'), value: tap }, at: day(2026, 10, 24, 14, 20) } });
+    if (re) await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'reaction', result: { display: `${re} ms`, value: re }, at: day(2026, 10, 24, 14, 22) } });
+    if (me) await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'memory', result: { display: `0:${String(me).padStart(2, '0')}`, value: me }, at: day(2026, 10, 24, 14, 25) } });
   }
   // team (A2): who can sign in to /admin — CAPTURES staff see every event, an event team only theirs (sample accounts)
   for (const t of STAFF) await db.staff.upsert({ where: { email: t.email }, create: t, update: { name: t.name, role: t.role, events: t.events } });
@@ -90,7 +90,7 @@ export async function seedBest(db: PrismaClient) {
   const p = await db.eventParticipation.create({
     data: {
       memberId: best.id, eventId: ev.id, passNo: '#NMV-03842', passToken: tok(), joinedAt: day(2026, 10, 24, 14, 2), source: 'link',
-      answers: REG_DEFAULT, prefs: { frame: 'half', playGame: 'touch', quizAnswers, aiSource: 'booth', lgPhoto: 3 },
+      answers: REG_DEFAULT, prefs: { frame: 'half', playGame: 'touch', quizAnswers, lgPhoto: 3 },
       consents: { create: [{ kind: 'share_with_brand', version: 'v3.0' }, { kind: 'brand_marketing', version: 'v2.1' }, { kind: 'display', version: 'v1.0' }] },
     },
   });
@@ -99,22 +99,22 @@ export async function seedBest(db: PrismaClient) {
   const t = '14:09';
   await db.questAttempt.create({ data: { participationId: p.id, stage: '03', type: 'play', at: day(2026, 10, 24, 14, 9), result: { type: mt.type, pct: mt.pct, game: 'touch', score: 32, answered: mt.answered, playedAt: t, quizAt: t, scannedAt: t } } });
   await db.pointEntry.create({ data: { participationId: p.id, source: 'play', points: 15, icon: 'bolt', what: '03 Play · ผลจากบูธ', whatEn: '03 Play · booth result', at: day(2026, 10, 24, 14, 9) } });
-  // 04 Capture — two booth sessions at B-04, photo 3 of the first one on the Live Gallery screen
+  // 04 Capture — two booth sessions at B-04: the first one made an AI image + video, its photo 3 is on the Live Gallery screen
   for (const [i, [sid, h, mi]] of ([['nmv-b04-0001', 14, 15], ['nmv-b04-0002', 14, 50]] as const).entries()) {
     const s = await db.boothSession.create({ data: { sessionId: sid, boothCode: 'B-04', eventId: ev.id, participationId: p.id, status: 'done', frame: 'half', startedAt: day(2026, 10, 24, h, mi - 3), doneAt: day(2026, 10, 24, h, mi) } });
     for (const k of [1, 2, 3, 4]) await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind: 'photo', index: k, liveGallery: i === 0 && k === 3 ? 'approved' : 'none', createdAt: day(2026, 10, 24, h, mi) } });
     await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind: 'gif', index: 1, createdAt: day(2026, 10, 24, h, mi) } });
+    if (i === 0) for (const kind of ['ai', 'video']) await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind, index: 1, createdAt: day(2026, 10, 24, h, mi) } });
     await db.pointEntry.create({ data: { participationId: p.id, source: `booth:${sid}`, points: 20, icon: 'spark', what: `ตู้ CAPTURES · B-04 · ${i === 0 ? 'ถ่ายรอบแรก' : 'ถ่ายรอบที่ 2'}`, whatEn: `CAPTURES booth · B-04 · ${i === 0 ? '1st' : '2nd'} session`, at: day(2026, 10, 24, h, mi) } });
   }
-  // 05 AI, 06 Live Gallery, 08 Profile
-  await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'ai', at: day(2026, 10, 24, 14, 20), result: { world: 'City Runner' } } });
-  await db.questAttempt.create({ data: { participationId: p.id, stage: '06', type: 'gallery', at: day(2026, 10, 24, 14, 30), result: { photo: 3 } } });
-  await db.questAttempt.create({ data: { participationId: p.id, stage: '08', type: 'profile', at: day(2026, 10, 24, 14, 36) } });
-  // 07 Game — 3 plays with points (15 of the 25 cap): tap 8,420 (best), tap 7,950, reaction 241 ms
+  // Live Gallery (part of 04 Capture), 06 Profile
+  await db.questAttempt.create({ data: { participationId: p.id, stage: '04', type: 'gallery', at: day(2026, 10, 24, 14, 30), result: { photo: 3 } } });
+  await db.questAttempt.create({ data: { participationId: p.id, stage: '06', type: 'profile', at: day(2026, 10, 24, 14, 36) } });
+  // 05 Game — 3 plays with points (15 of the 25 cap): tap 8,420 (best), tap 7,950, reaction 241 ms
   for (const [type, display, value, h, mi] of [['tap', '8,420', 8420, 14, 20], ['tap', '7,950', 7950, 14, 31], ['reaction', '241 ms', 241, 14, 34]] as const) {
-    const at = await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type, at: day(2026, 10, 24, h, mi), result: { display, value } } });
+    const at = await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type, at: day(2026, 10, 24, h, mi), result: { display, value } } });
     const name = type === 'tap' ? 'Tap challenge' : 'Reaction';
-    await db.pointEntry.create({ data: { participationId: p.id, source: `game:${at.id}`, points: 5, icon: 'game', what: `07 Game · ${name}`, whatEn: `07 Game · ${name}`, at: day(2026, 10, 24, h, mi) } });
+    await db.pointEntry.create({ data: { participationId: p.id, source: `game:${at.id}`, points: 5, icon: 'game', what: `05 Game · ${name}`, whatEn: `05 Game · ${name}`, at: day(2026, 10, 24, h, mi) } });
   }
   // Kinetic Night Run (ended): shared, no marketing
   await db.eventParticipation.create({

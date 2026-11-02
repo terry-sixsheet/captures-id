@@ -1,5 +1,5 @@
 'use client';
-/** J4 — 04 Capture: the frames guests can pick (saved to Event.journey — P6 and the booth follow), the Live Gallery switch (06), what the booth reports. Design: design/project/J4-CaptureSetup.dc.html */
+/** J4 — 04 Capture: everything about the booth in one place — frames, AI photos and Live Gallery (saved to Event.journey; the Captures booth tab P6 and the booth follow), what the booth reports. Design: design/project/J4-CaptureSetup.dc.html */
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
@@ -17,7 +17,7 @@ export default function CaptureSetup() {
   const { demo, act } = useDemo();
   const j = demo.journey[slug] ?? {};
   const on = (k: string) => !j.frames || j.frames.includes(k);
-  const lgOn = !(j.stagesOff ?? []).includes('06');
+  const extraOn = (k: 'ai' | 'gallery') => !(j.captureOff ?? []).includes(k);
   const [msg, setMsg] = useState('');
   const [r, setR] = useState<Reports | null>(null);
   useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
@@ -25,14 +25,14 @@ export default function CaptureSetup() {
 
   const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch } }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
   const toggleFrame = (k: string, v: boolean) => { const cur = FRAMES.map((f) => f.key).filter(on); save({ frames: v ? [...cur, k] : cur.filter((x) => x !== k) }); };
-  const toggleLg = (v: boolean) => save({ stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '06') : [...(j.stagesOff ?? []), '06'] });
+  const toggleExtra = (k: 'ai' | 'gallery', v: boolean) => save({ captureOff: v ? (j.captureOff ?? []).filter((c) => c !== k) : [...(j.captureOff ?? []), k] });
 
   return (
     <AdminShell crumbs={[['Journey', a('/journey')], 'Capture']} current="Journey" stage="04"
       right={<><Btn href={`/e/${slug}/captures`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
-      aside={<Stats title="Capture so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (first photo ready)', n(r.perStage['04'])], ['Booth sessions', n(r.sessions.done)], ['Photos', n(r.media.photos)], ['Waiting to be claimed by phone', n(r.sessions.held)], ['Sent to the Live Gallery', n(r.perStage['06'])]] : [['Stage done', '…']]} />}>
-      <TitleBlock title="04 Capture — frames & Live Gallery"
-        sub="Guests use the Captures booth tab: they show their QR, the CAPTURES booth scans it, takes the photos, and the photos come back to the phone. The same tab lets them send a photo to the Live Gallery (06)." />
+      aside={<Stats title="Capture so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (first photo ready)', n(r.perStage['04'])], ['Booth sessions', n(r.sessions.done)], ['Photos', n(r.media.photos)], ['AI images', n(r.media.ai)], ['Waiting to be claimed by phone', n(r.sessions.held)], ['Sent to the Live Gallery', n(r.liveGallery.sent + r.liveGallery.approved + r.liveGallery.hidden)]] : [['Stage done', '…']]} />}>
+      <TitleBlock title="04 Capture — photos, AI & Live Gallery"
+        sub="One booth, one tab for guests: they show their QR, the CAPTURES booth takes the photos and makes the AI image, and everything lands in the Captures booth tab. From there they can send a photo to the Live Gallery." />
       <Section title="Frames guests can pick" sub="Turn a frame off to hide it from guests; the booth gets the guest’s pick when it scans the QR. At least one frame stays on." num={1}>
         <div style={sx('display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px')}>
           {FRAMES.map((f) => (
@@ -44,16 +44,20 @@ export default function CaptureSetup() {
         </div>
         <Note>The suggested frame comes from the runner group (02 Register): Half → Half 21K, Marathon → Speed, otherwise Nike Move. Guests can always pick another one. Frame files for the booth are part of the booth software (Phase 1).</Note>
       </Section>
-      <Section title="What the booth reports" sub="The CAPTURES booth software calls the booth API; each call carries the session ID, so a repeat never makes a second session." num={2}>
+      <Section title="AI photos" sub="The booth is the AI photobooth: it makes an AI image + 6-second video in the same session, and they land with the guest’s photos." num={2}>
+        <ToggleRow label="Make AI photos at the booth" sub={extraOn('ai') ? 'On · the booth offers AI and guests get the AI image and video' : 'Off · photos only'} on={extraOn('ai')} onChange={(v) => toggleExtra('ai', v)} />
+        <Note>AI adds no extra points. The AI provider and this event’s style are still open.</Note>
+      </Section>
+      <Section title="Live Gallery" sub="Under the photos guests can pick one, tick display consent and send it. Staff then choose in Live Gallery review." num={3}>
+        <ToggleRow label="Let guests send a photo to the Live Gallery" sub={extraOn('gallery') ? 'On · shows in the Captures booth tab' : 'Off · hidden from guests from now on'} on={extraOn('gallery')} onChange={(v) => toggleExtra('gallery', v)} />
+        <Btn href={a('/booths/live-gallery')} icon="ext">Open Live Gallery review (B6)</Btn>
+      </Section>
+      <Section title="What the booth reports" sub="The CAPTURES booth software calls the booth API; each call carries the session ID, so a repeat never makes a second session." num={4}>
         <Setting label="1 · Identify" sub="Pass QR or a typed phone number → nickname + frame back to the booth"><Chip kind="ink">POST /api/booth/identify</Chip></Setting>
-        <Setting label="2 · Photos" sub="Each photo / GIF with its index and file link"><Chip kind="ink">…/session/‹id›/media</Chip></Setting>
+        <Setting label="2 · Photos" sub="Each photo, GIF, AI image and video with its index and file link"><Chip kind="ink">…/session/‹id›/media</Chip></Setting>
         <Setting label="3 · Done" sub={`First photo ready → 04 Capture done${rule ? ` · +${rule.points} points${rule.cap ? ` (max ${rule.cap} sessions)` : ''}` : ''}`}><Chip kind="ink">…/session/‹id›/done</Chip></Setting>
         <Setting label="Typed phone number" sub="Photos and points wait for that number until its owner claims them with an SMS code (H10); dropped after 7 days"><Chip kind="muted">Held 7 days</Chip></Setting>
         <Btn href={a('/booths/sessions')} icon="ext">Capture sessions (B5)</Btn>
-      </Section>
-      <Section title="Live Gallery from the same tab (06)" sub="Under the photos guests can pick one, tick display consent and send it. Staff then choose in Live Gallery review." num={3}>
-        <ToggleRow label="Let guests send a photo to the Live Gallery" sub={lgOn ? 'On · stage 06 shows on the Quest map and the Captures booth tab' : 'Off · hidden from guests from now on'} on={lgOn} onChange={toggleLg} />
-        <Btn href={a('/booths/live-gallery')} icon="ext">Open Live Gallery review (B6)</Btn>
       </Section>
     </AdminShell>
   );

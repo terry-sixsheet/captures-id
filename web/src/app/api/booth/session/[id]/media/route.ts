@@ -1,4 +1,4 @@
-/** POST /api/booth/session/<sessionId>/media  { kind: photo|gif|video, index, url? } — one file; sending it twice changes nothing. */
+/** POST /api/booth/session/<sessionId>/media  { kind: photo|gif|ai|video, index, url? } — one file; sending it twice changes nothing. */
 import { NextResponse } from 'next/server';
 import { addMedia } from '@/server/booth';
 

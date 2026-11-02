@@ -1,4 +1,4 @@
-"""Play every 07 Game for real in a browser and check what gets saved.
+"""Play every 05 Game for real in a browser and check what gets saved.
 Tap challenge (3-2-1, 10 s of taps, new best) · Reaction (3 rounds + a too-early press) · Memory (solves the 12 cards) · Spin wheel ·
 results page leaderboards · K4 booth game · points: +5 per game, max 25 per event, none for a guest who has not joined.
 Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.  usage: python web/scripts/test-games.py"""

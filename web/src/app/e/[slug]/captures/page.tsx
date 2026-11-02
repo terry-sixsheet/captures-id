@@ -1,10 +1,10 @@
 'use client';
-/** P6 — Captures booth tab: 04 Capture (points, how the booth works, QR for the booth camera, frame, photos) and 06 Live Gallery.
+/** P6 — Captures booth tab = stage 04 Capture: points, how the booth works, QR for the booth camera, frame, photos, the booth's AI image + video, Live Gallery.
  * Since 27 Oct (Krit): no step tracker and no demo buttons — just simple info. Design: design/project/P6-Moments.dc.html */
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { CapturesLogo, Chip, Icon, Main, NikeLogo, Phone, QR, TabBar, ev } from '@/components/guest/ui';
-import { boothSessions, captureRuleOf, distanceOf, frameOf, framesOf, regOf, stageOn, type Frame } from '@/data/event-screens';
+import { boothSessions, captureOn, captureRuleOf, distanceOf, frameOf, framesOf, regOf, type Frame } from '@/data/event-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -62,7 +62,11 @@ export default function CapturesBooth() {
   const rule = captureRuleOf(demo, slug); // W1: points per session + max sessions
   const sessions = Math.min(rule.max, boothSessions(demo));
   const hasPhotos = sessions > 0 || demo.captureStep === 5;
+  const aiOn = captureOn(demo, slug, 'ai');
+  const aiReady = aiOn && demo.aiDone; // the booth sent an AI image (J4 can switch AI off)
+  const files = aiReady ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]; // 5 = AI image, 6 = video
   const [saved, setSaved] = useState<number[]>([]);
+  const allSaved = files.every((i) => saved.includes(i));
   const frameLine = frame.key === 'none' ? t('ไม่มีกรอบ · Captures booth B-04', 'No frame · Captures booth B-04') : t('กรอบ Half 21K · Captures booth B-04').replace('Half 21K', frame.label);
 
   const pickFrame = (k: string) => act({ type: 'pref.set', slug, key: 'frame', value: k });
@@ -123,7 +127,7 @@ export default function CapturesBooth() {
 
         {!hasPhotos && (
           <div style={sx('border: 1px dashed var(--line); border-radius: 20px; padding: 16px; text-align: center; font-size: 14px; color: var(--muted)')}>
-            {t('ยังไม่มีรูป · ถ่ายที่ตู้เสร็จ รูปจะมาที่นี่เอง', 'No photos yet · after the booth, they show up here')}
+            {aiOn ? t('ยังไม่มีรูป · ถ่ายที่ตู้เสร็จ รูปและรูป AI จะมาที่นี่เอง', 'No photos yet · after the booth, your photos and AI image show up here') : t('ยังไม่มีรูป · ถ่ายที่ตู้เสร็จ รูปจะมาที่นี่เอง', 'No photos yet · after the booth, they show up here')}
           </div>
         )}
 
@@ -131,8 +135,8 @@ export default function CapturesBooth() {
           <div style={sx('display: flex; flex-direction: column; gap: 10px')}>
             <div style={sx('display: flex; justify-content: space-between; align-items: center')}>
               <span style={sx('font-size: 17px; font-weight: 600')}>{t('รูปของคุณ · 14:15')}</span>
-              <button type="button" onClick={() => setSaved([1, 2, 3, 4])} style={sx('font-size: 14px; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--fg); cursor: pointer; text-decoration: underline')}>
-                <Icon name={saved.length === 4 ? 'check' : 'download'} size={16} />{saved.length === 4 ? t('โหลดแล้ว', 'Saved') : t('โหลดทั้งหมด')}
+              <button type="button" onClick={() => setSaved(files)} style={sx('font-size: 14px; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--fg); cursor: pointer; text-decoration: underline')}>
+                <Icon name={allSaved ? 'check' : 'download'} size={16} />{allSaved ? t('โหลดแล้ว', 'Saved') : t('โหลดทั้งหมด')}
               </button>
             </div>
             <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px')}>
@@ -160,11 +164,24 @@ export default function CapturesBooth() {
               })}
             </div>
 
-            {stageOn(demo, slug, '06') && <section aria-labelledby="lg-title" style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px')}>
-              <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 8px')}>
-                <b id="lg-title" style={sx('font-size: 16px; font-weight: 600')}>{t('ส่งขึ้นจอ Live Gallery')}</b>
-                <Chip>06 Live Gallery</Chip>
+            {aiReady && (
+              <div aria-label={t('รูป AI จากตู้', 'AI photos from the booth')} style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px')}>
+                {([[5, 'ai', t('รูป AI')], [6, 'video', t('วิดีโอ 0:06')]] as const).map(([i, icon, label]) => (
+                  <div key={i} style={sx('display: flex; flex-direction: column; gap: 4px; min-width: 0')}>
+                    <span style={sx('aspect-ratio: 4 / 3; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px')}>
+                      <Icon name={icon} size={24} sw={1.6} /><span style={sx('font-size: 14px; font-weight: 500')}>{label}</span>
+                    </span>
+                    <button type="button" onClick={() => setSaved((s) => (s.includes(i) ? s : [...s, i]))}
+                      style={sx('font-size: 12px; text-align: center; color: var(--fg-2); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; background: none; border: 0; cursor: pointer; text-decoration: underline')}>
+                      <Icon name={saved.includes(i) ? 'check' : 'download'} size={13} />{saved.includes(i) ? t('โหลดแล้ว', 'Saved') : t('โหลด')}
+                    </button>
+                  </div>
+                ))}
               </div>
+            )}
+
+            {captureOn(demo, slug, 'gallery') && <section aria-labelledby="lg-title" style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px')}>
+              <b id="lg-title" style={sx('font-size: 16px; font-weight: 600')}>{t('ส่งขึ้นจอ Live Gallery')}</b>
               {!lg.sent ? (
                 <div style={sx('display: flex; flex-direction: column; gap: 10px')}>
                   <span style={sx('font-size: 14px; color: var(--muted)')}>

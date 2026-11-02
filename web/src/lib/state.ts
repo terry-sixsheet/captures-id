@@ -14,7 +14,7 @@ export type QuizQuestion = { q: string; options: { th: string; type: 'Speed' | '
 /** 01 Attract — the landing page (P1) headline: `highlight` is the word in `title` drawn with the accent; `sub` / `subEn` the line under it. */
 export type AttractText = { title: string; highlight: string; sub: string; subEn: string };
 export type JourneyConfig = {
-  stagesOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[]; aiSources?: string[];
+  stagesOff?: string[]; captureOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[];
   form?: import('@/data/form').FormQuestion[]; quiz?: QuizQuestion[]; attract?: AttractText;
 };
 /** An event as the guest screens need it (from the Event table). */
@@ -50,7 +50,7 @@ export type DemoState = {
   journey: Record<string, JourneyConfig>;
   /** every event in the database (name, dates, look) — guest pages read the event from here */
   events: EventPublic[];
-  /** per-event choices and small results: reg:<slug>, frame:<slug>, playGame, playResult, aiSource, gameMeta, line:<slug>, idLiveGallery, idTrailheadAnswers, idClaimDone, boothSessions:<slug>, profileDone:<slug>, leaderboards:<slug> */
+  /** per-event choices and small results: reg:<slug>, frame:<slug>, playGame, playResult, gameMeta, line:<slug>, idLiveGallery, idTrailheadAnswers, idClaimDone, boothSessions:<slug>, profileDone:<slug>, leaderboards:<slug> */
   extra: Record<string, unknown>;
 };
 

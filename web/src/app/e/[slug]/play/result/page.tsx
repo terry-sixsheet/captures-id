@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { BackHeader, Btn, H1, Hl, Icon, Main, NikeLogo, Phone, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
 import { MOVE_LINES, MOVE_TYPES, playGameOf, type PlayResult } from '@/data/stage-screens';
 import { stagesDone } from '@/data/event-screens';
+import { STAGES } from '@/data/sample';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -118,7 +119,7 @@ function PlayResultInner() {
             </section>
             <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
               <div style={sx('display: flex; justify-content: space-between; font-size: 14px; color: var(--muted)')}>
-                <span>{t('สำเร็จ', 'Done')} <b style={{ color: 'var(--fg)' }}>{t(`${done} จาก 8`, `${done} of 8`)}</b> {t('สเตจ', 'stages')}</span>
+                <span>{t('สำเร็จ', 'Done')} <b style={{ color: 'var(--fg)' }}>{t(`${done} จาก ${STAGES.length}`, `${done} of ${STAGES.length}`)}</b> {t('สเตจ', 'stages')}</span>
                 <span>{t('ทุกอย่างอยู่ในโปรไฟล์')}</span>
               </div>
               <div style={sx('display: flex; gap: 4px')}>

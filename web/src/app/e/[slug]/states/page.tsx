@@ -99,7 +99,7 @@ export default function States() {
             </div>
             <div style={{ ...box, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={sx('width: 36px; height: 36px; border-radius: 999px; border: 1px dashed var(--faint); display: inline-flex; flex: none')} />
-              <span style={sx('flex: 1; font-size: 14px; font-weight: 600')}>{t('05 AI · รูปและวิดีโอ')}</span>
+              <span style={sx('flex: 1; font-size: 14px; font-weight: 600')}>{t('รูป AI และวิดีโอ', 'AI image and video')}</span>
               <Chip kind="warn">{t('รอซิงก์')}</Chip>
             </div>
             <p style={sx('margin: 0; font-size: 13px; color: var(--muted)')}>{t('รูป AI ทำเสร็จที่บูธแล้ว จะขึ้นในแท็บ Captures booth เมื่อกลับมาออนไลน์')}</p>
@@ -126,7 +126,7 @@ export default function States() {
           </div>
           <div style={sx('border: 1px dashed var(--line-2); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--faint)')}>
             <Icon name="bolt" size={24} />
-            <span style={sx('font-size: 13px; color: var(--muted)')}>{t('8 สเตจ · 7 บูธ รอคุณอยู่')}</span>
+            <span style={sx('font-size: 13px; color: var(--muted)')}>{t('6 สเตจ · 7 บูธ รอคุณอยู่', '6 stages · 7 booths waiting for you')}</span>
           </div>
           <Bottom>
             <Link href={ev('/pass', slug)} style={sx(SECONDARY)}>{t('บันทึก Move Pass')}</Link>

@@ -188,10 +188,15 @@ def api_tests(p):
     r = g.booth('identify', boothCode='B-04', event=NIKE, sessionId=f'ta-{STAMP}-5', token=tok)
     check(r['ok'] and r['frame'] == 'nike', 'Frame chosen in the app is handed to the booth')
 
-    # --- 05 AI, 06 Live Gallery, 07 Game cap, 08 Profile
-    r = g.act(type='ai.done', slug=NIKE); s = g.state()
-    check(r['ok'] and s['aiDone'], 'ai.done → AI stage done (no points)')
-    check(s['points'][NIKE] == 75, 'AI earns no points')
+    # --- AI + Live Gallery are part of 04 Capture; 05 Game cap; 06 Profile
+    check(r['ai'] is True and not s['aiDone'], 'Booth: identify says this event makes AI photos; none yet')
+    sid = f'ta-{STAMP}-2'
+    g.booth(f'session/{sid}/media', kind='ai', index=1, url=f'https://example.test/{sid}-ai.jpg')
+    g.booth(f'session/{sid}/media', kind='ai', index=1, url=f'https://example.test/{sid}-ai.jpg')
+    g.booth(f'session/{sid}/media', kind='video', index=1, url=f'https://example.test/{sid}-ai.mp4')
+    s = g.state()
+    check(s['aiDone'], 'Booth: the AI image of a session reaches the guest (sent twice = one file)')
+    check(s['points'][NIKE] == 75, 'AI earns no extra points')
     r = g.act(type='gallery.send', slug=NIKE)
     check(not r['ok'], 'gallery.send without a photo + consent is refused')
     g.act(type='gallery.pick', slug=NIKE, photo=2)
@@ -205,20 +210,22 @@ def api_tests(p):
     adm = Staff(p)
     pa = adm.ctx.get(f'/api/admin/participants?event={NIKE}').json()
     me = next((x for x in pa.get('rows', []) if x['passNo'] == s['joined'][NIKE]['passNo']), None)
-    check(pa['ok'] and me and me['nick'] == 'Tester' and me['contact'] == f'{phone[:3]}-•••-{phone[-4:]}' and me['gallery'] == 'Waiting' and me['done'] >= 5,
-          f'R3 participants: Tester listed from the database, phone masked, Live Gallery waiting, {me and me["done"]}/8 stages')
+    check(pa['ok'] and me and me['nick'] == 'Tester' and me['contact'] == f'{phone[:3]}-•••-{phone[-4:]}' and me['gallery'] == 'Waiting' and me['done'] == 4,
+          f'R3 participants: Tester listed from the database, phone masked, Live Gallery waiting, {me and me["done"]}/6 stages')
     check(pa['stats']['total'] == len(pa['rows']) and pa['stats']['waitingGallery'] >= 1, 'R3: saved-view counts come from the rows')
     d = adm.ctx.get(f'/api/admin/participants?event={NIKE}&id={me["id"]}').json()
-    codes = [t[0] for t in d.get('timeline', [])]
-    check(d['ok'] and d['nick'] == 'Tester' and '04' in codes and '06' in codes and len(d['quiz']) == 4 and d['answers']['interests'] == ['Running'], 'R4 participant 360: timeline, quiz and answers from the records')
+    lines = [(t[0], t[1]) for t in d.get('timeline', [])]
+    check(d['ok'] and d['nick'] == 'Tester' and ('04', 'Capture') in lines and ('04', 'AI') in lines and ('04', 'Live Gallery') in lines and len(d['quiz']) == 4 and d['answers']['interests'] == ['Running'], 'R4 participant 360: timeline, quiz and answers from the records')
     check(next(c for c in d['consents'] if c['kind'] == 'share_with_brand')['given'] and next(c for c in d['consents'] if c['kind'] == 'display')['given'], 'R4: consents with versions')
     r = adm.act(type='admin.participant.reveal', slug=NIKE, id=me['id'])
     check(r['ok'] and r['phone'].replace('-', '') == phone, 'R4: "Show full number" returns the full number (logged)')
     rp = adm.ctx.get(f'/api/admin/reports?event={NIKE}').json()
-    check(rp['ok'] and rp['registered'] >= 2 and rp['perStage']['04'] >= 1 and rp['perStage']['06'] >= 1 and rp['liveGallery']['sent'] >= 1 and rp['points']['given'] >= 75, 'D1 reports: counts from QuestAttempt / BoothSession / Media / PointEntry')
+    check(rp['ok'] and rp['registered'] >= 2 and rp['perStage']['04'] >= 1 and sorted(rp['perStage']) == ['01', '02', '03', '04', '05', '06'] and rp['media']['ai'] >= 1 and rp['liveGallery']['sent'] >= 1 and rp['points']['given'] >= 75, 'D1 reports: counts from QuestAttempt / BoothSession / Media / PointEntry')
     se = adm.ctx.get(f'/api/admin/sessions?event={NIKE}').json()
     row = next((x for x in se.get('rows', []) if x['id'] == f'ta-{STAMP}-1'), None)
     check(se['ok'] and row and row['guest'] == 'Tester' and row['status'] == 'Ready' and row['frame'] == 'Speed' and row['assets'] == '2 photos', 'B5 sessions: the booth session is listed with guest, frame and assets')
+    row2 = next((x for x in se.get('rows', []) if x['id'] == f'ta-{STAMP}-2'), None)
+    check(row2 and row2['assets'] == '2 photos · AI' and se['stats']['ai'] >= 1, 'B5: a session with AI shows it in its assets')
     ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
     item = next((x for x in ga.get('items', []) if x['name'] == 'Tester' and x['state'] == 'waiting'), None)
     check(ga['ok'] and item and item['photo'] == 2, 'B6 gallery: the sent photo is waiting for review')
@@ -250,7 +257,7 @@ def api_tests(p):
     meta = g.state()['extra'].get('gameMeta', {})
     check(meta.get('tap', {}).get('plays') == 6 and meta.get('spin', {}).get('plays') == 1, 'Plays counted per game')
     r = g.act(type='profile.open', slug=NIKE)
-    check(r['ok'] and g.state()['extra'].get(f'profileDone:{NIKE}'), 'profile.open → stage 08 done')
+    check(r['ok'] and g.state()['extra'].get(f'profileDone:{NIKE}'), 'profile.open → stage 06 done')
     check(g.state()['points'].get(KIN) is None, 'Still nothing on Kinetic — points never cross events')
 
     # --- points & coupons: balance, stock, per-guest limit, one-time code, staff check
@@ -406,17 +413,17 @@ def api_tests(p):
 
     # --- W1 point rules and E4 / E6 event settings save to the database and reach the guest
     rules0 = best.state()['pointRules'][NIKE]
-    check(sorted(r['stage'] for r in rules0) == ['03', '04', '07'] and next(r for r in rules0 if r['stage'] == '04')['points'] == 20, 'W1: the three earn rules come with the state')
-    new_rules = [dict(r, points=7, cap=30) if r['stage'] == '07' else r for r in rules0]
+    check(sorted(r['stage'] for r in rules0) == ['03', '04', '05'] and next(r for r in rules0 if r['stage'] == '04')['points'] == 20, 'W1: the three earn rules come with the state')
+    new_rules = [dict(r, points=7, cap=30) if r['stage'] == '05' else r for r in rules0]
     r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=new_rules)
-    g7 = next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '07')
+    g7 = next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '05')
     check(r['ok'] and g7['points'] == 7 and g7['cap'] == 30, 'W1 save -> Game rule 7 points, cap 30')
     best.act(type='game.result', slug=NIKE, key='reaction', display='300 ms', value=300)
     check(best.state()['points'][NIKE] == 77, 'A game played after the change earns the new 7 points')
-    r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=[{'stage': '05', 'points': 9, 'limitKind': 'once', 'cap': None}])
-    check(not r['ok'], 'W1: a rule for a stage that never earns points (05 AI) is refused')
+    r = admin.act(type='admin.pointRules.save', slug=NIKE, rules=[{'stage': '06', 'points': 9, 'limitKind': 'once', 'cap': None}])
+    check(not r['ok'], 'W1: a rule for a stage that never earns points (06 Profile) is refused')
     admin.act(type='admin.pointRules.save', slug=NIKE, rules=rules0)
-    check(next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '07')['points'] == 5, 'W1: rules restored (5 / 25)')
+    check(next(x for x in best.state()['pointRules'][NIKE] if x['stage'] == '05')['points'] == 5, 'W1: rules restored (5 / 25)')
     ev0 = admin.ctx.get(f'/api/admin/events?event={NIKE}').json()
     check(ev0['ok'] and ev0['name'] == 'Nike Move Bangkok' and ev0['status'] == 'live' and ev0['isPublic'] and len(ev0['pointRules']) == 3, 'E4: event read from the database with rules')
     r = admin.act(type='admin.event.save', slug=NIKE, patch={'name': 'Nike Move Bangkok (test)', 'isPublic': False, 'status': 'ended', 'shareVersion': 'v3.1'})
@@ -434,14 +441,14 @@ def api_tests(p):
     check(lst['ok'] and any(e['slug'] == NIKE and e['registered'] >= 1 for e in lst['events']), 'E1: events list with registered counts')
 
     # --- J1 / J3 / J4 / J6: switches saved to Event.journey reach the guest's state
-    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['05', '07'], 'frames': ['half', 'none'], 'games': ['tap', 'spin'], 'playGames': ['touch']})
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['03', '05'], 'frames': ['half', 'none'], 'games': ['tap', 'spin'], 'playGames': ['touch']})
     j = best.state()['journey'][NIKE]
-    check(r['ok'] and sorted(j['stagesOff']) == ['05', '07'] and j['frames'] == ['half', 'none'] and j['games'] == ['tap', 'spin'] and j['playGames'] == ['touch'], 'J1–J6: stages off, frames, games and booth games saved and in the guest state')
-    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['04', '08']})
-    check(r['ok'] and best.state()['journey'][NIKE].get('stagesOff') == [], 'J1: 04 Capture and 08 Profile cannot be turned off')
+    check(r['ok'] and sorted(j['stagesOff']) == ['03', '05'] and j['frames'] == ['half', 'none'] and j['games'] == ['tap', 'spin'] and j['playGames'] == ['touch'], 'J1–J6: stages off, frames, games and booth games saved and in the guest state')
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': ['04', '06']})
+    check(r['ok'] and best.state()['journey'][NIKE].get('stagesOff') == [], 'J1: 04 Capture and 06 Profile cannot be turned off')
     r = admin.act(type='admin.journey.save', slug=NIKE, journey={'frames': []})
     check(not r['ok'], 'J4: at least one frame must stay on')
-    admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': [], 'frames': None, 'games': None, 'playGames': None, 'aiSources': None})
+    admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': [], 'captureOff': [], 'frames': None, 'games': None, 'playGames': None})
     check(best.state()['journey'][NIKE].get('stagesOff') == [] and 'frames' not in best.state()['journey'][NIKE], 'Journey reset: everything on')
 
     # --- E2: create an event; E4: delete all of its guest data
@@ -481,14 +488,18 @@ def api_tests(p):
     check(r['ok'] and best.state()['journey'][NIKE]['attract']['title'] == 'Run the city', 'J2: landing headline saved')
     admin.act(type='admin.attract.save', slug=NIKE, attract=head0)
     j0 = best.state()['journey'][NIKE]
-    r = admin.act(type='admin.journey.save', slug=NIKE, journey={**j0, 'aiSources': []})
-    check(not r['ok'], 'J5: at least one AI photo source stays on')
-    r = admin.act(type='admin.journey.save', slug=NIKE, journey={**j0, 'aiSources': ['camera']})
+    r = admin.act(type='admin.journey.save', slug=NIKE, journey={'captureOff': ['ai', 'nonsense']})
     j1 = best.state()['journey'][NIKE]
-    check(r['ok'] and j1['aiSources'] == ['camera'] and j1.get('quiz') == quiz0 and j1.get('form'), 'J5: photo sources saved; quiz and form kept')
+    check(r['ok'] and j1['captureOff'] == ['ai'] and j1.get('quiz') == quiz0 and j1.get('form'), 'J4: AI switch saved; quiz and form kept')
+    r = best.booth('identify', boothCode='B-04', event=NIKE, sessionId=f'ta-{STAMP}-noai', token=best.state()['joined'][NIKE]['passToken'])
+    check(r['ok'] and r['ai'] is False, 'J4 → booth: identify tells the booth AI is off')
     r = admin.act(type='admin.journey.save', slug=NIKE, journey={'stagesOff': j1.get('stagesOff', [])})
-    check(r['ok'] and best.state()['journey'][NIKE].get('aiSources') == ['camera'], 'J1: saving only the stage switches keeps the other journey settings')
-    admin.act(type='admin.journey.save', slug=NIKE, journey={**j0, 'aiSources': None})
+    check(r['ok'] and best.state()['journey'][NIKE].get('captureOff') == ['ai'], 'J1: saving only the stage switches keeps the other journey settings')
+    admin.act(type='admin.journey.save', slug=NIKE, journey={'captureOff': ['gallery']})
+    best.act(type='consent.set', slug=NIKE, kind='display', on=True); best.act(type='gallery.pick', slug=NIKE, photo=1)
+    r = best.act(type='gallery.send', slug=NIKE)
+    check(not r['ok'], 'J4: with Live Gallery off the server refuses a photo')
+    admin.act(type='admin.journey.save', slug=NIKE, journey={'captureOff': []})
     r = admin.act(type='admin.event.save', slug=NIKE, patch={'look': {**look0, 'accent': '#FF0055'}})
     check(r['ok'] and next(e for e in best.state()['events'] if e['slug'] == NIKE)['look']['accent'] == '#FF0055', 'Event settings: look saved and the guest pages get it')
     admin.act(type='admin.event.save', slug=NIKE, patch={'look': look0})
@@ -696,19 +707,23 @@ def ui_tests(p):
         wait_act(pg, lambda: pg.get_by_role('switch').nth(1).click())
         goto(pg, E + '/captures')
         check('ส่งแล้ว' not in body(), 'P5: Live Gallery switch off → photo off the screen')
-    section('04 Captures / 06 Live Gallery / P5', captures)
+    section('04 Captures + Live Gallery / P5', captures)
 
     def ai_profile_quests():
-        goto(pg, E + '/ai')
-        wait_act(pg, lambda: choice().click())
-        pg.get_by_role('link', name='สร้างรูป AI').click(); pg.wait_for_url('**/ai/making'); pg.locator('main').first.wait_for()
-        with pg.expect_response(lambda r: '/api/act' in r.url): pg.get_by_role('link', name='AI สร้างเสร็จแล้ว').click()
-        pg.wait_for_timeout(300)
+        goto(pg, E + '/captures')
+        check('วิดีโอ 0:06' not in body(), 'P6: no AI tiles before the booth sends an AI image')
+        api = p.request.new_context(base_url=BASE)
+        for kind in ('ai', 'video'): api.post(f'/api/booth/session/ui-{STAMP}/media', data={'kind': kind, 'index': 1})
+        goto(pg, E + '/captures')
+        check('รูป AI' in body() and 'วิดีโอ 0:06' in body(), 'P6: the AI image and video land in the Captures booth tab with the photos')
+        pg.goto(BASE + E + '/ai/making', wait_until='networkidle')
+        check(pg.url.endswith(E + '/captures'), 'Old AI links land on the Captures booth tab')
         goto(pg, E + '/profile'); pg.wait_for_timeout(400)
+        check('+ รูป AI' in body(), 'P7: the Capture card shows the AI image')
         goto(pg, E + '/quests')
         done = pg.locator('main a[aria-label*="เสร็จแล้ว"]').count()
-        check('ยังไม่ได้ลงทะเบียน' not in body() and done >= 5, f'P4: Register, Play, Captures, AI, Profile done ({done} done)')
-    section('05 AI / 08 Profile / P4', ai_profile_quests)
+        check('ยังไม่ได้ลงทะเบียน' not in body() and done >= 4 and 'Create your Nike world' not in body() and 'Live Gallery' not in body(), f'P4: Register, Play, Captures, Profile done, no separate AI or Live Gallery stop ({done} done)')
+    section('AI in Captures / 06 Profile / P4', ai_profile_quests)
 
     def coupons():
         goto(pg, E + '/games/spin'); wait_act(pg, lambda: pg.get_by_role('button', name='หมุนวงล้อ').click())
@@ -808,21 +823,21 @@ def ui_tests(p):
         goto(pg, E + '/points')
         check('+6 / เกม' in body(), 'W1 -> C1: the guest "how to earn" text shows the saved number')
         rules = api.get('/api/state').json()['pointRules'][NIKE]
-        pg2.request.post(BASE + '/api/act', data={'type': 'admin.pointRules.save', 'slug': NIKE, 'rules': [dict(r, points=5) if r['stage'] == '07' else r for r in rules]})   # signed in as staff
-        check(next(x for x in api.get('/api/state').json()['pointRules'][NIKE] if x['stage'] == '07')['points'] == 5, 'W1: game rule back to 5 after the check')
+        pg2.request.post(BASE + '/api/act', data={'type': 'admin.pointRules.save', 'slug': NIKE, 'rules': [dict(r, points=5) if r['stage'] == '05' else r for r in rules]})   # signed in as staff
+        check(next(x for x in api.get('/api/state').json()['pointRules'][NIKE] if x['stage'] == '05')['points'] == 5, 'W1: game rule back to 5 after the check')
         pg2.goto(BASE + '/admin/e/nike-move-bkk/reports', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         pg2.wait_for_function("!document.querySelector('main').innerText.includes('Registered\\n…')", timeout=20000)   # the KPI shows … until the counts arrive
         check('Registered' in pg2.locator('main').inner_text(), 'D1: dashboard numbers loaded from the database')
-        # J1: turn 05 AI off → the guest's Quest map loses it; back on → it returns
+        # J1: turn 05 Game off → the guest's Quest map loses it; back on → it returns
         pg2.goto(BASE + '/admin/e/nike-move-bkk/journey', wait_until='networkidle'); pg2.locator('main').first.wait_for(); pg2.wait_for_timeout(300)
-        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='05 AI on').click()
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='05 Game on').click()
         pg2.wait_for_timeout(200)
         goto(pg, E + '/quests')
-        check('Create your Nike world' not in body(), 'J1 → P4: a stage turned off disappears from the guest Quest map')
-        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='05 AI on').click()
+        check('Move & play' not in body(), 'J1 → P4: a stage turned off disappears from the guest Quest map')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='05 Game on').click()
         pg2.wait_for_timeout(200)
         goto(pg, E + '/quests')
-        check('Create your Nike world' in body(), 'J1 → P4: turned back on, it is back')
+        check('Move & play' in body(), 'J1 → P4: turned back on, it is back')
         # B6: approve all waiting works from the page
         pg2.goto(BASE + '/admin/e/nike-move-bkk/booths/live-gallery', wait_until='networkidle'); pg2.locator('main').first.wait_for(); pg2.wait_for_timeout(400)
         check('Slideshow list' in pg2.locator('main').inner_text(), 'B6: Live Gallery review loads from the database')
@@ -833,7 +848,7 @@ def ui_tests(p):
         bad = []
         A = '/admin/e/nike-move-bkk'
         paths = ['/admin', '/admin/overview', '/admin/events', '/admin/events/new', '/admin/members', A, A + '/registration', A + '/participants', A + '/journey',
-                 A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/ai', A + '/journey/game', A + '/booths/sessions', A + '/booths/live-gallery',
+                 A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/game', A + '/booths/sessions', A + '/booths/live-gallery',
                  A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/points/redemptions', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings',
                  '/booth/attract', '/booth/game']
         for path in paths:
@@ -847,21 +862,22 @@ def ui_tests(p):
     def admin_ux():
         A = '/admin/e/nike-move-bkk'
         pg2 = staff_page(b); pg2.set_viewport_size({'width': 1366, 'height': 900})
-        for old, new in [(A + '/registration/pass', '/settings'), (A + '/settings/look', '/settings'), (A + '/journey/profile', '/journey')]:
+        for old, new in [(A + '/registration/pass', '/settings'), (A + '/settings/look', '/settings'), (A + '/journey/profile', '/journey'), (A + '/journey/ai', '/journey/capture')]:
             pg2.goto(BASE + old, wait_until='networkidle')
             check(pg2.url.endswith(A + new), f'Merged page {old.split(A)[1]} → {new}')
         pg2.goto(BASE + A + '/registration', wait_until='networkidle'); pg2.get_by_role('group', name='Set up').wait_for(timeout=15000)
         groups = [pg2.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results')]
         check(groups == [1, 1, 1], 'Sidebar grouped: Set up · Event day · Results')
         check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Journey', '02 Register lives in Journey (sidebar)')
-        check(pg2.get_by_role('tab', name='Register').count() == 1 and pg2.get_by_role('tab', name='Profile').count() == 0, 'Stage tabs 01–07 (Profile has nothing to set up)')
+        check(pg2.get_by_role('tab', name='Register').count() == 1 and pg2.get_by_role('tab', name='Game').count() == 1 and pg2.get_by_role('tab', name='Profile').count() == 0 and pg2.get_by_role('tab', name='AI').count() == 0 and pg2.get_by_role('tab', name='Live Gallery').count() == 0, 'Stage tabs 01–05: no AI or Live Gallery tab, they live in 04 Capture')
         pg2.goto(BASE + A + '/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Coupon check', 'Coupon check is an event-day item')
+        check(pg2.get_by_role('link', name='Export CSV').evaluate('e => !!e.getAttribute("href")') and pg2.evaluate("performance.getEntriesByType('resource').filter(r => r.name.includes('/api/admin/export')).length") == 0, 'Opening the page runs no export; only a click does')
         rows = pg2.locator('main [role=row]').count()
         check(rows <= 21, f'Coupon check shows the newest 20 first ({rows - 1} rows)')
         pg2.get_by_role('button', name='Used', exact=False).last.click(); pg2.wait_for_timeout(200)
         check(all('Used' in pg2.locator('main [role=row]').nth(i).inner_text() for i in range(1, min(4, pg2.locator('main [role=row]').count()))), 'Coupon check: filter "Used" shows used codes only')
-        pg2.goto(BASE + A + '/journey', wait_until='networkidle'); sw = pg2.get_by_role('switch', name='05 AI on'); sw.wait_for(timeout=15000)
+        pg2.goto(BASE + A + '/journey', wait_until='networkidle'); sw = pg2.get_by_role('switch', name='05 Game on'); sw.wait_for(timeout=15000)
         box = sw.bounding_box(); main = pg2.locator('main').bounding_box()
         check(box and box['x'] + box['width'] <= main['x'] + main['width'] and box['x'] + box['width'] <= 1366, 'J1: the stage switch is fully visible at 1366 px')
         pg2.goto(BASE + A + '/journey/play', wait_until='networkidle'); pg2.get_by_test_id('quiz-question').first.wait_for(timeout=15000)
@@ -882,11 +898,21 @@ def ui_tests(p):
         gp.goto(BASE + '/e/nike-move-bkk', wait_until='networkidle'); gp.locator('main, h1').first.wait_for()
         check('Find your city' in gp.locator('h1').first.inner_text(), 'J2 → P1: the landing page shows the new headline')
         pg2.request.post(BASE + '/api/act', data={'type': 'admin.attract.save', 'slug': NIKE, 'attract': h0})
-        pg2.goto(BASE + A + '/journey/ai', wait_until='networkidle'); pg2.get_by_role('switch', name='Take a photo now').wait_for(timeout=15000)
-        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='Choose from your album').click()
-        gp.goto(BASE + '/e/nike-move-bkk/ai', wait_until='networkidle'); gp.locator('main').first.wait_for()
-        check('เลือกจากอัลบั้ม' not in gp.locator('main').inner_text() and 'ถ่ายรูปตอนนี้' in gp.locator('main').inner_text(), 'J5 → T2: a switched-off photo source disappears for guests')
-        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='Choose from your album').click()
+        # J4: AI and Live Gallery are switched on the Capture page; the guest's Captures booth tab follows
+        pg2.goto(BASE + A + '/journey/capture', wait_until='networkidle'); ai_sw = pg2.get_by_role('switch', name='Make AI photos at the booth'); ai_sw.wait_for(timeout=15000)
+        lg_sw = pg2.get_by_role('switch', name='Let guests send a photo to the Live Gallery')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): ai_sw.click()
+        pg2.wait_for_timeout(200)
+        with pg2.expect_response(lambda r: '/api/act' in r.url): lg_sw.click()
+        pg2.wait_for_timeout(200)
+        goto(pg, E + '/captures')
+        check('วิดีโอ 0:06' not in body() and 'ส่งขึ้นจอ Live Gallery' not in body() and 'ถ่ายแล้ว' in body(), 'J4 → P6: AI and Live Gallery off, the photos stay')
+        with pg2.expect_response(lambda r: '/api/act' in r.url): ai_sw.click()
+        pg2.wait_for_timeout(200)
+        with pg2.expect_response(lambda r: '/api/act' in r.url): lg_sw.click()
+        pg2.wait_for_timeout(200)
+        goto(pg, E + '/captures')
+        check('วิดีโอ 0:06' in body() and 'ส่งขึ้นจอ Live Gallery' in body(), 'J4 → P6: both back on')
         pg2.goto(BASE + A + '/settings', wait_until='networkidle'); pg2.get_by_label('Accent colour').wait_for(timeout=15000)
         check(pg2.get_by_role('button', name='Copy link').count() == 1 and pg2.get_by_role('switch', name='List on the CAPTURES ID events hub').count() == 1, 'Event settings holds the link, QR and the public switch')
         gp.close(); pg2.close()

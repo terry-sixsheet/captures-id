@@ -98,7 +98,7 @@ export default function CreateEvent() {
             <H2>Review & publish</H2>
             {([['Basics', `${f.name.trim()} · ${f.dateEn}${f.placeEn ? ` · ${f.placeEn}` : ''}`, basicsOk ? 'Done' : 'Missing', basicsOk ? 'ok' : 'warn'],
               ['Pass', `${f.passName || 'Pass'} · #${prefix || 'XXX'}-·····`, 'Done', 'ok'], ['Look', LOOKS.find((l) => l.key === lookKey)!.name, 'Done', 'ok'],
-              ['Journey', '8 stages on · change in Journey after creating', 'Default', 'ok'], ['Points & coupons', 'Off until you add earn rules (W1)', 'Off', 'warn']] as [string, string, string, 'ok' | 'warn'][]).map(([a, b, c, k]) => (
+              ['Journey', '6 stages on · change in Journey after creating', 'Default', 'ok'], ['Points & coupons', 'Off until you add earn rules (W1)', 'Off', 'warn']] as [string, string, string, 'ok' | 'warn'][]).map(([a, b, c, k]) => (
               <Setting key={a} label={a} sub={b}><Chip kind={k}>{c}</Chip></Setting>
             ))}
             {err && <span style={{ fontSize: 13, color: '#9B3B2F' }}>{err}</span>}

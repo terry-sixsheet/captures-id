@@ -1,5 +1,5 @@
 'use client';
-/** T6d — 07 Game: Reaction — 3 rounds, tap the moment the pad turns lime; best (lowest) time saved to demo.games.reaction, +5 points. Design: design/project/T6d-Game-Reaction.dc.html */
+/** T6d — 05 Game: Reaction — 3 rounds, tap the moment the pad turns lime; best (lowest) time saved to demo.games.reaction, +5 points. Design: design/project/T6d-Game-Reaction.dc.html */
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Main, Phone, TabBar } from '@/components/guest/ui';

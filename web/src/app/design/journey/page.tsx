@@ -1,5 +1,5 @@
 'use client';
-/** J0 — customer journey map: Best at Nike Move Bangkok, 8 stages (wide; scrolls sideways on small screens). Design: design/project/J0-CustomerJourney.dc.html */
+/** J0 — customer journey map: Best at Nike Move Bangkok, 6 stages (wide; scrolls sideways on small screens). Design: design/project/J0-CustomerJourney.dc.html */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/guest/ui';
@@ -11,17 +11,15 @@ const HEAD = "font-family: var(--font-head); font-weight: 500; letter-spacing: -
 
 const STAGES: [string, string, string][] = [
   ['01', 'Attract', 'Enter the Nike world'], ['02', 'Register', 'Create your Move Pass · 14:02'], ['03', 'Play', 'Find your move · 14:08'],
-  ['04', 'Capture', 'Capture your move · 14:15'], ['05', 'AI', 'Create your Nike world · 14:18'], ['06', 'Live Gallery', 'In the Captures tab · 14:24'],
-  ['07', 'Game', 'Move & win · 14:30'], ['08', 'Profile', 'Your Nike profile · 14:36'],
+  ['04', 'Capture', 'Capture your move · 14:15'], ['05', 'Game', 'Move & win · 14:30'], ['06', 'Profile', 'Your Nike profile · 14:36'],
 ];
 const N = STAGES.length;
-const HOT = new Set(['04', '05']);
+const HOT = new Set(['04']);
 const DOES = [
   'Walks past the LED portal (a static page set up by the organizer); the graphic follows Best. Reads “how do you move?” and heads to Register.',
   'Signs in with CAPTURES ID (phone + SMS code) — her common profile from Kinetic Night Run fills in. Then only Nike’s questions: distance + how often (single choice), interests (multiple choice), and two Nike consents. Gets Move Pass #NMV-03842 (Half group, zone B).',
   'Picks a game from the fixed list (Touch Reaction), plays it at Play Booth with staff (offline), answers 4 single-choice quiz questions, then scans the staff’s QR to see the result → Move Type Speed 75%.',
-  'Captures booth tab shows 5 steps: show the QR → the booth scans it → photo taken → wait for photos → download. 4 shots + GIF land on the phone.',
-  'Custom AI page: uploads a photo (camera, album or a Captures photo), the AI builds the City Runner image + 6 s video, downloads both.',
+  'Captures booth tab: shows the QR, the booth scans it and shoots. 4 shots + GIF + the AI image and 6 s video land on the phone in the same tab; she sends one photo to the Live Gallery with display consent.',
   'In the same Captures booth tab: picks a photo, ticks display consent, sends it. Staff choose in the back office which photos go on the event screen.',
   'Picks one of 4 game types (speed, reaction, memory, fun), plays on the phone or at the Game Booth — free play, no prizes. Sees the result after each game.',
   'Opens Profile: what she registered (read-only) and the result from each quest she did, then offers that fit her and LINE follow. Opening the page completes stage 08.',
@@ -44,25 +42,20 @@ const SYSTEM = [
   'Static page: content set in J2 (no logic). Counts portal views; no data collected yet.',
   'Register → reuses the CAPTURES ID common profile (or creates it), adds an Event Participation #03842 with Nike’s answers. Share with Nike v3.0 and marketing v2.1 stored per event.',
   'Play → the staff QR carries the booth score; quiz answers + Move Type (most-picked answer, tie → booth score) saved to the profile.',
-  'Capture → the CAPTURES booth software scans the Move Pass, shoots, uploads; the phone tracker moves through the 5 steps. Idempotent on session ID.',
-  'AI → custom page built per event: upload → AI image + 6 s video. A failed run is retried free.',
-  'Live Gallery → photo + display consent v1.0 (separate, versioned); staff approve in B6 and export for the event screen.',
+  'Capture → the CAPTURES booth software scans the Move Pass, shoots, makes the AI image + video, uploads. Idempotent on session ID. Live Gallery needs display consent v1.0 (separate, versioned); staff approve in B6 and export for the event screen.',
   'Game → 4 game types; result per game (best score / fastest time) saved to the profile. No prizes, no chances.',
   'Profile → read-only registration answers + one result card per quest that is switched on; offers matched to interests (marketing consent only).',
 ];
 const WATCH: [string, string][] = [
   ['“What is this?”', 'No form at the portal — one big CTA and an arrow to Register.'], ['Feels like a long form.', 'One question per screen; only a nickname and one contact.'],
-  ['“Did my booth score count?”', 'Scanning the staff QR saves the score and quiz answers on the spot.'], ['“Where are my photos?”', 'The 5-step tracker shows where it is: scanned, shooting, uploading, ready.'],
-  ['AI wait or a bad result.', '5–10 s with a product animation; recreate is one tap.'], ['My photo on a public screen.', 'Guest picks the photo and ticks consent; staff choose again; withdraw any time.'],
+  ['“Did my booth score count?”', 'Scanning the staff QR saves the score and quiz answers on the spot.'], ['“Where are my photos?”', 'Photos and the AI image land in the Captures booth tab; a photo on the big screen needs consent and staff choose first.'],
   ['“What do I get?”', 'No prizes — photos at the booth, Play and Game earn points for this event, spent on coupons; the Profile tab shows what you did.'], ['“My details are wrong.”', 'Profile is read-only; staff fix it at the Register Booth. Nothing is asked twice.'],
 ];
-const FEEL: [number, string][] = [[3, 'Curious'], [3.5, 'Quick'], [4, 'That’s me'], [4.5, 'Nice move'], [5, 'Wow'], [4.5, 'On screen!'], [5, 'Won!'], [4, 'Seen']];
+const FEEL: [number, string][] = [[3, 'Curious'], [3.5, 'Quick'], [4, 'That’s me'], [5, 'Wow'], [5, 'Won!'], [4, 'Seen']];
 const TYPES: [string, string, string, string, string, string, string, string, string, string][] = [
   ['game', 'Play Booth + quiz (T5)', '03 Play', 'Find your move', 'Play Booth (offline) + phone', 'Picks a game from a fixed list, plays at the booth, answers the quiz (single choice), scans the staff QR to see the result.', '≈ 2 min', 'Can’t scan? Staff scan the Move Pass instead.', 'T5a-Quiz-Intro', 'T5a–c'],
-  ['camera', 'Captures booth (P6)', '04 Capture', 'Capture your move', 'Captures booth B-04', '5 steps: show QR → booth scans → photo → wait → download.', '≈ 1 min', 'Retake is free; nothing is spent on failure.', 'P6-Moments', 'P6'],
-  ['ai', 'Custom AI page (T2)', '05 AI', 'Create your Nike world', 'Phone', 'Upload a photo; the AI builds an image + 6 s video.', '5–10 s', 'Make a new one any time; failure costs nothing.', 'T2a-AI-Detail', 'T2a–c'],
-  ['screen', 'Live Gallery (in P6)', '06 Live Gallery', 'Show your move', 'Captures booth tab + event screen', 'Picks a photo, ticks display consent, sends; staff choose in B6.', 'Instant', 'Staff check first; withdraw any time.', 'P6-Moments', 'P6'],
-  ['game', 'Game · 4 types (T6)', '07 Game', 'Move & play', 'Game Booth or phone', 'Speed, reaction, memory, fun; result shown after each game and kept in the profile.', '10–30 s', 'Play again any time; no prizes.', 'T6a-Game-Intro', 'T6a–f'],
+  ['camera', 'Captures booth (P6)', '04 Capture', 'Capture your move', 'Captures booth B-04', 'Show QR → booth scans → photos + AI image land in the tab → send one to the Live Gallery.', '≈ 1 min', 'Retake is free; nothing is spent on failure.', 'P6-Moments', 'P6'],
+  ['game', 'Game · 4 types (T6)', '05 Game', 'Move & play', 'Game Booth or phone', 'Speed, reaction, memory, fun; result shown after each game and kept in the profile.', '10–30 s', 'Play again any time; no prizes.', 'T6a-Game-Intro', 'T6a–f'],
 ];
 const RULES: [string, string][] = [
   ['One light look', 'Paper and ink on every screen, booth screens included. No dark mode; the camera view is the only dark surface.'],

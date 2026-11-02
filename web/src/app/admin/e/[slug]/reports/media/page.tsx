@@ -8,8 +8,8 @@ import { REPORT_TABS } from '@/data/admin-results';
 import { MiniMedia, Status } from '../kit';
 import { sx } from '@/lib/sx';
 
-type Item = { id: string; kind: string; index: number; stage: string; booth: string; frame: string; sessionId: string; guest: string; participationId: string | null; passNo: string | null; gallery: string; time: string; url: string };
-type FilterKey = 'stage' | 'kind' | 'gallery' | 'guest';
+type Item = { id: string; kind: string; index: number; booth: string; frame: string; sessionId: string; guest: string; participationId: string | null; passNo: string | null; gallery: string; time: string; url: string };
+type FilterKey = 'kind' | 'gallery' | 'guest';
 const KIND_LABEL: Record<string, string> = { photo: 'Photo', gif: 'GIF', ai: 'AI', video: 'Video' };
 const BAND: Record<string, [string, string, string]> = { 'Half 21K': ['#DEFF4C', '#111111', 'HALF 21K'], Speed: ['#111111', '#DEFF4C', 'SPEED'], 'Nike Move': ['#FFFFFF', '#111111', 'NIKE MOVE'] };
 const tile = (m: Item) => ({ bg: m.kind === 'photo' ? '#F2F8D9' : m.kind === 'gif' ? '#3D3D44' : '#1F2A44', band: m.kind === 'photo' ? BAND[m.frame] : undefined, ai: m.kind === 'ai' || m.kind === 'video' });
@@ -20,18 +20,17 @@ export default function MediaGallery() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [counts, setCounts] = useState({ total: 0, photos: 0, gifs: 0, ai: 0, videos: 0 });
   const [retention, setRetention] = useState<string | null>(null);
-  const [f, setF] = useState<Record<FilterKey, string>>({ stage: 'All', kind: 'All', gallery: 'Any', guest: 'Any' });
+  const [f, setF] = useState<Record<FilterKey, string>>({ kind: 'All', gallery: 'Any', guest: 'Any' });
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => { fetch(`/api/admin/media?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) { setItems(r.items); setCounts(r.counts); setRetention(r.retentionUntil); } else setItems([]); }).catch(() => setItems([])); }, [slug]);
 
   const all = items ?? [];
   const FILTERS: [FilterKey, string, string[]][] = [
-    ['stage', 'Stage', ['All', '04 Capture', '05 AI']],
     ['kind', 'Type', ['All', 'photo', 'gif', 'ai', 'video']],
     ['gallery', 'Live Gallery', ['Any', 'On screen', 'Waiting', 'Hidden']],
     ['guest', 'Guest', ['Any', ...Array.from(new Set(all.map((t) => t.guest)))]],
   ];
-  const shown = all.filter((m) => (f.stage === 'All' || m.stage === f.stage) && (f.kind === 'All' || m.kind === f.kind) && (f.gallery === 'Any' || m.gallery === f.gallery) && (f.guest === 'Any' || m.guest === f.guest));
+  const shown = all.filter((m) => (f.kind === 'All' || m.kind === f.kind) && (f.gallery === 'Any' || m.gallery === f.gallery) && (f.guest === 'Any' || m.guest === f.guest));
   const t = all.find((x) => x.id === sel) ?? shown[0] ?? null;
 
   return (
@@ -43,7 +42,7 @@ export default function MediaGallery() {
             <div style={sx('display: flex; flex-direction: column; gap: 4px; min-width: 0')}>
               <b style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums', wordBreak: 'break-all' }}>{t.sessionId !== '—' ? `${t.sessionId} · ${t.kind} ${t.index}` : t.id}</b>
               <span style={{ fontSize: 12, color: '#5A5654' }}>{t.time}</span>
-              <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}><Chip>{t.stage}</Chip>{t.frame !== '—' && <Chip>{t.frame} frame</Chip>}</span>
+              <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>{t.frame !== '—' && <Chip>{t.frame} frame</Chip>}</span>
             </div>
           </div>
           <div style={sx('padding: 0 14px 14px; display: flex; flex-direction: column')}>

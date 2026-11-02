@@ -43,9 +43,8 @@ export async function mediaOf(slug: string) {
   const items = media.map((m) => {
     const p = m.participation;
     const shared = p?.consents.find((c) => c.kind === 'share_with_brand')?.given;
-    const ai = m.kind === 'ai' || m.kind === 'video';
     return {
-      id: m.id, kind: m.kind, index: m.index, stage: ai ? '05 AI' : '04 Capture', booth: m.boothSession?.boothCode ?? (ai ? 'Phone' : '—'),
+      id: m.id, kind: m.kind, index: m.index, booth: m.boothSession?.boothCode ?? '—',
       frame: m.boothSession ? frameLabel(m.boothSession.frame) : '—', sessionId: m.boothSession?.sessionId ?? '—',
       guest: p ? (shared ? p.member.nickname : 'Guest') : m.boothSession?.heldPhone ? `Phone ${maskPhone(m.boothSession.heldPhone)} · not claimed` : '—', participationId: p?.id ?? null, passNo: p?.passNo ?? null,
       gallery: m.liveGallery === 'approved' ? 'On screen' : m.liveGallery === 'sent' ? 'Waiting' : m.liveGallery === 'hidden' ? 'Hidden' : '—',
@@ -133,8 +132,8 @@ export async function recentActivity(slug: string, take = 8) {
     items.push({ at: p.joinedAt, what: `${n} got ${event.passName} ${p.passNo}`, stage: '02 Register' });
     for (const a of p.attempts) {
       const r = a.result as { display?: string; type?: string };
-      const what = a.stage === '03' ? `${n} · Play result · Move Type ${r.type ?? ''}` : a.stage === '05' ? `${n} · AI image saved` : a.stage === '06' ? `${n} sent a photo to the Live Gallery`
-        : a.stage === '07' ? `${n} played ${GAME_NAMES[a.type] ?? a.type}${r.display ? ` · ${r.display}` : ''}` : `${n} opened their profile`;
+      const what = a.stage === '03' ? `${n} · Play result · Move Type ${r.type ?? ''}` : a.type === 'ai' ? `${n} · AI image saved` : a.type === 'gallery' ? `${n} sent a photo to the Live Gallery`
+        : a.stage === '05' ? `${n} played ${GAME_NAMES[a.type] ?? a.type}${r.display ? ` · ${r.display}` : ''}` : `${n} opened their profile`;
       items.push({ at: a.at, what, stage: `${a.stage} ${STAGE_NAMES[a.stage]}` });
     }
     for (const s of p.sessions) if (s.doneAt) items.push({ at: s.doneAt, what: `${n} · ${s.media.filter((m) => m.kind === 'photo').length} photos at ${s.boothCode}`, stage: '04 Capture' });
@@ -165,11 +164,11 @@ export async function checklistOf(slug: string) {
   const e = await db.event.findUnique({ where: { slug }, include: { pointRules: true, coupons: true } });
   if (!e) return [];
   const j = journeyOf(e);
-  const stagesOn = 8 - (j.stagesOff?.length ?? 0);
+  const stagesOn = Object.keys(STAGE_NAMES).length - (j.stagesOff?.length ?? 0);
   const look = (e.look ?? {}) as { cover?: string };
   const couponsOn = e.coupons.filter((c) => c.on).length;
   return [
-    { ok: true, text: `Journey · ${stagesOn} of 8 stages on`, href: '/journey' },
+    { ok: true, text: `Journey · ${stagesOn} of ${Object.keys(STAGE_NAMES).length} stages on`, href: '/journey' },
     { ok: !!look.cover, text: look.cover ? 'Event look & cover picture set' : 'No cover picture yet', href: '/settings' },
     { ok: e.isPublic, text: e.isPublic ? 'Listed on the CAPTURES ID events hub' : 'Private — link or QR only', href: '/settings' },
     { ok: e.pointRules.length > 0, text: e.pointRules.length ? `Points on · ${e.pointRules.length} earn rules` : 'Points off (no earn rules yet)', href: '/points' },

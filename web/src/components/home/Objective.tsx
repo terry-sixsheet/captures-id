@@ -13,7 +13,7 @@ const CARD = 'background: var(--surface); border-radius: 20px; padding: 16px 18p
 const FLOW: [string, string, string][] = [
   ['01', 'ตู้ CAPTURES', 'touchless booth ที่มีอยู่แล้ว · ทางเข้าหน้างาน'],
   ['02', 'CAPTURES ID', 'บัญชีเดียวใช้ได้ทุกงาน · ยินยอมแยกชั้น (PDPA)'],
-  ['03', 'กิจกรรม online + offline', 'ตู้ · บูธเกม · AI บนมือถือ · Live Gallery · มินิเกม'],
+  ['03', 'กิจกรรม online + offline', 'ตู้ถ่ายรูป + AI · Live Gallery · บูธเกม · มินิเกม'],
   ['04', 'First-party data', 'ผลการเล่น · รูป · แต้ม/คูปอง · แยกต่องาน'],
   ['05', 'ต่อยอดให้แบรนด์', 'รายงาน · export · CRM / LINE OA ของแบรนด์'],
 ];

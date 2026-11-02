@@ -1,23 +1,23 @@
 'use client';
-/** P1 — 01 Attract: campaign landing (Nike hero, 8-stage ring, how it works). Design: design/project/P1-Landing.dc.html */
+/** P1 — 01 Attract: campaign landing (Nike hero, stage ring, how it works). Design: design/project/P1-Landing.dc.html */
 import Link from 'next/link';
 import { Btn, EB, H1, Hl, Icon, LangSwitch, NikeLogo, Phone, ev } from '@/components/guest/ui';
-import { eventBySlug } from '@/data/sample';
+import { STAGES, eventBySlug } from '@/data/sample';
 import { attractOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { useSlug } from './pass/_kit';
 
-/** The 8 stages as a dotted ring; 01 (you are here) in lime. */
+/** The stages as a dotted ring; 01 (you are here) in lime. */
 function StageRing() {
   const { t } = useLang();
   const c = 95, r = 77;
   return (
-    <svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label={t('8 สเตจ ด้วย Move Pass ใบเดียว')} style={{ flex: 'none' }}>
+    <svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label={t(`${STAGES.length} สเตจ ด้วย Move Pass ใบเดียว`, `${STAGES.length} stages with one Move Pass`)} style={{ flex: 'none' }}>
       <circle cx={c} cy={c} r={r} fill="none" stroke="#3A3A3A" strokeWidth="1.5" strokeDasharray="3 7" />
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i * Math.PI) / 4 - Math.PI / 2;
+      {STAGES.map((_, i) => {
+        const a = (i * 2 * Math.PI) / STAGES.length - Math.PI / 2;
         const x = +(c + r * Math.cos(a)).toFixed(1), y = +(c + r * Math.sin(a)).toFixed(1);
         const first = i === 0;
         return (
@@ -27,7 +27,7 @@ function StageRing() {
           </g>
         );
       })}
-      <text x={c} y="89" textAnchor="middle" fontSize="40" fontWeight="500" fill="#FFFFFF" style={{ fontFamily: 'var(--font-head)' }}>8</text>
+      <text x={c} y="89" textAnchor="middle" fontSize="40" fontWeight="500" fill="#FFFFFF" style={{ fontFamily: 'var(--font-head)' }}>{STAGES.length}</text>
       <text x={c} y="113" textAnchor="middle" fontSize="14" fill="#BDBDBD">stages · 1 pass</text>
     </svg>
   );

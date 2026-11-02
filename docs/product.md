@@ -34,7 +34,7 @@ MVP is **photo-first**: photo missions at CAPTURES Booths are the core. Other qu
 
 ## Quest types
 
-> **Superseded (22 Oct 2026):** the product is now organised by the 8 stages in `docs/journey-mapping.md`; rewards, points and the Explore types were dropped and their screens archived. The table below is kept as history.
+> **Superseded (22 Oct 2026):** the product is now organised by the stages in `docs/journey-mapping.md` (6 since 2 Nov 2026); rewards, points and the Explore types were dropped and their screens archived. The table below is kept as history.
 
 Every quest = **shared core** (name & cover, instructions, schedule, eligibility, attempts & cooldown, points, success/failure messages) + a **type module** with only the settings that type needs. Every type writes the same **Quest Attempt** record (start, end, status, score, evidence), so reports and the participant timeline work for all of them.
 

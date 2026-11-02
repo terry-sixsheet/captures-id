@@ -1,5 +1,5 @@
 'use client';
-/** T6e — 07 Game: Memory — 12 cards (6 pairs of shoes), clock starts on the first card; best time saved to demo.games.memory, +5 points. Design: design/project/T6e-Game-Memory.dc.html */
+/** T6e — 05 Game: Memory — 12 cards (6 pairs of shoes), clock starts on the first card; best time saved to demo.games.memory, +5 points. Design: design/project/T6e-Game-Memory.dc.html */
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Main, NikeLogo, Phone, TabBar } from '@/components/guest/ui';

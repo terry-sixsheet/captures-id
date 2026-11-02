@@ -14,7 +14,7 @@ export type IdEventMeta = {
   /** pass name + prefix for a new pass number */
   passName: string;
   passPrefix: string;
-  /** has a Live Gallery stage (06) */
+  /** has Live Gallery (part of 04 Capture) */
   liveGallery: boolean;
   /** where "จัดการ" goes from My CAPTURES ID */
   manageHref: string;

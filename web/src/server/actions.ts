@@ -223,13 +223,6 @@ export async function run(a: Action): Promise<ActionResult> {
       if (rule) await earn(p.id, 'play', rule.points, 'bolt', '03 Play · ผลจากบูธ', '03 Play · booth result');
       return ok();
     }
-    case 'ai.done': {
-      const p = await participation(need(), a.slug);
-      if (!p) return fail('not joined');
-      if (!(await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '05' } })))
-        await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'ai', result: { world: 'City Runner' } } });
-      return ok();
-    }
     case 'gallery.pick': {
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
@@ -240,27 +233,28 @@ export async function run(a: Action): Promise<ActionResult> {
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
       const prefs = (p as unknown as { prefs: Record<string, unknown> }).prefs ?? {};
+      if (((p.event.journey ?? {}) as JourneyConfig).captureOff?.includes('gallery')) return fail('Live Gallery is off for this event');
       const photo = Number(prefs.lgPhoto ?? 0);
       if (!photo || !p.consents.find((c) => c.kind === 'display')?.given) return fail('pick a photo and tick the consent');
       const latest = await db.boothSession.findFirst({ where: { participationId: p.id, status: 'done' }, orderBy: { doneAt: 'desc' } });
       const m = latest ? await db.media.findFirst({ where: { boothSessionId: latest.id, kind: 'photo', index: photo } }) : null;
       if (m) await db.media.update({ where: { id: m.id }, data: { liveGallery: 'sent' } });
       else await db.media.create({ data: { eventId: p.eventId, participationId: p.id, kind: 'photo', index: photo, liveGallery: 'sent' } });
-      if (!(await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '06' } })))
-        await db.questAttempt.create({ data: { participationId: p.id, stage: '06', type: 'gallery', result: { photo } } });
+      if (!(await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '04', type: 'gallery' } })))
+        await db.questAttempt.create({ data: { participationId: p.id, stage: '04', type: 'gallery', result: { photo } } });
       return ok();
     }
     case 'game.result': {
       const p = memberId ? await participation(memberId, a.slug) : null;
       if (!p) return ok(); // not signed in / not joined: play for fun, nothing is kept and no points
-      const at = await db.questAttempt.create({ data: { participationId: p.id, stage: '07', type: a.key, result: { display: a.display, value: a.value, booth: !!a.booth } } });
+      const at = await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: a.key, result: { display: a.display, value: a.value, booth: !!a.booth } } });
       if (a.key !== 'spin') {
-        const rule = await db.pointRule.findUnique({ where: { eventId_stage: { eventId: p.eventId, stage: '07' } } });
+        const rule = await db.pointRule.findUnique({ where: { eventId_stage: { eventId: p.eventId, stage: '05' } } });
         if (rule) {
           const got = await db.pointEntry.aggregate({ _sum: { points: true }, where: { participationId: p.id, source: { startsWith: 'game:' } } });
           if ((got._sum.points ?? 0) < (rule.cap ?? Infinity)) {
             const name = GAME_NAMES[a.key] + (a.booth ? ' · Game Booth' : '');
-            await earn(p.id, `game:${at.id}`, rule.points, 'game', `07 Game · ${name}`, `07 Game · ${name}`);
+            await earn(p.id, `game:${at.id}`, rule.points, 'game', `05 Game · ${name}`, `05 Game · ${name}`);
           }
         }
       }
@@ -268,8 +262,8 @@ export async function run(a: Action): Promise<ActionResult> {
     }
     case 'profile.open': {
       const p = await participation(need(), a.slug);
-      if (p && !(await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '08' } })))
-        await db.questAttempt.create({ data: { participationId: p.id, stage: '08', type: 'profile' } });
+      if (p && !(await db.questAttempt.findFirst({ where: { participationId: p.id, stage: '06' } })))
+        await db.questAttempt.create({ data: { participationId: p.id, stage: '06', type: 'profile' } });
       return ok();
     }
 
@@ -361,7 +355,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       if (!event) return fail('event');
       for (const r of a.rules) {
-        if (!['03', '04', '07'].includes(r.stage)) return fail('stage'); // only Captures photos, Play and Game earn points (27 Oct 2026)
+        if (!['03', '04', '05'].includes(r.stage)) return fail('stage'); // only Captures photos, Play and Game earn points (27 Oct 2026)
         const points = Math.max(0, Math.floor(Number(r.points) || 0));
         const cap = r.cap == null || r.cap === 0 ? null : Math.max(1, Math.floor(Number(r.cap)));
         await db.pointRule.upsert({ where: { eventId_stage: { eventId: event.id, stage: r.stage } }, create: { eventId: event.id, stage: r.stage, points, limitKind: r.limitKind, cap }, update: { points, limitKind: r.limitKind, cap } });
@@ -399,21 +393,21 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       if (!event) return fail('event');
       const j = a.journey;
-      const kept0 = (event.journey ?? {}) as { stagesOff?: string[] };
-      const stagesOff = (j.stagesOff ?? kept0.stagesOff ?? []).filter((s) => ['03', '05', '06', '07'].includes(s)); // not sent = unchanged; 01, 02, 04 Capture and 08 Profile are always on
+      const kept0 = (event.journey ?? {}) as { stagesOff?: string[]; captureOff?: string[] };
+      const stagesOff = (j.stagesOff ?? kept0.stagesOff ?? []).filter((s) => ['03', '05'].includes(s)); // not sent = unchanged; 01, 02, 04 Capture and 06 Profile are always on
+      const captureOff = (j.captureOff ?? kept0.captureOff ?? []).filter((s) => ['ai', 'gallery'].includes(s)); // the two extras of 04 Capture
       const clean = (xs: string[] | undefined) => (xs ? Array.from(new Set(xs.map(String))) : undefined);
       const kept = { ...((event.journey ?? {}) as Record<string, unknown>) }; // other settings stored with the journey (e.g. the R1 form) stay
-      const journey: Record<string, unknown> & { frames?: string[]; games?: string[]; playGames?: string[]; aiSources?: string[] } = { ...kept, stagesOff };
-      for (const k of ['frames', 'games', 'playGames', 'aiSources'] as const) {
+      const journey: Record<string, unknown> & { frames?: string[]; games?: string[]; playGames?: string[] } = { ...kept, stagesOff, captureOff };
+      for (const k of ['frames', 'games', 'playGames'] as const) {
         if (j[k] === null) delete journey[k]; // back to "all on"
         else if (j[k]) journey[k] = clean(j[k] as string[]);
       }
       if (journey.frames && journey.frames.length === 0) return fail('at least one frame');
       if (journey.playGames && journey.playGames.length === 0) return fail('at least one booth game');
       if (journey.games && journey.games.length === 0) return fail('at least one game');
-      if (journey.aiSources && journey.aiSources.length === 0) return fail('at least one photo source');
       await db.event.update({ where: { id: event.id }, data: { journey: JSON.parse(JSON.stringify(journey)) as Prisma.InputJsonValue } });
-      const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
+      const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${captureOff.length ? ` · Capture without ${captureOff.join(', ')}` : ''}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
       await db.auditLog.create({ data: { actor, action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
       return ok();
     }

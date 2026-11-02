@@ -3,6 +3,8 @@
 Source of truth for the participant journey: **"New Age Org Customize Features" (PDF)** — NIKE · UNLOCK YOUR MOVE.
 One Move Pass QR / session joins every booth, so the guest never types details twice.
 
+**2 Nov 2026 (Krit): 6 stages.** 05 AI and 06 Live Gallery are part of **04 Capture** (config in J4, guests see them in the Captures booth tab P6); the booth makes the AI image. Game is now **05**, Profile **06**. The table below still shows the older 8-stage numbers for history; `docs/decisions.md` has the details.
+
 **24 Oct 2026 — CAPTURES ID platform (Krit):** one CAPTURES ID per person, many events. Guests sign in with phone + SMS code (H2) or reach an event from its direct link; P2 steps 2–3 are the CAPTURES ID part (common profile, filled in for returning members — Best already has one from Kinetic Night Run), steps 4–6 are Nike’s own questions and consents. H1 lists events; H3 holds the common profile and the consents per brand. P7 shows common details (edit in H3) and this event’s details separately. See `docs/data-model.md`.
 
 **23 Oct 2026 changes (Krit):** 01 is a static page · 02 has 6 steps, each question with a type (interests = multiple choice, step 5) · 03 is a fixed list of offline booth games → quiz → scan staff QR → result · 04 shows 5 steps (QR → booth scans → photo → wait → download) · 05 is a full custom upload page · 06 Live Gallery lives in the Captures booth tab (T7 archived) · 07 has 4 game types with results · 08 Profile = registration details (read-only) + results per quest, done when opened.

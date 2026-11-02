@@ -1,5 +1,6 @@
 'use client';
 /** R3 — Participants of this event, from the database (GET /api/admin/participants): group filter chips + search filter the table; rows open Participant 360 (R4). Design: design/project/R3-Participants.dc.html */
+import { STAGE_LIST } from '@/data/admin-events';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
@@ -16,7 +17,7 @@ const n = (x: number) => x.toLocaleString('en-US');
 export default function Participants() {
   const slug = useSlug();
   const [grp, setGrp] = useState('all');
-  const [view, setView] = useState<'' | 'all8' | 'stuck' | 'waiting' | 'marketing'>('');
+  const [view, setView] = useState<'' | 'all' | 'stuck' | 'waiting' | 'marketing'>('');
   const [q, setQ] = useState('');
   const [all, setAll] = useState<Row[] | null>(null);
   const [stats, setStats] = useState<Stats>({ total: 0, finishedAll: 0, stuck: 0, waitingGallery: 0, marketing: 0 });
@@ -27,7 +28,7 @@ export default function Participants() {
   }, [slug]);
 
   const needle = q.trim().toLowerCase();
-  const byView = (p: Row) => view === '' || (view === 'all8' ? p.done === 8 : view === 'stuck' ? p.done === 2 : view === 'waiting' ? p.gallery === 'Waiting' : p.marketing);
+  const byView = (p: Row) => view === '' || (view === 'all' ? p.done === STAGE_LIST.length : view === 'stuck' ? p.done === 2 : view === 'waiting' ? p.gallery === 'Waiting' : p.marketing);
   const rows = (all ?? []).filter((p) => (grp === 'all' || p.group === grp) && byView(p)
     && (!needle || p.nick.toLowerCase().includes(needle) || p.contact.includes(needle) || p.passNo.toLowerCase().includes(needle) || p.passNo.toLowerCase().replace('#', '').includes(needle.replace('#', ''))));
 
@@ -35,7 +36,7 @@ export default function Participants() {
     <AdminShell crumbs={['Participants']} current="Participants"
       aside={<>
         <Section title="Saved views" sub="Click one to filter the list">
-          {([['all8', 'Finished all stages', 'Stages done = 8', stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (
+          {([['all', 'Finished all stages', `Stages done = ${STAGE_LIST.length}`, stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (
             <button key={k} type="button" onClick={() => setView(view === k ? '' : k)} aria-pressed={view === k} style={{ all: 'unset', cursor: 'pointer', display: 'block', borderRadius: 12, background: view === k ? '#F2F8D9' : 'transparent', margin: '0 -8px', padding: '0 8px' }}>
               <Setting label={a} sub={b}><Chip kind={view === k ? 'ink' : 'muted'}>{n(c)}</Chip></Setting>
             </button>
@@ -70,8 +71,8 @@ export default function Participants() {
               <span>{p.group !== '—' ? <Chip>{p.group} · {p.zone}</Chip> : <span style={{ color: '#77726F' }}>—</span>}</span>
               <span><Chip kind={p.type !== '—' ? 'ink' : 'muted'}>{p.type}</Chip></span>
               <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
-                <span style={sx('font-variant-numeric: tabular-nums; font-size: 12px')}>{p.done}/8</span>
-                <Bar pct={(p.done / 8) * 100} h={5} />
+                <span style={sx('font-variant-numeric: tabular-nums; font-size: 12px')}>{p.done}/{STAGE_LIST.length}</span>
+                <Bar pct={(p.done / STAGE_LIST.length) * 100} h={5} />
               </span>
               <span>{p.gallery !== '—' ? <Status text={p.gallery} /> : <span style={{ color: '#77726F' }}>—</span>}</span>
               <span>{p.marketing ? <Chip kind="ok">Yes</Chip> : <Chip kind="muted">No</Chip>}</span>

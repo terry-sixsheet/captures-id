@@ -1,5 +1,5 @@
 'use client';
-/** T6a — 07 Game: choose one of the 4 game types. Design: design/project/T6a-Game-Intro.dc.html */
+/** T6a — 05 Game: choose one of the 4 game types. Design: design/project/T6a-Game-Intro.dc.html */
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { EB, H1, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
@@ -19,7 +19,7 @@ export default function GameIntro() {
   return (
     <Phone>
       <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 2px')}>
-        <span style={sx(EB)}>07 · Game · Move & play</span>
+        <span style={sx(EB)}>05 · Game · Move & play</span>
         <h1 style={sx(`${H1}; font-size: 28px; line-height: 1.2`)}>{t('เลือกเกมที่อยากเล่น')}</h1>
       </header>
       <Main pad="14px 20px 20px" gap={10}>

@@ -1,5 +1,5 @@
 'use client';
-/** P4 — Quest: the 8 stages on a curvy track; each stop opens its stage. Design: design/project/P4-Quests.dc.html */
+/** P4 — Quest: the stages on a curvy track; each stop opens its stage. Design: design/project/P4-Quests.dc.html */
 import Link from 'next/link';
 import { EB, H1, Icon, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
 import { NEXT_INFO, TRACK, stageOn, stagesDone } from '@/data/event-screens';
@@ -24,6 +24,7 @@ export default function Quests() {
   const done = stagesDone(demo, slug);
   const TRACK_ON = TRACK.filter((s) => stageOn(demo, slug, s.code === '01–02' ? '02' : s.code)); // stages the organizer turned off (J1) are not on the map
   const count = Object.entries(done).filter(([k, v]) => v && (k === 'attract' || k === 'register' || TRACK_ON.some((s) => s.stage === k))).length;
+  const total = TRACK_ON.length + 1; // 01 and 02 share the first stop
   const cur = TRACK_ON.findIndex((s) => !done[s.stage]); // -1 = all done
   const doneUpTo = cur === -1 ? TRACK_ON.length - 1 : cur; // dark path reaches the current stop
   const next = cur === -1 ? null : TRACK_ON[cur];
@@ -40,10 +41,10 @@ export default function Quests() {
       </header>
       <Link href={next ? ev(next.path === '/pass' ? '/register' : next.path, slug) : ev('/profile', slug)} className="nike"
         style={sx('margin: 14px 20px 0; background: var(--bg); color: var(--fg); border-radius: 24px; padding: 16px; display: flex; align-items: center; gap: 14px; text-decoration: none; flex: none')}>
-        <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={t(`สำเร็จ ${count} จาก 8 สเตจ`, `${count} of 8 stages done`)} style={{ flex: 'none' }}>
+        <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={t(`สำเร็จ ${count} จาก ${total} สเตจ`, `${count} of ${total} stages done`)} style={{ flex: 'none' }}>
           <circle cx="38" cy="38" r="32" fill="none" stroke="var(--track)" strokeWidth="7" />
-          <circle cx="38" cy="38" r="32" fill="none" stroke="var(--lime)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(circ * count) / 8} ${circ}`} transform="rotate(-90 38 38)" />
-          <text x="38" y="44" textAnchor="middle" fontSize="19" fontWeight="600" fill="#FFFFFF">{count}/8</text>
+          <circle cx="38" cy="38" r="32" fill="none" stroke="var(--lime)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(circ * count) / total} ${circ}`} transform="rotate(-90 38 38)" />
+          <text x="38" y="44" textAnchor="middle" fontSize="19" fontWeight="600" fill="#FFFFFF">{count}/{total}</text>
         </svg>
         <span style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px')}>
           {next ? (

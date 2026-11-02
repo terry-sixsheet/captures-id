@@ -21,7 +21,7 @@ CAPTURES ID (platform, CAPTURES soft UI)
       │     └── Media ──────── photos, GIF, AI image, video
       ├── EventLook ────────── logo, colours, fonts, hero image, slug, public / private
       ├── StaticPage + Block ─ landing, LED, pass, help, privacy text — built from blocks
-      ├── Quest (stage) ────── Attract, Play, Capture, AI, Live Gallery, Game, Profile — on / off + settings
+      ├── Quest (stage) ────── Attract, Play, Capture (with AI and Live Gallery), Game, Profile — on / off + settings
       └── Offer ───────────── promotions shown in the event's Profile tab
 ```
 
@@ -74,7 +74,7 @@ CAPTURES ID (platform, CAPTURES soft UI)
 ## What to build first (quest side)
 
 1. **Capture ↔ CAPTURES booth software** (BoothSession, Media, the 5-step tracker) — Phase 1.
-2. Everything else (Play, AI, Live Gallery, Game, Profile) — settings in the admin, related to each other through the event's stages.
+2. Everything else (Play, Capture's AI and Live Gallery, Game, Profile) — settings in the admin, related to each other through the event's stages.
 
 ## Screens that show this structure
 

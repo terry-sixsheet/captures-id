@@ -1,5 +1,5 @@
 'use client';
-/** T6f — 07 Game: Spin wheel, just for fun, no score. Design: design/project/T6f-Game-Spin.dc.html */
+/** T6f — 05 Game: Spin wheel, just for fun, no score. Design: design/project/T6f-Game-Spin.dc.html */
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Hl, Main, Note, Phone, TabBar, ev } from '@/components/guest/ui';

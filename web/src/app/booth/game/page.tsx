@@ -1,5 +1,5 @@
 'use client';
-/** K4 — 07 Game booth screen (720×1280 kiosk), Nike theme, scaled to the window. Playable: Start → 3-2-1 → tap the screen for 10 s →
+/** K4 — 05 Game booth screen (720×1280 kiosk), Nike theme, scaled to the window. Playable: Start → 3-2-1 → tap the screen for 10 s →
  * score; the best goes to the guest's profile like a game on the phone (demo.games.tap, +5 points). Design: design/project/K4-Game.dc.html */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chip, Hl, Icon, NikeLogo } from '@/components/guest/ui';
@@ -74,7 +74,7 @@ export default function GameBooth() {
       <header style={sx('padding: 36px 40px 0; display: flex; justify-content: space-between; align-items: center')}>
         <span style={sx('display: inline-flex; align-items: center; gap: 14px')}>
           <NikeLogo size={44} />
-          <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>07 · Game Booth</span>
+          <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>05 · Game Booth</span>
         </span>
         <span style={{ marginRight: 72 }}><Chip kind="ok">Online</Chip></span>
       </header>

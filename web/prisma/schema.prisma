@@ -89,7 +89,7 @@ model Event {
   mktVersion     String               @default("v1.0")
   liveGallery    Boolean              @default(false)
   retentionUntil DateTime?
-  journey        Json                 @default("{}") // J1–J7: { stagesOff: ['05'], frames: ['half', …], games: ['tap', …], playGames: ['touch', …] } — missing key = everything on
+  journey        Json                 @default("{}") // J1–J6: { stagesOff: ['05'], captureOff: ['ai'], frames: ['half', …], games: ['tap', …], playGames: ['touch', …] } — missing key = everything on
   participations EventParticipation[]
   pointRules     PointRule[]
   coupons        Coupon[]
@@ -135,12 +135,12 @@ model EventConsent {
   @@unique([participationId, kind])
 }
 
-/// One record per stage played — the same shape for every quest type (03 play, 05 ai, 06 gallery, 07 game, 08 profile).
+/// One record per stage played — the same shape for every quest type (03 play, 04 gallery, 05 game, 06 profile). `ai` rows are from before 2 Nov 2026: AI images now arrive as booth Media.
 model QuestAttempt {
   id              String             @id @default(cuid())
   participationId String
   participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
-  stage           String // 03 | 05 | 06 | 07 | 08
+  stage           String // 03 | 04 | 05 | 06
   type            String // play | ai | gallery | tap | reaction | memory | spin | profile
   status          String             @default("done")
   result          Json               @default("{}")
@@ -194,7 +194,7 @@ model PointRule {
   id        String @id @default(cuid())
   eventId   String
   event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  stage     String // 03 | 04 | 07
+  stage     String // 03 | 04 | 05
   points    Int
   limitKind String // once | per_session | per_game
   cap       Int? // max sessions / max points

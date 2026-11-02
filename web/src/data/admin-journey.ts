@@ -1,5 +1,5 @@
 /**
- * Admin data for Journey (J1–J7) and Booths & Media (B5–B7): the fixed lists the setups switch on and off.
+ * Admin data for Journey (J1–J6) and Booths & Media (B5–B7): the fixed lists the setups switch on and off.
  * Counts come from the database (/api/admin/reports); nothing here is a number.
  */
 import { useParams } from 'next/navigation';
@@ -12,16 +12,14 @@ export function useAe() {
   return (path = '') => ae(path, slug);
 }
 
-/** J1 rows: code, stage, campaign name, what the guest does, done when, setup path, setup label, can be turned off (04 Capture and 08 Profile are tabs — always on). */
+/** J1 rows: code, stage, campaign name, what the guest does, done when, setup path, setup label, can be turned off (04 Capture and 06 Profile are tabs — always on). */
 export const J_STAGES: { code: string; stage: string; name: string; does: string; doneWhen: string; setup: string; setupLabel: string; canOff: boolean }[] = [
   { code: '01', stage: 'Attract', name: 'Enter the Nike world', does: 'Landing page + LED portal (K1) · no logic', doneWhen: 'Event opened (joined)', setup: '/journey/attract', setupLabel: 'Landing & link', canOff: false },
   { code: '02', stage: 'Register', name: 'Create your Move Pass', does: 'CAPTURES ID sign-in + this event’s questions + consents · pass by SMS', doneWhen: 'Pass issued', setup: '/registration', setupLabel: 'Questions', canOff: false },
   { code: '03', stage: 'Play', name: 'Find your move', does: 'Pick a booth game → play offline at the booth → quiz → scan the staff QR', doneWhen: 'Staff QR scanned', setup: '/journey/play', setupLabel: 'Booth games & quiz', canOff: true },
-  { code: '04', stage: 'Capture', name: 'Capture your move', does: 'Phase 1 · CAPTURES booth: show QR → booth scans → photos → download', doneWhen: 'First photo ready', setup: '/journey/capture', setupLabel: 'Frames & Live Gallery', canOff: false },
-  { code: '05', stage: 'AI', name: 'Create your Nike world', does: 'On the phone: upload a photo → AI image + 6 s video', doneWhen: 'AI image saved', setup: '/journey/ai', setupLabel: 'AI page', canOff: true },
-  { code: '06', stage: 'Live Gallery', name: 'Live Gallery', does: 'In the Captures booth tab: pick a photo + consent → staff choose (B6)', doneWhen: 'Photo sent with consent', setup: '/booths/live-gallery', setupLabel: 'Review photos', canOff: true },
-  { code: '07', stage: 'Game', name: 'Move & play', does: '4 game types: speed, reaction, memory, fun · result after each game', doneWhen: 'One game played', setup: '/journey/game', setupLabel: 'Games', canOff: true },
-  { code: '08', stage: 'Profile', name: 'Your Nike profile', does: 'Always on · the guest’s answers + one result card per stage that is on + points & coupons', doneWhen: 'Profile opened', setup: '', setupLabel: '', canOff: false },
+  { code: '04', stage: 'Capture', name: 'Capture your move', does: 'CAPTURES booth: show QR → booth scans → photos + AI image land in the Captures booth tab → send one to the Live Gallery', doneWhen: 'First photo ready', setup: '/journey/capture', setupLabel: 'Frames, AI, Gallery', canOff: false },
+  { code: '05', stage: 'Game', name: 'Move & play', does: '4 game types: speed, reaction, memory, fun · result after each game', doneWhen: 'One game played', setup: '/journey/game', setupLabel: 'Games', canOff: true },
+  { code: '06', stage: 'Profile', name: 'Your Nike profile', does: 'Always on · the guest’s answers + one result card per stage that is on + points & coupons', doneWhen: 'Profile opened', setup: '', setupLabel: '', canOff: false },
 ];
 
 /** J4 frames: key (= what the guest's P6 and the booth use), label, kind, band colour, text colour. */

@@ -11,12 +11,12 @@ import type { Reports } from '@/server/admin';
 import { sx } from '@/lib/sx';
 
 /** The three earn rules (27 Oct 2026): stage, name, limit kind, how the limit reads, when the points come in. */
-const EARN: { stage: '04' | '03' | '07'; name: string; limitKind: 'per_session' | 'once' | 'per_game'; limit: (cap: number | null) => string; how: string; capLabel?: string }[] = [
+const EARN: { stage: '04' | '03' | '05'; name: string; limitKind: 'per_session' | 'once' | 'per_game'; limit: (cap: number | null) => string; how: string; capLabel?: string }[] = [
   { stage: '04', name: 'Capture', limitKind: 'per_session', limit: (c) => `Per booth session${c ? ` · max ${c}` : ''}`, how: 'CAPTURES booth API · session complete', capLabel: 'Max sessions' },
   { stage: '03', name: 'Play', limitKind: 'once', limit: () => 'Once', how: 'Guest scans the staff QR (B7)' },
-  { stage: '07', name: 'Game', limitKind: 'per_game', limit: (c) => `Per game${c ? ` · max ${c}` : ''}`, how: 'Server-timed result', capLabel: 'Max points' },
+  { stage: '05', name: 'Game', limitKind: 'per_game', limit: (c) => `Per game${c ? ` · max ${c}` : ''}`, how: 'Server-timed result', capLabel: 'Max points' },
 ];
-const DEFAULTS: Record<string, { points: number; cap: number | null }> = { '04': { points: 20, cap: 3 }, '03': { points: 15, cap: null }, '07': { points: 5, cap: 25 } };
+const DEFAULTS: Record<string, { points: number; cap: number | null }> = { '04': { points: 20, cap: 3 }, '03': { points: 15, cap: null }, '05': { points: 5, cap: 25 } };
 const num = (s: string) => Math.max(0, Math.floor(Number(s.replace(/[^\d]/g, '')) || 0));
 const n = (x: number) => x.toLocaleString('en-US');
 
@@ -63,7 +63,7 @@ export default function PointRules() {
       <TitleBlock title="Points — rules for this event"
         sub={`Points belong to ${event.name} only. Guests earn them when a stage is done and spend them on coupons.`}
         right={<Chip kind={saved.length ? 'ok' : 'muted'}>{saved.length ? 'On for this event' : 'Off — no earn rules yet'}</Chip>} />
-      <Section title="Earn rules — Captures photos, Play and Game only" sub="No other stage gives points (Register, AI, Live Gallery and Profile earn nothing). Points are given only on success and stay in this event. Saving the rules turns points on for this event." num={1}>
+      <Section title="Earn rules — Captures photos, Play and Game only" sub="No other stage gives points (Register and Profile earn nothing; AI and Live Gallery add no extra points). Points are given only on success and stay in this event. Saving the rules turns points on for this event." num={1}>
         <Table cols="36px 110px 90px minmax(0, 1fr)" head={['', 'Stage', 'Points', 'Limit']} highlight={3}
           rows={EARN.map((e) => [
             <span key="c" style={{ color: '#5A5654' }}>{e.stage}</span>, <b key="n">{e.name}</b>,

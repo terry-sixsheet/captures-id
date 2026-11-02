@@ -38,7 +38,7 @@ export default function MainCover() {
             {([['E3-EventOverview', 'E3', 'Overview'], ['R1-FormBuilder', 'R1', 'Registration'], ['J1-Journey', 'J1', 'Journey'], ['B2-BoothAssignment', 'B2', 'Booths & Media'],
               ['W1-PointRules', 'W1', 'Points & coupons'], ['R3-Participants', 'R3', 'Participants'], ['D1-EventDashboard', 'D1', 'Reports'], ['E4-EventSettings', 'E4', 'Event settings']] as const).map(([s, c, l]) => <LinkChip key={c} stem={s} code={c} label={l} />)}
           </div>
-          <Lines items={['Journey replaces the old Quests list: the 8 stages, each with its setup.']} />
+          <Lines items={['Journey replaces the old Quests list: the 6 stages, each with its setup.']} />
         </Box>
         <Box title="Staff screens">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

@@ -1,5 +1,5 @@
 'use client';
-/** T6b — 07 Game: Tap challenge — 3-2-1, then tap for 10 seconds; best score saved to demo.games.tap, +5 points. Design: design/project/T6b-Game-Play.dc.html */
+/** T6b — 05 Game: Tap challenge — 3-2-1, then tap for 10 seconds; best score saved to demo.games.tap, +5 points. Design: design/project/T6b-Game-Play.dc.html */
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Main, Phone, TabBar } from '@/components/guest/ui';

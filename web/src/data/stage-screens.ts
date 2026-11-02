@@ -1,5 +1,5 @@
 /**
- * Data + small helpers for the stage screens (03 Play T5, 05 AI T2, 07 Game T6), points & coupons (C1–C3) and booth screens (K1, K4).
+ * Data + small helpers for the stage screens (03 Play T5, 05 Game T6), points & coupons (C1–C3) and booth screens (K1, K4).
  * Sample copy comes from the design files in design/project. Pure functions only; the server (src/server) does the writing.
  */
 import type { AttractText, JourneyConfig, QuizQuestion } from '@/lib/state';
@@ -63,14 +63,7 @@ export function moveType(answers: Record<number, string>, boothScore: number, qu
 
 export type PlayResult = { type: MoveType; pct: Record<MoveType, number>; game: PlayGameKey; score: number; answered: number; playedAt: string; quizAt: string; scannedAt: string };
 
-/** 05 AI — photo sources on T2a. */
-export const AI_SOURCES = [
-  { key: 'camera', icon: 'camera', th: 'ถ่ายรูปตอนนี้', en: 'Take a photo now', subTh: 'ใช้กล้องมือถือ', subEn: 'Use your phone camera' },
-  { key: 'album', icon: 'moments', th: 'เลือกจากอัลบั้ม', en: 'Choose from your album', subTh: 'รูปเดียว · ไม่เกิน 10 MB', subEn: 'One photo · up to 10 MB' },
-  { key: 'booth', icon: 'spark', th: 'ใช้รูปจาก Captures booth', en: 'Use a Captures booth photo', subTh: 'รูป 3 · กรอบ Half 21K', subEn: 'Photo 3 · Half 21K frame' },
-] as const;
-
-/** 07 Game — one-line rules per game (T6a) and the sample results shown before the guest plays. */
+/** 05 Game — one-line rules per game (T6a) and the sample results shown before the guest plays. */
 export const GAME_INFO: Record<string, { th: string; en: string; playsTh: string; playsEn: string; defaultAt?: string; defaultPlays?: number }> = {
   tap: { th: 'แตะให้เร็วที่สุดใน 10 วินาที', en: 'Tap as fast as you can in 10 seconds', playsTh: 'เล่น', playsEn: 'Played', defaultAt: '14:31', defaultPlays: 3 },
   reaction: { th: 'แตะทันทีที่จอเปลี่ยนสี · 3 รอบ', en: 'Tap the moment the screen changes colour · 3 rounds', playsTh: 'ดีที่สุดจาก 3 รอบ', playsEn: 'Best of 3 rounds', defaultAt: '14:34', defaultPlays: 1 },

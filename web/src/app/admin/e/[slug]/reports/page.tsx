@@ -10,7 +10,7 @@ import { sx } from '@/lib/sx';
 import type { Reports } from '@/server/admin';
 
 const TWO = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px';
-const STAGES: [string, string][] = [['01', 'Attract'], ['02', 'Register'], ['03', 'Play'], ['04', 'Capture'], ['05', 'AI'], ['06', 'Live Gallery'], ['07', 'Game'], ['08', 'Profile']];
+const STAGES: [string, string][] = [['01', 'Attract'], ['02', 'Register'], ['03', 'Play'], ['04', 'Capture'], ['05', 'Game'], ['06', 'Profile']];
 const n = (x: number) => x.toLocaleString('en-US');
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -39,7 +39,7 @@ export default function EventDashboard() {
         right={<Btn icon="up" href={ae('/reports/export', slug)}>Export</Btn>} />
       <Kpis items={[
         ['Registered', r ? n(reg) : '…', r ? `${n(r.finishedAll)} finished all stages` : ''],
-        ['Finished all 8 stages', r ? n(r.finishedAll) : '…', `${pct(r?.finishedAll ?? 0, reg)}% of registered`],
+        [`Finished all ${STAGES.length} stages`, r ? n(r.finishedAll) : '…', `${pct(r?.finishedAll ?? 0, reg)}% of registered`],
         ['Photos & videos', r ? n(r.media.total) : '…', r ? `${n(r.media.photos)} photos · ${n(r.media.gifs)} GIFs · ${n(r.media.ai)} AI · ${n(r.media.videos)} videos` : ''],
         ['Live Gallery', r ? n(r.liveGallery.approved) : '…', r ? `on the list · ${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.hidden)} hidden` : ''],
         ['Coupons redeemed', r ? n(r.coupons.issued) : '…', r ? `${n(r.coupons.used)} used · ${n(r.points.given)} points given` : ''],
@@ -85,7 +85,7 @@ export default function EventDashboard() {
         <Section title="Media, games, profile">
           {r && ([
             ['Captures booth', `${n(r.sessions.done)} sessions finished · ${n(r.sessions.held)} waiting to be claimed by phone`, `${n(r.media.photos)} photos`],
-            ['AI worlds', 'City Runner (sample world — no AI provider yet)', `${n(r.perStage['05'])} images`],
+            ['AI photos', 'Made by the booth, in the same session', `${n(r.media.ai)} images`],
             ['Live Gallery', `${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.withdrawn)} withdrawn · ${n(r.liveGallery.hidden)} hidden`, `${n(r.liveGallery.approved)} on the list`],
             ['Games', `${n(r.games.plays)} plays · best Tap challenge ${n(r.games.bestTap)}`, `${n(r.games.players)} players`],
             ['Profile', `Opened${r.topInterest ? ` · top interest ${r.topInterest.name} ${r.topInterest.pct}%` : ''} · LINE follows ${n(r.lineFollows)}`, `${n(r.profileOpened)} opened`],

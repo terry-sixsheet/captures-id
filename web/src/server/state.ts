@@ -37,7 +37,7 @@ export async function couponsByEvent(): Promise<{ coupons: Record<string, Coupon
 /** Best result per game for every guest at an event, excluding one member — nickname only, top 10. */
 async function leaderboards(eventSlug: string, exceptMemberId: string | null) {
   const rows = await db.questAttempt.findMany({
-    where: { stage: '07', type: { in: ['tap', 'reaction', 'memory'] }, participation: { event: { slug: eventSlug }, memberId: { not: exceptMemberId ?? '' } } },
+    where: { stage: '05', type: { in: ['tap', 'reaction', 'memory'] }, participation: { event: { slug: eventSlug }, memberId: { not: exceptMemberId ?? '' } } },
     include: { participation: { include: { member: { select: { nickname: true } } } } },
   });
   const best: Record<string, Map<string, number>> = { tap: new Map(), reaction: new Map(), memory: new Map() };
@@ -93,7 +93,7 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
     extra[`frame:${slug}`] = prefs.frame ?? 'half';
     extra[`line:${slug}`] = prefs.line ?? true;
     extra[`boothSessions:${slug}`] = p.sessions.length;
-    extra[`profileDone:${slug}`] = p.attempts.some((a) => a.stage === '08');
+    extra[`profileDone:${slug}`] = p.attempts.some((a) => a.stage === '06');
     idGallery[slug] = consent('display');
     if (slug === 'trailhead-2026') extra.idTrailheadAnswers = p.answers;
 
@@ -103,12 +103,11 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
       if (play) extra.playResult = play.result;
       s.quizAnswers = (prefs.quizAnswers as Record<number, string>) ?? {};
       extra.playGame = prefs.playGame ?? 'touch';
-      extra.aiSource = prefs.aiSource ?? 'booth';
-      s.aiDone = p.attempts.some((a) => a.stage === '05');
       s.captureStep = p.sessions.length ? 5 : 1;
       const capRule = pointRules[slug]?.find((r) => r.stage === '04');
       extra[`capAward:${slug}`] = capRule && (!capRule.cap || p.sessions.length <= capRule.cap) ? capRule.points : 0;
       const media = p.sessions.flatMap((x) => x.media);
+      s.aiDone = media.some((x) => x.kind === 'ai'); // the booth sent an AI image
       s.liveGallery = {
         photo: (prefs.lgPhoto as number | null) ?? null,
         consent: consent('display'),
@@ -118,7 +117,7 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
       // games: best per type + plays / last
       const meta: Record<string, { plays: number; at: string; last?: string }> = {};
       const bestVal: Record<string, number> = {};
-      for (const a of p.attempts.filter((x) => x.stage === '07')) {
+      for (const a of p.attempts.filter((x) => x.stage === '05')) {
         const r = a.result as { display?: string; value?: number };
         const cur = meta[a.type] ?? { plays: 0, at: '' };
         meta[a.type] = { plays: cur.plays + 1, at: hm(a.at), last: r.display ?? cur.last };

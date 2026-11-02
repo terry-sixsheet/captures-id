@@ -1,5 +1,5 @@
 'use client';
-/** Shared bits for the 07 Game screens (T6b–T6f): header with back to the game list, 3-2-1 start, vibration, finished-game panel. */
+/** Shared bits for the 05 Game screens (T6b–T6f): header with back to the game list, 3-2-1 start, vibration, finished-game panel. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHeader, Btn, ev } from '@/components/guest/ui';
 import { useLang } from '@/lib/i18n';
@@ -60,6 +60,6 @@ export function GameOver({ slug, result, best, isBest, onAgain, points }: { slug
 /** Points this play would earn (5 per game, max 25 per event, joined guests only) — mirrors earnGame(). */
 export function pointsFor(history: { what: string; points: number }[], joined: boolean) {
   if (!joined) return 0;
-  const got = history.filter((h) => h.what.startsWith('07 Game')).reduce((s, h) => s + h.points, 0);
+  const got = history.filter((h) => h.what.startsWith('05 Game')).reduce((s, h) => s + h.points, 0);
   return got >= 25 ? 0 : 5;
 }

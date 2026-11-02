@@ -1,5 +1,5 @@
 'use client';
-/** T6c — 07 Game: my results per game type + leaderboard per game (top 10, Tap / Reaction / Memory). Design: design/project/T6c-Game-Score.dc.html */
+/** T6c — 05 Game: my results per game type + leaderboard per game (top 10, Tap / Reaction / Memory). Design: design/project/T6c-Game-Score.dc.html */
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { BackHeader, Btn, Hl, Icon, Main, Note, Phone, TabBar, ev } from '@/components/guest/ui';

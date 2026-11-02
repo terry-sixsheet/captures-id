@@ -61,7 +61,7 @@ export function useAdminSlug() {
 }
 export const STAGE_TABS: [string, string, string][] = [
   ['01', 'Attract', ae('/journey/attract')], ['02', 'Register', ae('/registration')], ['03', 'Play', ae('/journey/play')], ['04', 'Capture', ae('/journey/capture')],
-  ['05', 'AI', ae('/journey/ai')], ['06', 'Live Gallery', ae('/booths/live-gallery')], ['07', 'Game', ae('/journey/game')],
+  ['05', 'Game', ae('/journey/game')],
 ];
 
 function Rail({ current, me }: { current: string; me: StaffMe | null }) {
@@ -127,7 +127,7 @@ export type Crumb = string | [string, string];
 
 /**
  * One admin page. nav: 'event' (event sidebar, reads the event from the database) · 'org' (rail only).
- * stage: the current stage code for the 8 stage tabs. subtabs: [label, href][] with current href.
+ * stage: the current stage code for the stage tabs. subtabs: [label, href][] with current href.
  */
 export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 'Events', right, stage, subtabs, currentTab, children, aside }: {
   title?: string; crumbs: Crumb[]; nav?: 'event' | 'org'; current?: string; rail?: string; right?: ReactNode; stage?: string;
@@ -202,6 +202,7 @@ export function Btn({ children, kind = 'secondary', href, onClick, icon, style }
   const st = kind === 'secondary' ? `background: #FFFFFF; color: ${INK}; border: 1px solid ${BORDER}` : `background: ${INK}; color: #FFFFFF; border: 1px solid ${INK}`;
   const s = sx(`height: 40px; padding: 0 16px; ${st}; border-radius: 999px; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-decoration: none; cursor: pointer`, style);
   const inner = <>{icon && <Icon name={icon} size={14} />}{children}</>;
+  if (href?.startsWith('/api/')) return <a href={href} style={s}>{inner}</a>; // a file download: <Link> would fetch it ahead of the click, and an export is logged
   return href ? <Link href={href} style={s}>{inner}</Link> : <button type="button" onClick={onClick} style={s}>{inner}</button>;
 }
 

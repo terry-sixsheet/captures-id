@@ -58,11 +58,13 @@ export const nowHM = () => {
   return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
 };
 
-/** J1–J7 switches for this event (Event.journey): which stages, frames, games and booth games are on. */
+/** J1–J6 switches for this event (Event.journey): which stages, Capture extras, frames, games and booth games are on. */
 export function journeyOf(demo: DemoState, slug: string) {
   return demo.journey[slug] ?? {};
 }
 export const stageOn = (demo: DemoState, slug: string, code: string) => !(journeyOf(demo, slug).stagesOff ?? []).includes(code);
+/** 04 Capture's two extras (J4): AI photos from the booth, Live Gallery from the Captures booth tab. */
+export const captureOn = (demo: DemoState, slug: string, extra: 'ai' | 'gallery') => !(journeyOf(demo, slug).captureOff ?? []).includes(extra);
 /** The frames guests can pick on P6 (J4). */
 export function framesOf(demo: DemoState, slug: string): Frame[] {
   const keys = journeyOf(demo, slug).frames;
@@ -82,7 +84,7 @@ export function earnRulesOf(demo: DemoState, slug: string) {
   const out: typeof EARN_RULES = [];
   const cap = r('04'); if (cap) out.push({ th: 'ถ่ายรูปที่ตู้ CAPTURES', en: 'Photos at the CAPTURES booth', points: `+${cap.points} / รอบ${cap.cap ? ` · สูงสุด ${cap.cap} รอบ` : ''}`, pointsEn: `+${cap.points} / session${cap.cap ? ` · max ${cap.cap}` : ''}` });
   const play = r('03'); if (play) out.push({ th: 'เล่นที่ Play Booth', en: 'Play at the Play Booth', points: `+${play.points}`, pointsEn: `+${play.points}` });
-  const game = r('07'); if (game) out.push({ th: 'เล่นเกม', en: 'Play a game', points: `+${game.points} / เกม${game.cap ? ` · สูงสุด ${game.cap}` : ''}`, pointsEn: `+${game.points} / game${game.cap ? ` · max ${game.cap}` : ''}` });
+  const game = r('05'); if (game) out.push({ th: 'เล่นเกม', en: 'Play a game', points: `+${game.points} / เกม${game.cap ? ` · สูงสุด ${game.cap}` : ''}`, pointsEn: `+${game.points} / game${game.cap ? ` · max ${game.cap}` : ''}` });
   return out;
 }
 /** 04 Capture rule for P6: points per session and the session cap (sample 20 / 3 until W1 is set). */
@@ -94,7 +96,7 @@ export function captureRuleOf(demo: DemoState, slug: string) {
 /** Booth sessions that earned points (capped per event — W1 rule). */
 export const boothSessions = (demo: DemoState) => demo.history.filter((h) => h.what.startsWith('ตู้ CAPTURES')).length;
 
-/** Which of the 8 stages are done, from the demo store. */
+/** Which of the 6 stages are done, from the demo store. */
 export function stagesDone(demo: DemoState, slug: string) {
   const joined = !!demo.joined[slug];
   return {
@@ -102,8 +104,6 @@ export function stagesDone(demo: DemoState, slug: string) {
     register: joined,
     play: joined && demo.playDone,
     capture: joined && (boothSessions(demo) > 0 || demo.captureStep === 5),
-    ai: joined && demo.aiDone,
-    gallery: joined && (demo.liveGallery.sent || demo.liveGallery.onScreen),
     game: joined && Object.keys(demo.games).length > 0,
     profile: joined && !!demo.extra[`profileDone:${slug}`],
   };
@@ -126,18 +126,14 @@ export const TRACK = [
   { stage: 'register' as StageKey, code: '01–02', name: 'Register', icon: 'check', sub: 'เสร็จแล้ว 14:02', subEn: 'done 14:02', path: '/pass' },
   { stage: 'play' as StageKey, code: '03', name: 'Find your move', icon: 'game', sub: 'เลือกเกมที่บูธ · สแกน QR ดูผล', subEn: 'pick a booth game · scan the QR for your result', path: '/play' },
   { stage: 'capture' as StageKey, code: '04', name: 'Capture your move', icon: 'spark', sub: 'QR → ตู้สแกน → ถ่าย → โหลดรูป', subEn: 'QR → booth scans → shoot → download', path: '/captures' },
-  { stage: 'ai' as StageKey, code: '05', name: 'Create your Nike world', icon: 'ai', sub: 'อัปโหลดรูป · AI ทำให้', subEn: 'upload a photo · AI does the rest', path: '/ai' },
-  { stage: 'gallery' as StageKey, code: '06', name: 'Live Gallery', icon: 'screen', sub: 'เลือกรูปในแท็บ Captures booth', subEn: 'pick a photo in the Captures booth tab', path: '/captures' },
-  { stage: 'game' as StageKey, code: '07', name: 'Move & play', icon: 'game', sub: 'เกมบนมือถือ · เล่นได้ไม่จำกัด', subEn: 'phone games · play as much as you like', path: '/games' },
-  { stage: 'profile' as StageKey, code: '08', name: 'Your Nike profile', icon: 'users', sub: 'ข้อมูลของฉัน + ผลทุก Quest', subEn: 'my details + every quest result', path: '/profile' },
+  { stage: 'game' as StageKey, code: '05', name: 'Move & play', icon: 'game', sub: 'เกมบนมือถือ · เล่นได้ไม่จำกัด', subEn: 'phone games · play as much as you like', path: '/games' },
+  { stage: 'profile' as StageKey, code: '06', name: 'Your Nike profile', icon: 'users', sub: 'ข้อมูลของฉัน + ผลทุก Quest', subEn: 'my details + every quest result', path: '/profile' },
 ];
 /** Hero card text for the next stop on P4. */
 export const NEXT_INFO: Record<string, { th: string; en: string }> = {
   register: { th: 'ลงทะเบียน · ไม่ถึง 1 นาที', en: 'Register · under 1 minute' },
   play: { th: 'Play Booth · Quiz 4 ข้อ', en: 'Play Booth · 4-question quiz' },
   capture: { th: 'Captures booth B-04', en: 'Captures booth B-04' },
-  ai: { th: 'บนมือถือ · อัปโหลดรูป 1 รูป', en: 'On your phone · upload 1 photo' },
-  gallery: { th: 'เลือกรูปในแท็บ Captures booth', en: 'Pick a photo in the Captures booth tab' },
   game: { th: 'เกมบนมือถือ 4 แบบ', en: '4 phone games' },
   profile: { th: 'ข้อมูลของฉัน + ผลทุก Quest', en: 'My details + every quest result' },
 };
