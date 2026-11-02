@@ -2,8 +2,7 @@
 /** D3 — Reports: export center — six CSV exports from the database (GET /api/admin/export), consent-checked and written to the audit log. Design: design/project/D3-ExportCenter.dc.html */
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
-import { REPORT_TABS } from '@/data/admin-results';
+import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { sx } from '@/lib/sx';
 
 type Kind = { kind: string; title: string; sub: string };
@@ -25,7 +24,7 @@ export default function ExportCenter() {
   const doExport = () => { window.location.href = url; setLast(`${kinds.find((k) => k.kind === kind)?.title ?? kind} · downloading…`); setTimeout(load, 1200); };
 
   return (
-    <AdminShell crumbs={[['Reports', ae('/reports', slug)], 'Export center']} current="Reports" subtabs={REPORT_TABS(slug)} currentTab={ae('/reports/export', slug)}
+    <AdminShell crumbs={['Export']}
       aside={<>
         <Section title="Recent exports" sub="From the audit log">
           {log.length === 0 && <Note>No export yet.</Note>}
@@ -33,7 +32,7 @@ export default function ExportCenter() {
         </Section>
         <Section title="Rules"><Note icon="lock">Exports never include photos of guests who withdrew display consent. Marketing exports include only marketing-consent guests. Contact details are masked; nicknames show only for guests who share with the brand.</Note></Section>
       </>}>
-      <TitleBlock title="Export center" sub="Every export is a CSV from the database, checks consent, and is written to the audit log." />
+      <TitleBlock title="Export" sub="Everything from this event: profiles, stage activity, media, Live Gallery, coupons and consents. Every export is a CSV from the database, checks consent, and is written to the audit log." />
       <Section title="What to export" num={1}>
         <div role="radiogroup" aria-label="What to export" style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px')}>
           {kinds.map((k) => (

@@ -159,16 +159,19 @@ export async function boothsOf(slug: string) {
   return Object.values(by).sort((a, b) => a.code.localeCompare(b.code)).map((b) => ({ ...b, last: hm(b.last) }));
 }
 
+/** A3 — everyone who can sign in to the admin side, and the events they can be given. */
+export async function teamList() {
+  const [staff, events] = await Promise.all([db.staff.findMany({ orderBy: [{ role: 'asc' }, { name: 'asc' }] }), db.event.findMany({ select: { slug: true, name: true }, orderBy: { name: 'asc' } })]);
+  return { rows: staff.map((s) => ({ id: s.id, email: s.email, name: s.name, role: s.role, events: s.events, since: enDate(s.createdAt) })), events };
+}
+
 /** E3 — setup checklist, counted from the database. */
 export async function checklistOf(slug: string) {
   const e = await db.event.findUnique({ where: { slug }, include: { pointRules: true, coupons: true } });
   if (!e) return [];
-  const j = journeyOf(e);
-  const stagesOn = Object.keys(STAGE_NAMES).length - (j.stagesOff?.length ?? 0);
   const look = (e.look ?? {}) as { cover?: string };
   const couponsOn = e.coupons.filter((c) => c.on).length;
   return [
-    { ok: true, text: `Journey · ${stagesOn} of ${Object.keys(STAGE_NAMES).length} stages on`, href: '/journey' },
     { ok: !!look.cover, text: look.cover ? 'Event look & cover picture set' : 'No cover picture yet', href: '/settings' },
     { ok: e.isPublic, text: e.isPublic ? 'Listed on the CAPTURES ID events hub' : 'Private — link or QR only', href: '/settings' },
     { ok: e.pointRules.length > 0, text: e.pointRules.length ? `Points on · ${e.pointRules.length} earn rules` : 'Points off (no earn rules yet)', href: '/points' },

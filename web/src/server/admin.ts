@@ -40,7 +40,7 @@ export const FULL = {
 export type Full = NonNullable<Awaited<ReturnType<typeof loadOne>>>;
 async function loadOne(id: string) { return db.eventParticipation.findUnique({ where: { id }, include: FULL }); }
 
-/** Stage done-when rules (J1): 01–02 = joined, 03/05/06 = an attempt, 04 = a finished booth session. */
+/** Stage done-when rules: 01–02 = joined, 03/05/06 = an attempt, 04 = a finished booth session. */
 function stagesDone(p: Full) {
   const has = (stage: string) => p.attempts.some((a) => a.stage === stage);
   return { '01': true, '02': true, '03': has('03'), '04': p.sessions.some((s) => s.status === 'done'), '05': has('05'), '06': has('06') } as Record<string, boolean>;
@@ -103,7 +103,7 @@ export async function participantsOf(slug: string) {
   const waiting = list.filter((p) => galleryState(p) === 'Waiting').length;
   return {
     rows,
-    stats: { total: rows.length, finishedAll: rows.filter((r) => r.done === 8).length, stuck: rows.filter((r) => r.done === 2).length, waitingGallery: waiting, marketing: rows.filter((r) => r.marketing).length },
+    stats: { total: rows.length, finishedAll: rows.filter((r) => r.done === Object.keys(STAGE_NAMES).length).length, stuck: rows.filter((r) => r.done === 2).length, waitingGallery: waiting, marketing: rows.filter((r) => r.marketing).length },
     passName: event.passName,
   };
 }
@@ -310,7 +310,7 @@ export async function eventsList() {
   for (const e of events) {
     const ps = (await db.eventParticipation.findMany({ where: { eventId: e.id }, include: FULL })) as Full[];
     out.push({ slug: e.slug, name: e.name, brand: e.brand, org: e.org.name, status: e.status, statusWord: statusWord(e.status), dateEn: e.dateEn, dateTh: e.dateTh, placeEn: e.placeEn, placeTh: e.placeTh,
-      isPublic: e.isPublic, registered: ps.length, finishedAll: ps.filter((p) => doneCount(p) === 8).length, retentionUntil: e.retentionUntil ? enDate(e.retentionUntil) : null, look: e.look });
+      isPublic: e.isPublic, registered: ps.length, finishedAll: ps.filter((p) => doneCount(p) === Object.keys(STAGE_NAMES).length).length, retentionUntil: e.retentionUntil ? enDate(e.retentionUntil) : null, look: e.look });
   }
   return out;
 }

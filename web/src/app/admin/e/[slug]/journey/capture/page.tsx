@@ -28,7 +28,7 @@ export default function CaptureSetup() {
   const toggleExtra = (k: 'ai' | 'gallery', v: boolean) => save({ captureOff: v ? (j.captureOff ?? []).filter((c) => c !== k) : [...(j.captureOff ?? []), k] });
 
   return (
-    <AdminShell crumbs={[['Journey', a('/journey')], 'Capture']} current="Journey" stage="04"
+    <AdminShell crumbs={['Capture setup']}
       right={<><Btn href={`/e/${slug}/captures`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
       aside={<Stats title="Capture so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (first photo ready)', n(r.perStage['04'])], ['Booth sessions', n(r.sessions.done)], ['Photos', n(r.media.photos)], ['AI images', n(r.media.ai)], ['Waiting to be claimed by phone', n(r.sessions.held)], ['Sent to the Live Gallery', n(r.liveGallery.sent + r.liveGallery.approved + r.liveGallery.hidden)]] : [['Stage done', '…']]} />}>
       <TitleBlock title="04 Capture — photos, AI & Live Gallery"

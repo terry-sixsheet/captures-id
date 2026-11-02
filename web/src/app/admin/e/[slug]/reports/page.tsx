@@ -1,10 +1,8 @@
 'use client';
 /** D1 — Reports: event dashboard (the whole journey at a glance), counts from the database (GET /api/admin/reports). Design: design/project/D1-EventDashboard.dc.html */
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
-import { REPORT_TABS } from '@/data/admin-results';
 import { HBar, Kpis } from './kit';
 import { sx } from '@/lib/sx';
 import type { Reports } from '@/server/admin';
@@ -23,7 +21,7 @@ export default function EventDashboard() {
   const reg = r?.registered ?? 0;
   const maxHour = Math.max(1, ...(r?.perHour.map((h) => h.n) ?? [1]));
   return (
-    <AdminShell crumbs={[['Reports', ae('/reports', slug)], 'Dashboard']} current="Reports" subtabs={REPORT_TABS(slug)} currentTab={ae('/reports', slug)}
+    <AdminShell crumbs={['Reports']}
       aside={<>
         <Section title="Booths" sub="Booth codes reported by the booth software · online status comes with Phase 1">
           {r && r.booths.length === 0 && <Note>No booth session yet.</Note>}
@@ -31,7 +29,7 @@ export default function EventDashboard() {
           <Btn icon="booth" href={ae('/booths/sessions', slug)}>Booths & Media</Btn>
         </Section>
         <Section title="Definitions">
-          <Note>Registered = passes issued for this event. A stage is done as defined in Journey (J1). Guests can do 03–08 in any order, so stages don’t add up like a classic funnel. Every number on this page is counted from the database.</Note>
+          <Note>Registered = passes issued for this event. A stage is done as shown on Overview. Guests can do 03–05 in any order, so stages don’t add up like a classic funnel. Every number on this page is counted from the database.</Note>
         </Section>
       </>}>
       <TitleBlock title="Event dashboard"
@@ -44,14 +42,13 @@ export default function EventDashboard() {
         ['Live Gallery', r ? n(r.liveGallery.approved) : '…', r ? `on the list · ${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.hidden)} hidden` : ''],
         ['Coupons redeemed', r ? n(r.coupons.issued) : '…', r ? `${n(r.coupons.used)} used · ${n(r.points.given)} points given` : ''],
       ]} />
-      <Section title="Stage funnel" sub="Guests who finished each stage (01–02 = joined with a pass; the rest as defined in J1).">
+      <Section title="Stage funnel" sub="Guests who finished each stage (01–02 = joined with a pass; the rest as shown on Overview).">
         <div style={{ overflowX: 'auto' }}><div style={{ minWidth: 480 }}>
           {STAGES.map(([c, s]) => {
             const v = r?.perStage[c] ?? 0;
             return <HBar key={c} label={`${c} ${s}`} value={n(v)} pct={pct(Math.min(v, reg), reg)} strong={c !== '01'} sub={c === '01' ? 'event opened (joined)' : `${pct(v, reg)}% of registered`} />;
           })}
         </div></div>
-        <Link href={ae('/journey', slug)} style={{ fontSize: 13, fontWeight: 600, color: '#231F20' }}>Open Journey (J1) →</Link>
       </Section>
       <div style={sx(TWO)}>
         <Section title="Registrations per hour" sub="By the time each pass was issued">

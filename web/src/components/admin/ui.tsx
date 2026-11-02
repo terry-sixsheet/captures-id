@@ -16,17 +16,18 @@ export const SLUG = 'nike-move-bkk';
 export const ae = (path = '', slug = SLUG) => `/admin/e/${slug}${path}`;
 
 // ------------------------------------------------------------------ navigation
-/** The event sidebar, grouped by the organizer's job: set up before the day, run it on the day, look at results after. */
+/** The event sidebar, grouped by the event's big parts (Krit, 2 Nov 2026): Play, Captures, Online game and CRM, then what the event as a whole needs. */
 const NAV: [string | null, [string, string][]][] = [
   [null, [['Overview', '']]],
-  ['Set up', [['Journey', '/journey'], ['Points & coupons', '/points'], ['Event settings', '/settings']]],
-  ['Event day', [['Live Gallery', '/booths/live-gallery'], ['Play Booth staff', '/booths/play-staff'], ['Coupon check', '/points/redemptions'], ['Booth sessions', '/booths/sessions']]],
-  ['Results', [['Participants', '/participants'], ['Reports', '/reports']]],
+  ['Play · offline', [['Play setup', '/journey/play'], ['Play Booth staff', '/booths/play-staff']]],
+  ['Captures', [['Capture setup', '/journey/capture'], ['Live Gallery', '/booths/live-gallery'], ['Booth sessions', '/booths/sessions'], ['Media gallery', '/reports/media']]],
+  ['Online game', [['Game setup', '/journey/game']]],
+  ['CRM', [['Profiles', '/participants'], ['Reports', '/reports'], ['Export', '/reports/export']]],
+  ['Event setup', [['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Points & coupons', '/points'], ['Event settings', '/settings']]],
 ];
 /** Which sidebar item a page belongs to — worked out from its address, so a page can't point at the wrong item. */
 function navFor(path: string, slug: string) {
   const rest = path.replace(`/admin/e/${slug}`, '');
-  if (rest.startsWith('/registration') || rest.startsWith('/journey')) return 'Journey'; // every stage is set up in Journey (02 Register too)
   const hit = NAV.flatMap(([, items]) => items).filter(([, p]) => p && (rest === p || rest.startsWith(`${p}/`))).sort((a, b) => b[1].length - a[1].length)[0];
   return hit ? hit[0] : rest === '' ? 'Overview' : '';
 }
@@ -59,25 +60,21 @@ export function useAdminSlug() {
   const p = useParams<{ slug?: string }>();
   return (p && typeof p.slug === 'string' && p.slug) || SLUG;
 }
-export const STAGE_TABS: [string, string, string][] = [
-  ['01', 'Attract', ae('/journey/attract')], ['02', 'Register', ae('/registration')], ['03', 'Play', ae('/journey/play')], ['04', 'Capture', ae('/journey/capture')],
-  ['05', 'Game', ae('/journey/game')],
-];
 
 function Rail({ current, me }: { current: string; me: StaffMe | null }) {
   const item = (href: string, label: string, icon: string) => {
     const cur = current === label;
     return (
-      <Link key={label} href={href} aria-label={label} aria-current={cur ? 'page' : undefined}
+      <Link key={label} href={href} aria-label={label} title={label} aria-current={cur ? 'page' : undefined}
         style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, background: cur ? VTINT : 'transparent', color: cur ? INK : MUTED }}>
         <Icon name={icon} size={20} />
       </Link>
     );
   };
   return (
-    <nav aria-label="Organization" style={sx('width: 64px; flex: none; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; align-self: stretch; position: sticky; top: 0; height: 100vh')}>
+    <nav className="admin-rail" aria-label="Organization" style={sx('width: 64px; flex: none; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; align-self: stretch; position: sticky; top: 0; height: 100vh')}>
       <Link href="/admin/events" aria-label="CAPTURES ID home" style={sx('width: 40px; height: 40px; background: #231F20; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px; color: #DEFF4C; text-decoration: none; margin-bottom: 12px')}>C</Link>
-      {item('/admin/events', 'Events', 'cal')}{me?.role === 'captures' && item('/admin/members', 'Members', 'users')}
+      {item('/admin/events', 'Event hub', 'cal')}{me?.role === 'captures' && item('/admin/members', 'Users', 'users')}
       {me && (
         <button type="button" onClick={signOut} aria-label={`Sign out ${me.name}`} title={`${me.name} · ${me.email} — sign out`}
           style={sx('margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: #F5F4EF; border: 1px solid #E4E1DA; color: #231F20; font-size: 12px; font-weight: 600; cursor: pointer')}>
@@ -94,8 +91,8 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
   const current = navFor(usePathname() ?? '', slug);
   return (
     <nav className="admin-side" aria-label="Event workspace" style={sx('width: 240px; flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto')}>
-      <div style={sx('padding: 20px 16px 16px; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column; gap: 8px')}>
-        <Link href="/admin/events" style={sx('font-size: 12px; color: #5A5654; text-decoration: none')}>← All events</Link>
+      <div className="admin-side-head" style={sx('padding: 20px 16px 16px; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column; gap: 8px')}>
+        <Link href="/admin/events" style={sx('font-size: 12px; color: #5A5654; text-decoration: none')}>← Event hub</Link>
         <div style={sx('font-weight: 600; font-size: 15px')}>{ev?.name ?? '…'}</div>
         <div style={sx('display: flex; align-items: center; gap: 8px; flex-wrap: wrap')}>
           <span style={sx(`display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: ${live ? '#DEFF4C' : '#F5F4EF'}; border-radius: 999px; font-size: 12px; font-weight: 600`)}>{live && <span style={sx('width: 6px; height: 6px; background: #231F20; border-radius: 50%')} />}{ev?.statusWord ?? ''}</span>
@@ -103,7 +100,7 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
         </div>
         <Link href={`/e/${slug}`} style={sx('margin-top: 6px; height: 36px; border: 1px solid #231F20; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #231F20')}>View participant experience <Icon name="ext" size={14} /></Link>
       </div>
-      <div style={sx('padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px')}>
+      <div className="admin-side-items" style={sx('padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px')}>
         {NAV.map(([group, items]) => (
           <div key={group ?? 'top'} role="group" aria-label={group ?? 'Event'} style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px')}>
             {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 10px 12px 4px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
@@ -127,10 +124,10 @@ export type Crumb = string | [string, string];
 
 /**
  * One admin page. nav: 'event' (event sidebar, reads the event from the database) · 'org' (rail only).
- * stage: the current stage code for the stage tabs. subtabs: [label, href][] with current href.
+ * subtabs: [label, href][] with current href.
  */
-export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 'Events', right, stage, subtabs, currentTab, children, aside }: {
-  title?: string; crumbs: Crumb[]; nav?: 'event' | 'org'; current?: string; rail?: string; right?: ReactNode; stage?: string;
+export function AdminShell({ title, crumbs, nav = 'event', rail = 'Event hub', right, subtabs, currentTab, children, aside }: {
+  title?: string; crumbs: Crumb[]; nav?: 'event' | 'org'; rail?: string; right?: ReactNode;
   subtabs?: [string, string][]; currentTab?: string; children: ReactNode; aside?: ReactNode;
 }) {
   const slug = useAdminSlug();
@@ -145,7 +142,7 @@ export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 
         <header style={sx('background: #FFFFFF; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column')}>
           <div style={sx('min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 32px; gap: 12px')}>
             <nav aria-label="Breadcrumb" style={sx('display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5A5654; flex-wrap: wrap')}>
-              {nav === 'event' && <><Link href="/admin/events" style={{ color: MUTED, textDecoration: 'none' }}>Events</Link><span>/</span><Link href={ae('', slug)} style={{ color: MUTED, textDecoration: 'none' }}>{ev?.name ?? '…'}</Link><span>/</span></>}
+              {nav === 'event' && <><Link href="/admin/events" style={{ color: MUTED, textDecoration: 'none' }}>Event hub</Link><span>/</span><Link href={ae('', slug)} style={{ color: MUTED, textDecoration: 'none' }}>{ev?.name ?? '…'}</Link><span>/</span></>}
               {crumbs.map((c, i) => (
                 <span key={i} style={{ display: 'contents' }}>
                   {i > 0 && <span>/</span>}
@@ -155,17 +152,6 @@ export function AdminShell({ title, crumbs, nav = 'event', current = '', rail = 
             </nav>
             <div style={sx('display: flex; align-items: center; gap: 8px; font-size: 13px')}>{right}</div>
           </div>
-          {stage && (
-            <div role="tablist" aria-label="Stages" style={sx('display: flex; gap: 22px; padding: 0 32px; font-size: 14px; font-weight: 600; overflow-x: auto')}>
-              <Link href={ae('/journey', slug)} style={sx('padding: 10px 0 12px; border-bottom: 2px solid transparent; text-decoration: none; color: #5A5654; white-space: nowrap')}>All stages</Link>
-              {STAGE_TABS.map(([c, l, href]) => (
-                <Link key={c} href={href.replace(`/admin/e/${SLUG}`, `/admin/e/${slug}`)} role="tab" aria-selected={c === stage}
-                  style={{ padding: '10px 0 12px', borderBottom: `2px solid ${c === stage ? INK : 'transparent'}`, textDecoration: 'none', color: c === stage ? INK : MUTED, whiteSpace: 'nowrap' }}>
-                  <span style={{ fontSize: 12, marginRight: 4, fontVariantNumeric: 'tabular-nums' }}>{c}</span>{l}
-                </Link>
-              ))}
-            </div>
-          )}
           {subtabs && (
             <div role="tablist" aria-label="Sections" style={sx('display: flex; gap: 24px; padding: 0 32px; font-size: 14px; font-weight: 600; overflow-x: auto')}>
               {subtabs.map(([l, href]) => (

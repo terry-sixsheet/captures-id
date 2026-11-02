@@ -19,12 +19,13 @@ export const CUSTOMER_ANYTIME = ['P4', 'P5', 'P8', 'P9', 'H11'];
 
 export type AdminStep = { n: number; title: string; sub: string; screens: string[] };
 export const ADMIN_JOURNEY: AdminStep[] = [
-  { n: 1, title: 'Events & members', sub: 'Every event · members across all events (CAPTURES staff only) · team sign-in comes later', screens: ['E1', 'A1'] },
+  { n: 1, title: 'Event hub & users', sub: 'Every event: create, edit, delete · all users: guests and the team (CAPTURES staff only)', screens: ['E1', 'A1', 'A3'] },
   { n: 2, title: 'Create the event', sub: 'Event, its own look and direct link, settings, status', screens: ['E2', 'E6', 'E4'] },
-  { n: 3, title: 'Registration', sub: 'What the form asks, the pass, consent versions', screens: ['R1', 'R2'] },
-  { n: 4, title: 'Journey & stages', sub: 'Turn the stages on/off, then set up each one', screens: ['J1', 'J2', 'J3', 'J4', 'J6'] },
-  { n: 7, title: 'Points & coupons', sub: 'Points from Captures, Play and Game · a simple coupon list per event', screens: ['W1', 'W2'] },
-  { n: 5, title: 'On the day', sub: 'Live overview, booth sessions, Live Gallery review, Play staff phone, code check', screens: ['E3', 'B5', 'B6', 'B7', 'W3'] },
-  { n: 6, title: 'People & results', sub: 'Participants, one guest’s 360, dashboard, media, export', screens: ['R3', 'R4', 'D1', 'D2', 'D3'] },
+  { n: 3, title: 'Event setup', sub: 'Landing page, what the form asks, the pass, consent versions, points & coupons', screens: ['J2', 'R1', 'R2', 'W1', 'W2'] },
+  { n: 4, title: 'Play · offline', sub: 'Booth games and quiz, then the staff phone on the day', screens: ['J3', 'B7'] },
+  { n: 5, title: 'Captures', sub: 'Frames, AI, Live Gallery · booth sessions, Live Gallery review, media', screens: ['J4', 'B5', 'B6', 'D2'] },
+  { n: 6, title: 'Online game', sub: 'Which games are on', screens: ['J6'] },
+  { n: 7, title: 'CRM', sub: 'Every profile, one guest’s 360, reports, export of everything', screens: ['R3', 'R4', 'D1', 'D3'] },
+  { n: 8, title: 'On the day', sub: 'Live overview and the coupon code check', screens: ['E3', 'W3'] },
 ];
 export const DOCS = ['Main', 'IA', 'J0', 'DS', 'Cover'];

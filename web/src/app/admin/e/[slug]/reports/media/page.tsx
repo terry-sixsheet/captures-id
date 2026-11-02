@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
-import { REPORT_TABS } from '@/data/admin-results';
 import { MiniMedia, Status } from '../kit';
 import { sx } from '@/lib/sx';
 
@@ -34,7 +33,7 @@ export default function MediaGallery() {
   const t = all.find((x) => x.id === sel) ?? shown[0] ?? null;
 
   return (
-    <AdminShell crumbs={[['Reports', ae('/reports', slug)], 'Media gallery']} current="Reports" subtabs={REPORT_TABS(slug)} currentTab={ae('/reports/media', slug)}
+    <AdminShell crumbs={['Media gallery']}
       aside={t ? (
         <section aria-label="Selected media" style={sx('background: #FFFFFF; border: 1px solid #231F20; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden')}>
           <div style={sx('padding: 14px; display: flex; gap: 12px; align-items: flex-start')}>

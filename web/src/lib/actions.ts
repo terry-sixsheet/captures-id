@@ -42,6 +42,8 @@ export type Action =
   | { type: 'admin.event.save'; slug: string; patch: EventPatch } // E4 / E6
   | { type: 'admin.participant.reveal'; slug: string; id: string } // R4 "Show full number (logged)"
   | { type: 'admin.member.reveal'; id: string } // A1
+  | { type: 'admin.staff.save'; staff: StaffInput } // A3 — add or change a team account
+  | { type: 'admin.staff.remove'; id: string } // A3
   | { type: 'admin.journey.save'; slug: string; journey: JourneyInput } // J1–J7 switches
   | { type: 'admin.form.save'; slug: string; form: FormQuestion[] } // R1 — the event's own questions
   | { type: 'admin.quiz.save'; slug: string; quiz: QuizQuestion[] } // J3 — the Play quiz
@@ -64,6 +66,7 @@ export type CouponInput = {
 export type PointRuleInput = { stage: '03' | '04' | '05'; points: number; limitKind: 'once' | 'per_session' | 'per_game'; cap: number | null };
 
 /** E4 / E6 — the Event fields the organizer can change. Only the keys sent are changed. */
+export type StaffInput = { id?: string; email: string; name: string; role: string; events: string[] };
 export type EventPatch = Partial<{
   name: string; dateTh: string; dateEn: string; placeTh: string; placeEn: string; status: 'draft' | 'open' | 'live' | 'ended'; isPublic: boolean;
   passName: string; passPrefix: string; shareVersion: string; mktVersion: string; liveGallery: boolean;

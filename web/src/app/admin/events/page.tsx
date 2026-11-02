@@ -1,9 +1,10 @@
 'use client';
-/** E1 — Events: every event in the database with its live counts (GET /api/admin/events). Design: design/project/E1-EventsOverview.dc.html */
+/** E1 — Event hub: every event in the database with its live counts (GET /api/admin/events); create, edit and delete start here. Design: design/project/E1-EventsOverview.dc.html */
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, ae, Btn, Note, Section, Table, TitleBlock } from '@/components/admin/ui';
+import { useDemo } from '@/lib/demo';
+import { AdminShell, ae, Btn, Note, Table, TitleBlock, useStaff } from '@/components/admin/ui';
 import { Status } from './_kit';
 
 const FILTERS = ['All', 'Live', 'Published', 'Draft', 'Completed'];
@@ -12,20 +13,27 @@ const n = (x: number) => x.toLocaleString('en-US');
 
 export default function EventsOverview() {
   const [f, setF] = useState('All');
+  const { act } = useDemo();
+  const me = useStaff();
+  const staff = me?.role === 'captures';
   const [events, setEvents] = useState<Ev[] | null>(null);
-  useEffect(() => { fetch('/api/admin/events').then((r) => r.json()).then((r) => setEvents(r.ok ? r.events : [])).catch(() => setEvents([])); }, []);
+  const [err, setErr] = useState('');
+  const load = useCallback(() => fetch('/api/admin/events').then((r) => r.json()).then((r) => setEvents(r.ok ? r.events : [])).catch(() => setEvents([])), []);
+  useEffect(() => { load(); }, [load]);
+  const remove = async (e: Ev) => {
+    if (!window.confirm(`Delete “${e.name}”? This cannot be undone.`)) return;
+    const r = await act({ type: 'admin.event.delete', slug: e.slug });
+    setErr(r.ok ? '' : `Could not delete: ${r.error}`);
+    if (r.ok) await load();
+  };
   const all = events ?? [];
   const list = all.filter((e) => f === 'All' || e.statusWord === f);
   const hero = all.find((e) => e.status === 'live') ?? all[0];
   const orgs = [...new Set(all.map((e) => e.org))];
 
   return (
-    <AdminShell nav="org" rail="Events" crumbs={['Events']}
-      aside={<Section title="Across events">
-        <Note icon="lock">Each event stands alone: a guest who attends two events keeps one CAPTURES ID but has two separate event records. Nothing crosses events.</Note>
-        <Btn href="/admin/members">Members — CAPTURES ID</Btn>
-      </Section>}>
-      <TitleBlock title="Events" sub={events ? `${orgs.join(' · ')} · ${all.length} event${all.length === 1 ? '' : 's'}` : 'Loading…'} right={<Btn kind="primary" icon="plus" href="/admin/events/new">Create event</Btn>} />
+    <AdminShell nav="org" rail="Event hub" crumbs={['Event hub']}>
+      <TitleBlock title="Event hub" sub={events ? `${orgs.join(' · ')} · ${all.length} event${all.length === 1 ? '' : 's'}` : 'Loading…'} right={staff ? <Btn kind="primary" icon="plus" href="/admin/events/new">Create event</Btn> : undefined} />
 
       {hero && (
         <Link href={ae('', hero.slug)} style={sx('background: #231F20; color: #FFFFFF; padding: 22px 24px; border-radius: 24px; display: flex; flex-wrap: wrap; gap: 24px; text-decoration: none')}>
@@ -64,14 +72,20 @@ export default function EventsOverview() {
       </div>
 
       <div style={sx('background: #FFFFFF; border-radius: 20px; padding: 14px 16px')}>
-        <Table cols="minmax(0, 1.6fr) 104px minmax(0, 1.4fr) minmax(0, 1fr) 130px minmax(0, 1.1fr)" head={['Event', 'Status', 'When', 'Where', 'Guests', 'Link']}
+        <Table cols="minmax(0, 1.6fr) 104px minmax(0, 1.4fr) minmax(0, 1fr) 118px minmax(0, 1.1fr) 176px" head={['Event', 'Status', 'When', 'Where', 'Guests', 'Link', '']}
           rows={list.map((e) => [
             <Link key="n" href={ae('', e.slug)} style={{ fontWeight: 600, color: '#231F20' }}>{e.name}</Link>,
             <Status key="s" text={e.statusWord} />, e.dateEn, <span key="w" style={{ color: '#5A5654' }}>{e.placeEn}</span>, `${n(e.registered)} registered`,
             <span key="j" title={`captures.id/e/${e.slug}`} style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>/{e.slug} · {e.isPublic ? 'public' : 'private'}</span>,
+            <span key="a" style={sx('display: flex; gap: 6px; justify-content: flex-end')}>
+              <Btn href={ae('/settings', e.slug)} style={{ height: 34, padding: '0 12px', fontSize: 13 }}>Edit</Btn>
+              {staff && e.registered === 0 && <button type="button" aria-label={`Delete ${e.name}`} onClick={() => remove(e)} style={sx('height: 34px; padding: 0 12px; background: #FFFFFF; color: #9B3B2F; border: 1px solid #9B3B2F; border-radius: 999px; font-weight: 500; font-size: 13px; cursor: pointer')}>Delete</button>}
+            </span>,
           ])} />
         {events !== null && list.length === 0 && <span style={{ fontSize: 13, color: '#5A5654' }}>No events with this status.</span>}
       </div>
+      {err && <span role="status" style={{ fontSize: 13, color: '#9B3B2F' }}>{err}</span>}
+      <Note icon="lock">Each event stands alone: a guest who attends two events keeps one CAPTURES ID but has two separate event records. Nothing crosses events. An event with guests can be deleted once its guest data is removed in Event settings → Danger zone.</Note>
     </AdminShell>
   );
 }

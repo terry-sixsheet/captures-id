@@ -111,4 +111,15 @@ img, svg { display: block; }
 /* admin */
 .admin { min-height: 100vh; display: flex; background: var(--a-bg); color: var(--a-ink); font-family: var(--font-body); }
 .admin h1, .admin h2 { font-family: var(--font-head); font-weight: 500; letter-spacing: 0; }
-@media (max-width: 900px) { .admin { flex-wrap: wrap; } .admin-side { display: none; } }
+@media (max-width: 900px) {
+  .admin { flex-wrap: wrap; align-content: flex-start; }
+  .admin-rail { width: 100% !important; height: auto !important; flex-direction: row !important; position: static !important; padding: 8px 12px !important; border-right: 0 !important; border-bottom: 1px solid #E4E1DA; }
+  .admin-rail > a:first-child { margin-bottom: 0 !important; margin-right: 8px; }
+  .admin-rail > button { margin-top: 0 !important; margin-left: auto; }
+  .admin-side { display: block !important; width: 100% !important; flex: 1 1 100% !important; height: auto !important; position: static !important; border-right: 0 !important; border-bottom: 1px solid #E4E1DA; overflow-x: auto !important; }
+  .admin-side-head { display: none !important; }
+  .admin-side-items { flex-direction: row !important; width: max-content; }
+  .admin-side-items > div { flex-direction: row !important; align-items: center; padding-bottom: 0 !important; }
+  .admin-side-items span { padding: 0 4px 0 10px !important; }
+  .admin-side-items a { white-space: nowrap; }
+}

@@ -95,15 +95,15 @@ export default function Participant360() {
   const { act } = useDemo();
   const [p, setP] = useState<Detail | null | undefined>(undefined);
   const [phone, setPhone] = useState<string | null>(null); // full number, only after "Show full number (logged)"
-  const crumbs: [string, string][] = [['Participants', ae('/participants', slug)]];
+  const crumbs: [string, string][] = [['Profiles', ae('/participants', slug)]];
 
   const load = () => fetch(`/api/admin/participants?event=${slug}&id=${id}`).then((r) => r.json()).then((r) => setP(r.ok ? r : null)).catch(() => setP(null));
   useEffect(() => { load(); }, [slug, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (p === undefined) return <AdminShell crumbs={[...crumbs, '…']} current="Participants"><Note>Loading…</Note></AdminShell>;
+  if (p === undefined) return <AdminShell crumbs={[...crumbs, '…']}><Note>Loading…</Note></AdminShell>;
   if (p === null) {
     return (
-      <AdminShell crumbs={[...crumbs, 'Not found']} current="Participants">
+      <AdminShell crumbs={[...crumbs, 'Not found']}>
         <Section title="No such participant" sub="This record is not in the event (or the guest left and their event data was removed).">
           <div><Btn href={ae('/participants', slug)}>Back to participants</Btn></div>
         </Section>
@@ -120,7 +120,7 @@ export default function Participant360() {
   const share = consentOf('share_with_brand');
 
   return (
-    <AdminShell crumbs={[...crumbs, p.nick]} current="Participants"
+    <AdminShell crumbs={[...crumbs, p.nick]}
       aside={<>
         <Section title="Common profile · CAPTURES ID" sub={p.shared ? `Shared with the brand (${share.version}) · masked for your role` : 'Not shared — the guest withdrew sharing; common fields stay hidden'}>
           <Setting label="CAPTURES ID" sub={p.otherEvents ? `Also in ${p.otherEvents} other event${p.otherEvents === 1 ? '' : 's'} — details stay in that event` : 'This is their only event'}><span style={sx('font-variant-numeric: tabular-nums; font-size: 13px')}>{p.memberCode}</span></Setting>
@@ -137,7 +137,7 @@ export default function Participant360() {
           ))}
         </Section>
         <AnswersBlock p={p} slug={slug} onSaved={load} />
-        <Section title="Profile (08)">
+        <Section title="Profile (06)">
           <Setting label="LINE follow" sub={p.line ? 'Followed' : 'Not yet'}><Chip kind={p.line ? 'ok' : 'muted'}>{p.line ? 'Yes' : 'No'}</Chip></Setting>
         </Section>
       </>}>

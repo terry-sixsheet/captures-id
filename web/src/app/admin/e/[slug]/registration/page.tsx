@@ -81,7 +81,7 @@ export default function FormBuilder() {
   const answers = (r as (Reports & { answers?: { id: string; q: string; rows: { label: string; n: number; pct: number }[] }[] }) | null)?.answers ?? [];
 
   return (
-    <AdminShell crumbs={[['Journey', ae('/journey', slug)], '02 Register']} current="Journey" stage="02"
+    <AdminShell crumbs={['Registration']}
       aside={<>
         <Stats title="How guests answered" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [
           ...answers.flatMap((a) => a.rows.slice(0, 6).map((x) => [`${a.q} · ${x.label}`, `${n(x.n)} · ${x.pct}%`, x.pct] as const)),

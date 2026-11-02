@@ -28,7 +28,7 @@ export default function GameSetup() {
   const toggleStage = (v: boolean) => save({ stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '05') : [...(j.stagesOff ?? []), '05'] });
 
   return (
-    <AdminShell crumbs={[['Journey', a('/journey')], 'Game']} current="Journey" stage="05"
+    <AdminShell crumbs={['Game setup']}
       right={<><Btn href={`/e/${slug}/games`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
       aside={<Stats title="Game so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (one game played)', n(r.perStage['05'])], ['Plays', n(r.games.plays)], ['Players', n(r.games.players)], ['Tap challenge best', n(r.games.bestTap)]] : [['Stage done', '…']]} />}>
       <TitleBlock title="05 Game — 4 game types, free play"

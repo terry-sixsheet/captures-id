@@ -50,7 +50,7 @@ export default function PointRules() {
   const preview = EARN.map((e) => ({ ...e, points: num(val(e.stage).points), cap: num(val(e.stage).cap) || null }));
 
   return (
-    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Point rules']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points')}
+    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Point rules']} subtabs={POINT_TABS} currentTab={ae('/points')}
       aside={<>
         <Stats title="Points so far" sub={`This event only · ${event.name}`} rows={r ? [
           ['Points given', n(r.points.given)],

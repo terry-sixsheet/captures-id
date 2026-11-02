@@ -9,8 +9,8 @@ type Step = { code: string; title: string; sub: string; stem?: string; dark?: bo
 const LANES: { title: string; sub: string; steps: Step[] }[] = [
   { title: '1 · Set up', sub: 'organizer, before the event', steps: [
     { code: 'E2 · E4', title: 'Event, brand, languages', sub: 'Nike Move Bangkok · TH/EN · brand layer', stem: 'E4-EventSettings' },
-    { code: 'J1', title: 'Journey', sub: '6 stages · order · on/off', stem: 'J1-Journey', dark: true },
-    { code: 'J2–J7', title: 'Stage setups', sub: 'Landing & LED · games & quiz · frames · AI worlds · games · profile', stem: 'J3-PlaySetup' },
+    { code: 'J3 · J4 · J6', title: 'Play · Captures · Online game', sub: 'Games & quiz · frames, AI, Live Gallery · games', stem: 'J3-PlaySetup', dark: true },
+    { code: 'J2', title: 'Landing page', sub: 'Landing & LED', stem: 'J2-AttractSetup' },
     { code: 'R1 · R2 · S2', title: 'Registration & consents', sub: 'Nickname, phone, distance → group & zone · 3 consents', stem: 'R1-FormBuilder' },
   ] },
   { title: '2 · Guest', sub: 'on the day, one Move Pass', steps: [

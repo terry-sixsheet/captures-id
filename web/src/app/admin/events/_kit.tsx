@@ -35,7 +35,7 @@ export function Kpis({ items }: { items: [string, ReactNode, string][] }) {
   );
 }
 
-/** Dark square with a stage code (01–08). */
+/** Dark square with a stage code (01–06). */
 export function StageNum({ code, off }: { code: string; off?: boolean }) {
   return (
     <span style={{ width: 30, height: 30, background: off ? '#F5F4EF' : '#231F20', color: off ? '#5A5654' : '#DEFF4C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums', fontSize: 12, fontWeight: 600, flex: 'none', borderRadius: 8 }}>{code}</span>

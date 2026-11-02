@@ -56,7 +56,7 @@ export default function AttractSetup() {
   const copy = () => { try { void navigator.clipboard?.writeText(link); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); };
 
   return (
-    <AdminShell crumbs={[['Journey', a('/journey')], 'Attract']} current="Journey" stage="01" right={<Btn href={`/e/${slug}`} icon="eye">Preview as guest</Btn>}>
+    <AdminShell crumbs={['Landing page']} right={<Btn href={`/e/${slug}`} icon="eye">Preview as guest</Btn>}>
       <TitleBlock title="01 Attract — landing & link"
         sub="What guests see before they join, and the link to share. Colours and cover are set in Event settings." />
       <HeadlineEditor slug={slug} />

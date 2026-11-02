@@ -73,7 +73,7 @@ export default function PlaySetup() {
   const toggleStage = (v: boolean) => save({ stagesOff: v ? (j.stagesOff ?? []).filter((c) => c !== '03') : [...(j.stagesOff ?? []), '03'] });
 
   return (
-    <AdminShell crumbs={[['Journey', a('/journey')], 'Play']} current="Journey" stage="03"
+    <AdminShell crumbs={['Play setup']}
       right={<><Btn href={`/e/${slug}/play`} icon="eye">Preview as guest</Btn>{msg && <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span>}</>}
       aside={<Stats title="Play so far" sub={r ? `${n(r.registered)} registered` : '…'} rows={r ? [['Stage done (staff QR scanned)', n(r.perStage['03'])], ['Quiz finished', n(r.quizDone)], ...r.moveTypes.map((m) => [m.type, `${m.pct}%`, m.pct] as const)] : [['Stage done', '…']]} />}>
       <TitleBlock title="03 Play — booth games, quiz, staff QR"

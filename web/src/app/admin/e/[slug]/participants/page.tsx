@@ -33,7 +33,7 @@ export default function Participants() {
     && (!needle || p.nick.toLowerCase().includes(needle) || p.contact.includes(needle) || p.passNo.toLowerCase().includes(needle) || p.passNo.toLowerCase().replace('#', '').includes(needle.replace('#', ''))));
 
   return (
-    <AdminShell crumbs={['Participants']} current="Participants"
+    <AdminShell crumbs={['Profiles']}
       aside={<>
         <Section title="Saved views" sub="Click one to filter the list">
           {([['all', 'Finished all stages', `Stages done = ${STAGE_LIST.length}`, stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (
@@ -43,7 +43,7 @@ export default function Participants() {
           ))}
         </Section>
       </>}>
-      <TitleBlock title="Participants"
+      <TitleBlock title="Profiles"
         sub={<><b style={{ color: '#231F20', fontWeight: 600 }}>{n(stats.total)}</b> with a {passName} · {n(stats.finishedAll)} finished all stages · contact details masked unless your role allows them</>}
         right={<Btn href={ae('/reports/export', slug)} icon="download">Export</Btn>} />
       <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>

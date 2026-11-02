@@ -88,17 +88,17 @@ async function couponEventSlug(code: string) {
   return cc?.coupon.event.slug ?? '';
 }
 /** Admin actions that only CAPTURES staff may run (not an event team). */
-const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.event.delete', 'admin.member.reveal']);
+const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.event.delete', 'admin.member.reveal', 'admin.staff.save', 'admin.staff.remove']);
 
 export async function run(a: Action): Promise<ActionResult> {
   const memberId = await currentMemberId();
   // admin side: a signed-in staff member allowed on this event; their name goes in the audit log
-  let actor = '';
+  let actor = '', actorId = '';
   if (a.type.startsWith('admin.') || a.type === 'code.used') {
     const slug = 'slug' in a ? a.slug : a.type === 'code.used' ? await couponEventSlug(a.code) : null;
     const r = await staffFor(slug, CAPTURES_ONLY.has(a.type));
     if ('error' in r) return fail(r.error);
-    actor = r.staff.name;
+    actor = r.staff.name; actorId = r.staff.id;
   }
   const need = () => { if (!memberId) throw new Error('sign in first'); return memberId; };
 
@@ -389,6 +389,31 @@ export async function run(a: Action): Promise<ActionResult> {
       const phone = await revealMemberPhone(a.id, actor);
       return phone ? ok({ phone }) : fail('member');
     }
+    case 'admin.staff.save': {
+      const s = a.staff;
+      const email = s.email.trim().toLowerCase(), name = s.name.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter a work email');
+      if (!name) return fail('Enter a name');
+      if (s.role !== 'captures' && s.role !== 'event') return fail('role');
+      if (s.id === actorId && s.role !== 'captures') return fail('You cannot take away your own CAPTURES access');
+      const events = s.role === 'captures' ? [] : (await db.event.findMany({ where: { slug: { in: s.events } }, select: { slug: true } })).map((e) => e.slug);
+      if (s.role === 'event' && !events.length) return fail('Pick at least one event');
+      const same = await db.staff.findUnique({ where: { email } });
+      if (same && same.id !== s.id) return fail('This email is already on the team');
+      if (s.id && !(await db.staff.findUnique({ where: { id: s.id } }))) return fail('staff');
+      const data = { email, name, role: s.role, events };
+      if (s.id) await db.staff.update({ where: { id: s.id }, data }); else await db.staff.create({ data });
+      await db.auditLog.create({ data: { actor, action: 'admin.staff.save', detail: { email, role: s.role, events, what: `${s.id ? 'Changed' : 'Added'} team account ${email}` } } });
+      return ok();
+    }
+    case 'admin.staff.remove': {
+      if (a.id === actorId) return fail('You cannot remove yourself');
+      const s = await db.staff.findUnique({ where: { id: a.id } });
+      if (!s) return fail('staff');
+      await db.staff.delete({ where: { id: s.id } }); // their sign-in goes with it
+      await db.auditLog.create({ data: { actor, action: 'admin.staff.remove', detail: { email: s.email, what: `Removed team account ${s.email}` } } });
+      return ok();
+    }
     case 'admin.journey.save': {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       if (!event) return fail('event');
@@ -470,6 +495,7 @@ export async function run(a: Action): Promise<ActionResult> {
       if (!event) return fail('event');
       if (event._count.participations > 0) return fail('guests have joined — delete their data first');
       await db.event.delete({ where: { id: event.id } }); // its rules, coupons and sessions go with it; the audit log stays
+      for (const s of await db.staff.findMany({ where: { events: { has: a.slug } } })) await db.staff.update({ where: { id: s.id }, data: { events: s.events.filter((x) => x !== a.slug) } });
       await db.auditLog.create({ data: { actor, action: 'admin.event.delete', detail: { slug: a.slug, what: `Deleted the event “${event.name}”` } } });
       return ok();
     }

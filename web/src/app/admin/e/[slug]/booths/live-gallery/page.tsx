@@ -54,7 +54,7 @@ export default function LiveGallery() {
   );
 
   return (
-    <AdminShell crumbs={['Live Gallery']} current="Live Gallery"
+    <AdminShell crumbs={['Live Gallery']}
       right={<span style={sx('display: inline-flex; align-items: center; gap: 6px; color: #5A5654')}><Icon name="lock" size={13} />Approve, hide and export are logged · Event Admin, Organizer</span>}
       aside={
         <section aria-label="Slideshow list" style={sx('background: #FFFFFF; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden')}>

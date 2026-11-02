@@ -37,7 +37,7 @@ export default function Redemptions() {
   const markUsed = async (c: string) => { await act({ type: 'code.used', code: c }); await load(); };
 
   return (
-    <AdminShell crumbs={['Coupon check']} current="Coupon check"
+    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Coupon check']} subtabs={POINT_TABS} currentTab={ae('/points/redemptions')}
       aside={<Stats title="Codes" rows={[['Issued', String(stats.issued)], ['Used', `${stats.used}${stats.issued ? ` · ${Math.round(100 * stats.used / stats.issued)}%` : ''}`, stats.issued ? Math.round(100 * stats.used / stats.issued) : 0], ['Unused', String(stats.unused)], ['Expired', '0']]} />}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."

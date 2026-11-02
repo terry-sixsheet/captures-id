@@ -32,13 +32,13 @@ export default function MainCover() {
       </div>
       <H2>Where things live</H2>
       <div style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px')}>
-        <Box title="Organization rail"><Lines items={['Events — all events, create (E1, E2)', 'Booths — device registry (B1)', 'Members — CAPTURES ID profiles, CAPTURES staff only (A1)', 'Settings — team, consent, integrations (S1–S3)']} /></Box>
+        <Box title="Organization rail"><Lines items={['Event hub — every event: create, edit, delete (E1, E2)', 'Users — guests (A1) and the team (A3), CAPTURES staff only']} /></Box>
         <Box title="Event workspace (sidebar)">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {([['E3-EventOverview', 'E3', 'Overview'], ['R1-FormBuilder', 'R1', 'Registration'], ['J1-Journey', 'J1', 'Journey'], ['B2-BoothAssignment', 'B2', 'Booths & Media'],
-              ['W1-PointRules', 'W1', 'Points & coupons'], ['R3-Participants', 'R3', 'Participants'], ['D1-EventDashboard', 'D1', 'Reports'], ['E4-EventSettings', 'E4', 'Event settings']] as const).map(([s, c, l]) => <LinkChip key={c} stem={s} code={c} label={l} />)}
+            {([['E3-EventOverview', 'E3', 'Overview'], ['J3-PlaySetup', 'J3', 'Play · offline'], ['J4-CaptureSetup', 'J4', 'Captures'], ['J6-GameSetup', 'J6', 'Online game'],
+              ['R3-Participants', 'R3', 'CRM'], ['R1-FormBuilder', 'R1', 'Registration'], ['W1-PointRules', 'W1', 'Points & coupons'], ['E4-EventSettings', 'E4', 'Event settings']] as const).map(([s, c, l]) => <LinkChip key={c} stem={s} code={c} label={l} />)}
           </div>
-          <Lines items={['Journey replaces the old Quests list: the 6 stages, each with its setup.']} />
+          <Lines items={['Each event has four big parts: Play (offline), Captures, Online game and CRM. Event setup holds the rest.']} />
         </Box>
         <Box title="Staff screens">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

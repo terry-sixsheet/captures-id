@@ -12,7 +12,7 @@ export function useAe() {
   return (path = '') => ae(path, slug);
 }
 
-/** J1 rows: code, stage, campaign name, what the guest does, done when, setup path, setup label, can be turned off (04 Capture and 06 Profile are tabs — always on). */
+/** The stages (Overview): code, stage, campaign name, what the guest does, done when, setup path, setup label, can be turned off (04 Capture and 06 Profile are tabs — always on). */
 export const J_STAGES: { code: string; stage: string; name: string; does: string; doneWhen: string; setup: string; setupLabel: string; canOff: boolean }[] = [
   { code: '01', stage: 'Attract', name: 'Enter the Nike world', does: 'Landing page + LED portal (K1) · no logic', doneWhen: 'Event opened (joined)', setup: '/journey/attract', setupLabel: 'Landing & link', canOff: false },
   { code: '02', stage: 'Register', name: 'Create your Move Pass', does: 'CAPTURES ID sign-in + this event’s questions + consents · pass by SMS', doneWhen: 'Pass issued', setup: '/registration', setupLabel: 'Questions', canOff: false },

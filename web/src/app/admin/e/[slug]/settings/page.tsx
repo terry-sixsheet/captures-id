@@ -46,11 +46,11 @@ export default function EventSettings() {
   const set = (k: keyof EventPatch) => (v: string) => { setMsg(''); setDraft((d) => ({ ...d, [k]: v })); };
   const dirty = Object.keys(draft).length > 0;
 
-  if (!ev) return <AdminShell crumbs={['Event settings']} current="Event settings"><Note>Loading…</Note></AdminShell>;
+  if (!ev) return <AdminShell crumbs={['Event settings']}><Note>Loading…</Note></AdminShell>;
   const ended = ev.status === 'ended';
 
   return (
-    <AdminShell crumbs={['Event settings']} current="Event settings"
+    <AdminShell crumbs={['Event settings']}
       aside={<Section title="Change log" sub="This event · from the audit log">
         {ev.log.length ? ev.log.map((l, i) => <Setting key={i} label={l.time} sub={l.what}><Chip kind="muted">{l.who}</Chip></Setting>) : <Note>No changes logged yet. Saving settings, point rules or a Live Gallery review writes a line here.</Note>}
       </Section>}>

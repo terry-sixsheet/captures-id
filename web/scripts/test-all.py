@@ -70,14 +70,14 @@ def api_tests(p):
     me = fah.ctx.get('/api/admin/me').json()
     check(me['ok'] and me['staff']['name'] == 'Fah J.' and me['staff']['role'] == 'event', 'A2: event team member signed in')
     check(fah.ctx.get(f'/api/admin/participants?event={NIKE}').status == 200 and fah.ctx.get(f'/api/admin/participants?event={KIN}').status == 403, 'A2: an event team opens its event, not another (403)')
-    check(fah.ctx.get('/api/admin/members').status == 403, 'A2: Members (A1) is CAPTURES staff only')
+    check(fah.ctx.get('/api/admin/members').status == 403 and fah.ctx.get('/api/admin/team').status == 403, 'A2: Users (guests and team) is CAPTURES staff only')
     check([e['slug'] for e in fah.ctx.get('/api/admin/events').json()['events']] == [NIKE], 'A2: the events list shows only their events')
     r = fah.act(type='admin.event.purge', slug=NIKE, confirm='x')
     check(not r['ok'] and r['error'] == 'CAPTURES staff only', 'A2: deleting event data is CAPTURES staff only')
     r = fah.act(type='staff.signOut')
     check(r['ok'] and fah.ctx.get('/api/admin/me').status == 401, 'A2: sign out ends the staff session')
     krit = Staff(p)
-    check(krit.ctx.get('/api/admin/members').status == 200 and len(krit.ctx.get('/api/admin/events').json()['events']) >= 3, 'A2: CAPTURES staff open every event and Members')
+    check(krit.ctx.get('/api/admin/members').status == 200 and len(krit.ctx.get('/api/admin/events').json()['events']) >= 3, 'A2: CAPTURES staff open every event and Users')
     check(krit.state()['signedIn'] is False, 'A2: a staff sign-in is not a guest sign-in')
 
     # --- sign-in codes and a new CAPTURES ID
@@ -522,6 +522,18 @@ def api_tests(p):
     check(ga['lastExport'] and ga['lastExport']['rows'] >= 1, 'B6: shows the last projector export')
 
     # --- A1 members, D2 media
+    team = admin.ctx.get('/api/admin/team').json()
+    me_row = next(x for x in team['rows'] if x['email'] == 'krit@captures.co')
+    r = admin.act(type='admin.staff.remove', id=me_row['id'])
+    check(not r['ok'], 'A3: you cannot remove yourself')
+    r = admin.act(type='admin.staff.save', staff={**me_row, 'role': 'event', 'events': [NIKE]})
+    check(not r['ok'], 'A3: you cannot take away your own CAPTURES access')
+    r = admin.act(type='admin.staff.save', staff={'email': 'krit@captures.co', 'name': 'Copy', 'role': 'event', 'events': [NIKE]})
+    check(not r['ok'], 'A3: an email can be on the team only once')
+    r = admin.act(type='admin.staff.save', staff={'email': 'not-an-email', 'name': 'X', 'role': 'event', 'events': [NIKE]})
+    check(not r['ok'], 'A3: a work email is needed')
+    fin = admin.ctx.get(f'/api/admin/reports?event={NIKE}').json()['finishedAll']
+    check(next(e for e in admin.ctx.get('/api/admin/events').json()['events'] if e['slug'] == NIKE)['finishedAll'] == fin and admin.ctx.get(f'/api/admin/participants?event={NIKE}').json()['stats']['finishedAll'] == fin, f'Finished all stages: Event hub, Overview and Profiles agree ({fin})')
     mem = admin.ctx.get('/api/admin/members').json()
     bestrow = next((m for m in mem['rows'] if m['cid'] == 'CAP-7K2M-Q9X4'), None)
     check(mem['ok'] and bestrow and bestrow['phone'] == '081-•••-4821' and any(e['slug'] == NIKE for e in bestrow['events']), 'A1: members from the database, phone masked, events joined')
@@ -828,16 +840,16 @@ def ui_tests(p):
         pg2.goto(BASE + '/admin/e/nike-move-bkk/reports', wait_until='networkidle'); pg2.locator('main').first.wait_for()
         pg2.wait_for_function("!document.querySelector('main').innerText.includes('Registered\\n…')", timeout=20000)   # the KPI shows … until the counts arrive
         check('Registered' in pg2.locator('main').inner_text(), 'D1: dashboard numbers loaded from the database')
-        # J1: turn 05 Game off → the guest's Quest map loses it; back on → it returns
-        pg2.goto(BASE + '/admin/e/nike-move-bkk/journey', wait_until='networkidle'); pg2.locator('main').first.wait_for(); pg2.wait_for_timeout(300)
+        # Game setup: turn 05 Game off → the guest's Quest map loses it and Overview says so; back on → it returns
+        pg2.goto(BASE + '/admin/e/nike-move-bkk/journey/game', wait_until='networkidle'); pg2.get_by_role('switch', name='05 Game on').wait_for(timeout=15000)
         with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='05 Game on').click()
         pg2.wait_for_timeout(200)
         goto(pg, E + '/quests')
-        check('Move & play' not in body(), 'J1 → P4: a stage turned off disappears from the guest Quest map')
+        check('Move & play' not in body(), 'Game setup → P4: a stage turned off disappears from the guest Quest map')
         with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('switch', name='05 Game on').click()
         pg2.wait_for_timeout(200)
         goto(pg, E + '/quests')
-        check('Move & play' in body(), 'J1 → P4: turned back on, it is back')
+        check('Move & play' in body(), 'Game setup → P4: turned back on, it is back')
         # B6: approve all waiting works from the page
         pg2.goto(BASE + '/admin/e/nike-move-bkk/booths/live-gallery', wait_until='networkidle'); pg2.locator('main').first.wait_for(); pg2.wait_for_timeout(400)
         check('Slideshow list' in pg2.locator('main').inner_text(), 'B6: Live Gallery review loads from the database')
@@ -847,7 +859,7 @@ def ui_tests(p):
     def admin_pages():
         bad = []
         A = '/admin/e/nike-move-bkk'
-        paths = ['/admin', '/admin/overview', '/admin/events', '/admin/events/new', '/admin/members', A, A + '/registration', A + '/participants', A + '/journey',
+        paths = ['/admin', '/admin/overview', '/admin/events', '/admin/events/new', '/admin/members', '/admin/members/team', A, A + '/registration', A + '/participants',
                  A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/game', A + '/booths/sessions', A + '/booths/live-gallery',
                  A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/points/redemptions', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings',
                  '/booth/attract', '/booth/game']
@@ -862,24 +874,58 @@ def ui_tests(p):
     def admin_ux():
         A = '/admin/e/nike-move-bkk'
         pg2 = staff_page(b); pg2.set_viewport_size({'width': 1366, 'height': 900})
-        for old, new in [(A + '/registration/pass', '/settings'), (A + '/settings/look', '/settings'), (A + '/journey/profile', '/journey'), (A + '/journey/ai', '/journey/capture')]:
+        for old, new in [(A + '/registration/pass', '/settings'), (A + '/settings/look', '/settings'), (A + '/journey/profile', ''), (A + '/journey', ''), (A + '/journey/ai', '/journey/capture')]:
             pg2.goto(BASE + old, wait_until='networkidle')
-            check(pg2.url.endswith(A + new), f'Merged page {old.split(A)[1]} → {new}')
-        pg2.goto(BASE + A + '/registration', wait_until='networkidle'); pg2.get_by_role('group', name='Set up').wait_for(timeout=15000)
-        groups = [pg2.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results')]
-        check(groups == [1, 1, 1], 'Sidebar grouped: Set up · Event day · Results')
-        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Journey', '02 Register lives in Journey (sidebar)')
-        check(pg2.get_by_role('tab', name='Register').count() == 1 and pg2.get_by_role('tab', name='Game').count() == 1 and pg2.get_by_role('tab', name='Profile').count() == 0 and pg2.get_by_role('tab', name='AI').count() == 0 and pg2.get_by_role('tab', name='Live Gallery').count() == 0, 'Stage tabs 01–05: no AI or Live Gallery tab, they live in 04 Capture')
+            check(pg2.url.endswith(A + new), f'Merged page {old.split(A)[1]} → {new or "Overview"}')
+        pg2.goto(BASE + A + '/registration', wait_until='networkidle'); pg2.get_by_role('group', name='CRM').wait_for(timeout=15000)
+        side = pg2.locator('nav[aria-label="Event workspace"]')
+        groups = [side.get_by_role('group', name=g).count() for g in ('Play · offline', 'Captures', 'Online game', 'CRM', 'Event setup')]
+        check(groups == [1, 1, 1, 1, 1], 'Sidebar grouped: Play · Captures · Online game · CRM · Event setup')
+        check(side.locator('[aria-current=page]').inner_text() == 'Registration', 'Registration is its own item under Event setup')
+        for group, items in [('Play · offline', ['Play setup', 'Play Booth staff']), ('Captures', ['Capture setup', 'Live Gallery', 'Booth sessions', 'Media gallery']), ('Online game', ['Game setup']), ('CRM', ['Profiles', 'Reports', 'Export'])]:
+            check(all(side.get_by_role('group', name=group).get_by_role('link', name=i, exact=True).count() == 1 for i in items), f'{group}: {", ".join(items)}')
+        check(pg2.get_by_role('tablist', name='Stages').count() == 0, 'No stage tabs: the sidebar does that job now')
+        for path, item in [('/journey/capture', 'Capture setup'), ('/reports/media', 'Media gallery'), ('/reports/export', 'Export'), ('/reports', 'Reports'), ('/points/coupons', 'Points & coupons')]:
+            pg2.goto(BASE + A + path, wait_until='networkidle'); side.locator('[aria-current=page]').wait_for(timeout=15000)
+            check(side.locator('[aria-current=page]').inner_text() == item, f'{path} lights up {item}')
         pg2.goto(BASE + A + '/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
-        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Coupon check', 'Coupon check is an event-day item')
+        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Points & coupons' and pg2.get_by_role('tab', name='Coupon check').count() == 1, 'Coupon check is a tab of Points & coupons')
         check(pg2.get_by_role('link', name='Export CSV').evaluate('e => !!e.getAttribute("href")') and pg2.evaluate("performance.getEntriesByType('resource').filter(r => r.name.includes('/api/admin/export')).length") == 0, 'Opening the page runs no export; only a click does')
         rows = pg2.locator('main [role=row]').count()
         check(rows <= 21, f'Coupon check shows the newest 20 first ({rows - 1} rows)')
         pg2.get_by_role('button', name='Used', exact=False).last.click(); pg2.wait_for_timeout(200)
         check(all('Used' in pg2.locator('main [role=row]').nth(i).inner_text() for i in range(1, min(4, pg2.locator('main [role=row]').count()))), 'Coupon check: filter "Used" shows used codes only')
-        pg2.goto(BASE + A + '/journey', wait_until='networkidle'); sw = pg2.get_by_role('switch', name='05 Game on'); sw.wait_for(timeout=15000)
+        pg2.goto(BASE + A + '/journey/game', wait_until='networkidle'); sw = pg2.get_by_role('switch', name='05 Game on'); sw.wait_for(timeout=15000)
         box = sw.bounding_box(); main = pg2.locator('main').bounding_box()
-        check(box and box['x'] + box['width'] <= main['x'] + main['width'] and box['x'] + box['width'] <= 1366, 'J1: the stage switch is fully visible at 1366 px')
+        check(box and box['x'] + box['width'] <= main['x'] + main['width'] and box['x'] + box['width'] <= 1366, 'Game setup: the stage switch is fully visible at 1366 px')
+        # Event hub: create → edit link → delete from the list
+        hub_slug = pg2.request.post(BASE + '/api/act', data={'type': 'admin.event.create', 'event': {'name': f'Hub test {STAMP}', 'brand': 'Tester', 'look': {}}}).json()['slug']
+        pg2.goto(BASE + '/admin/events', wait_until='networkidle'); row = pg2.get_by_role('button', name=f'Delete Hub test {STAMP}'); row.wait_for(timeout=15000)
+        check(pg2.get_by_role('link', name='Create event').count() == 1 and pg2.locator(f'a[href="/admin/e/{hub_slug}/settings"]').count() == 1, 'Event hub: Create, and Edit opens the event settings')
+        check(pg2.get_by_role('button', name='Delete Nike Move Bangkok').count() == 0, 'Event hub: an event with guests has no Delete button')
+        pg2.once('dialog', lambda d: d.accept())
+        with pg2.expect_response(lambda r: '/api/act' in r.url): row.click()
+        pg2.get_by_role('button', name=f'Delete Hub test {STAMP}').wait_for(state='detached', timeout=15000)
+        check(not any(e['slug'] == hub_slug for e in pg2.request.get(BASE + '/api/admin/events').json()['events']), 'Event hub: Delete removes an event nobody joined')
+        # Users → Team: add an event-team account in the form, it can sign in to that event only, then remove it
+        mail = f'team-{STAMP}@example.test'
+        pg2.goto(BASE + '/admin/members/team', wait_until='networkidle'); pg2.get_by_label('Work email').wait_for(timeout=15000)
+        check(pg2.get_by_role('tab', name='Guests').count() == 1 and 'krit@captures.co' in pg2.locator('main').inner_text(), 'A3: Users has Guests and Team tabs; the team list loads')
+        pg2.get_by_label('Name').fill('Team Tester'); pg2.get_by_label('Work email').fill(mail)
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Add to team').click()
+        pg2.get_by_text('Pick at least one event').wait_for(timeout=15000)
+        check(True, 'A3: an event-team account needs at least one event')
+        pg2.get_by_role('group', name='Events').get_by_label('Nike Move Bangkok').check()
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Add to team').click()
+        pg2.get_by_role('button', name='Remove Team Tester').wait_for(timeout=15000)
+        pt = staff_page(b, mail)
+        check(pt.request.get(BASE + '/api/admin/me').json()['staff']['role'] == 'event' and pt.request.get(BASE + f'/api/admin/events?event={NIKE}').status == 200 and pt.request.get(BASE + '/api/admin/events?event=kinetic-night-run').status == 403, 'A3: the new account signs in and opens only its event')
+        check(pg2.get_by_role('button', name='Remove Krit C.').count() == 0, 'A3: you cannot remove yourself')
+        pg2.once('dialog', lambda d: d.accept())
+        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Remove Team Tester').click()
+        pg2.get_by_role('button', name='Remove Team Tester').wait_for(state='detached', timeout=15000)
+        check(pt.request.get(BASE + '/api/admin/me').status != 200, 'A3: a removed account is signed out at once')
+        pt.close()
         pg2.goto(BASE + A + '/journey/play', wait_until='networkidle'); pg2.get_by_test_id('quiz-question').first.wait_for(timeout=15000)
         check(pg2.get_by_test_id('quiz-question').count() == 4 and 'fixed for Phase 1' not in pg2.locator('main').inner_text(), 'J3: the quiz is editable on screen')
         pg2.get_by_label('Quiz question 1', exact=True).fill('คำถามทดสอบ?')
@@ -934,7 +980,9 @@ def ui_tests(p):
         pg2.close()
         pf = staff_page(b, 'fah.j@nike.example')
         pf.goto(BASE + '/admin/e/kinetic-night-run/participants', wait_until='networkidle'); pf.get_by_text('This event is not yours').wait_for(timeout=15000)
-        check(pf.get_by_label('Members').count() == 0, 'A2: an event team sees "not yours" on another event, and no Members in the rail')
+        check(pf.get_by_label('Users').count() == 0, 'A2: an event team sees "not yours" on another event, and no Users in the rail')
+        pf.goto(BASE + '/admin/events', wait_until='networkidle'); pf.get_by_role('link', name='Edit').first.wait_for(timeout=15000)
+        check(pf.get_by_role('link', name='Create event').count() == 0, 'A2: an event team has no Create event button')
         pf.close()
     section('A2 team sign-in', team_sign_in)
 

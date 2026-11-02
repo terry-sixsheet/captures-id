@@ -1,10 +1,11 @@
 'use client';
-/** A1 — Members: everyone with a CAPTURES ID, from the database (GET /api/admin/members). CAPTURES staff only — no team sign-in yet. Design: design/project/A1-Members.dc.html */
+/** A1 — Users · Guests: everyone with a CAPTURES ID, from the database (GET /api/admin/members). CAPTURES staff only. Design: design/project/A1-Members.dc.html */
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { HeadRow, Status } from '@/app/admin/events/_kit';
+import { USER_TABS } from './tabs';
 
 const COLS = '1fr 1.2fr 1fr 2.2fr 40px 1fr';
 type Ev = { slug: string; name: string; date: string; status: string; participationId: string; passNo: string; share: boolean; marketing: boolean; shareVersion: string; mktVersion: string };
@@ -49,12 +50,12 @@ export default function Members() {
   ) : undefined;
 
   return (
-    <AdminShell nav="org" rail="Members" crumbs={['Members']} aside={aside}>
-      <TitleBlock title="Members — CAPTURES ID"
-        sub="Everyone with a CAPTURES ID, across all events. The common profile lives here; each event keeps its own answers, results and consents. Only CAPTURES staff see this page — brand teams see their own event’s participants (R3)."
+    <AdminShell nav="org" rail="Users" crumbs={['Users']} subtabs={USER_TABS} currentTab="/admin/members" aside={aside}>
+      <TitleBlock title="Users — guests"
+        sub="Everyone with a CAPTURES ID, across all events. The common profile lives here; each event keeps its own answers, results and consents. Only CAPTURES staff see this page — brand teams see their own event’s profiles."
         right={<Chip kind="ink">CAPTURES staff only</Chip>} />
       <div style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px')}>
-        {([['Members', n(stats.total), 'all time'], ['New this week', n(stats.newThisWeek), 'signed up in 7 days'], ['In 2+ events', n(stats.inTwo), stats.total ? `${Math.round((100 * stats.inTwo) / stats.total)}% come back` : ''], ['Deleted this month', n(stats.deletedThisMonth), 'by the member (H8)']] as [string, string, string][]).map(([l, v, s]) => (
+        {([['Guests', n(stats.total), 'all time'], ['New this week', n(stats.newThisWeek), 'signed up in 7 days'], ['In 2+ events', n(stats.inTwo), stats.total ? `${Math.round((100 * stats.inTwo) / stats.total)}% come back` : ''], ['Deleted this month', n(stats.deletedThisMonth), 'by the member (H8)']] as [string, string, string][]).map(([l, v, s]) => (
           <div key={l} style={sx('background: #FFFFFF; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px')}>
             <span style={{ fontSize: 12, color: '#5A5654' }}>{l}</span>
             <b style={sx('font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600')}>{rows ? v : '…'}</b>
@@ -62,18 +63,18 @@ export default function Members() {
           </div>
         ))}
       </div>
-      <Section title="All members" sub="Search by nickname, phone or CAPTURES ID. Showing a full phone number is logged." num={1}>
+      <Section title="All guests" sub="Search by nickname, phone or CAPTURES ID. Showing a full phone number is logged." num={1}>
         <label style={sx('display: flex; flex-direction: column; gap: 4px; max-width: 360px')}>
           <span style={{ fontSize: 12, color: '#5A5654' }}>Search</span>
           <span style={sx('height: 42px; padding: 0 12px; border: 1px solid #E4E1DA; border-radius: 14px; background: #F5F4EF; display: flex; align-items: center; gap: 8px; color: #5A5654')}>
             <Icon name="eye" size={14} />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nickname, phone or CAP-…" aria-label="Search members"
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nickname, phone or CAP-…" aria-label="Search guests"
               style={sx('flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; font-size: 13px; color: #231F20; outline: none')} />
           </span>
         </label>
         <div style={{ overflowX: 'auto' }}>
           <div style={{ minWidth: 640 }}>
-            <HeadRow cols={COLS} labels={['Member', 'CAPTURES ID', 'Phone', 'Events', '#', 'Since']} style={{ paddingTop: 6, paddingBottom: 6 }} />
+            <HeadRow cols={COLS} labels={['Guest', 'CAPTURES ID', 'Phone', 'Events', '#', 'Since']} style={{ paddingTop: 6, paddingBottom: 6 }} />
             {list.map((r) => {
               const on = r.id === m?.id;
               return (
@@ -89,7 +90,7 @@ export default function Members() {
               );
             })}
             {rows === null && <Note>Loading…</Note>}
-            {rows !== null && list.length === 0 && <Note>No member matches.</Note>}
+            {rows !== null && list.length === 0 && <Note>No guest matches.</Note>}
           </div>
         </div>
         <span style={{ display: 'none' }}><Status text="Active" /></span>

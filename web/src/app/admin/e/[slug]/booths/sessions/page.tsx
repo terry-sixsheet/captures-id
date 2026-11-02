@@ -24,7 +24,7 @@ export default function CaptureSessions() {
   const rows = (all ?? []).filter((s) => f.Status === 'All' || s.status.startsWith(f.Status));
 
   return (
-    <AdminShell crumbs={['Booth sessions']} current="Booth sessions"
+    <AdminShell crumbs={['Booth sessions']}
       aside={<>
         <Section title="Waiting to be claimed" sub="Phone number typed at the booth (H10)">
           <Setting label="Held sessions" sub="Photos + points arrive when the owner claims with an SMS code; dropped after 7 days"><Chip kind={stats.waitingClaim ? 'warn' : 'muted'}>{n(stats.waitingClaim)}</Chip></Setting>

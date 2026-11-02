@@ -1,10 +1,10 @@
 'use client';
-/** Small building blocks shared by the Journey (J1–J7) and Booths & Media (B1–B7) admin pages. Ported from design/tools/stages.py + admin2.py. */
+/** Small building blocks shared by the stage setup (J2–J6) and booth (B5–B7) admin pages. Ported from design/tools/stages.py + admin2.py. */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { sx } from '@/lib/sx';
 import { Btn, Chip, Icon, INK, LINE, MUTED, MUTED2, VOLT } from '@/components/admin/ui';
 
-/** Dark square with the stage code (01–08). */
+/** Dark square with the stage code (01–06). */
 export function StageCode({ code, dim }: { code: string; dim?: boolean }) {
   return (
     <span style={sx(`width: 34px; height: 34px; border-radius: 10px; background: ${INK}; color: ${VOLT}; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; flex: none`, { opacity: dim ? 0.45 : 1 })}>{code}</span>

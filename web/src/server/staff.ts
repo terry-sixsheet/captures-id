@@ -1,6 +1,6 @@
 /**
  * Team sign-in (A2): cookie cid_staff (12 hours), separate from the guest's cid_session, so one browser can be both.
- * CAPTURES staff open every event and Members (A1); an event team member opens only the events in Staff.events.
+ * CAPTURES staff open every event and Users (A1, A3); an event team member opens only the events in Staff.events.
  * Every admin API route and admin action asks here first (`gate`, `staffFor`).
  */
 import { NextResponse } from 'next/server';

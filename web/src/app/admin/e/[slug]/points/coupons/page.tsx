@@ -51,7 +51,7 @@ export default function Coupons() {
   const lowest = [...shown].sort((a, b) => a.left / a.stock - b.left / b.stock)[0];
 
   return (
-    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Coupons']} current="Points & coupons" subtabs={POINT_TABS} currentTab={ae('/points/coupons')}
+    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Coupons']} subtabs={POINT_TABS} currentTab={ae('/points/coupons')}
       aside={<>
         <Stats title="Coupons" sub={`This event only · ${event.name}`}
           rows={[['Showing to guests', `${shown.length} of ${coupons.length}`], ['Left in stock', String(shown.reduce((s, c) => s + c.left, 0))], ['Lowest stock', lowest ? `${lowest.th} · ${lowest.left} left` : '—']]} />
