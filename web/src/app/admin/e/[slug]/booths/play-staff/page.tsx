@@ -66,7 +66,7 @@ export default function PlayBoothStaff() {
     <div className="desk-bg">
       <div className="phone" style={{ background: '#F5F4EF', color: '#231F20' }}>
         <div style={sx('padding: 20px 20px 14px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid #E4E1DA')}>
-          <Link href={a('/booths/sessions')} style={sx('font-size: 12px; color: #5A5654; text-decoration: none; min-height: 24px; display: inline-flex; align-items: center')}>← Booths & Media</Link>
+          <Link href={a('/journey/play')} style={sx('font-size: 12px; color: #5A5654; text-decoration: none; min-height: 24px; display: inline-flex; align-items: center')}>← Play setup</Link>
           <div style={sx('display: flex; justify-content: space-between; align-items: flex-end; gap: 10px')}>
             <div style={sx('display: flex; flex-direction: column; gap: 2px')}><span style={sx(EYEBROW)}>Play Booth · 03 Play</span><span style={sx('font-size: 18px; font-weight: 600')}>{ev?.name ?? '…'}</span></div>
             <div style={sx('display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: #5A5654; text-align: right')}>

@@ -50,7 +50,7 @@ export default function Members() {
   ) : undefined;
 
   return (
-    <AdminShell nav="org" rail="Users" crumbs={['Users']} subtabs={USER_TABS} currentTab="/admin/members" aside={aside}>
+    <AdminShell nav="org" rail="Users" staffOnly crumbs={['Users']} subtabs={USER_TABS} currentTab="/admin/members" aside={aside}>
       <TitleBlock title="Users — guests"
         sub="Everyone with a CAPTURES ID, across all events. The common profile lives here; each event keeps its own answers, results and consents. Only CAPTURES staff see this page — brand teams see their own event’s profiles."
         right={<Chip kind="ink">CAPTURES staff only</Chip>} />

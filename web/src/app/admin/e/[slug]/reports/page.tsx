@@ -26,7 +26,7 @@ export default function EventDashboard() {
         <Section title="Booths" sub="Booth codes reported by the booth software · online status comes with Phase 1">
           {r && r.booths.length === 0 && <Note>No booth session yet.</Note>}
           {(r?.booths ?? []).map((b) => <Setting key={b.code} label={b.code} sub={`${n(b.sessions)} session${b.sessions === 1 ? '' : 's'}${b.held ? ` · ${b.held} waiting to be claimed` : ''} · last ${b.last}`}><Chip kind="ink">{n(b.sessions)}</Chip></Setting>)}
-          <Btn icon="booth" href={ae('/booths/sessions', slug)}>Booths & Media</Btn>
+          <Btn icon="booth" href={ae('/booths/sessions', slug)}>Booth sessions</Btn>
         </Section>
         <Section title="Definitions">
           <Note>Registered = passes issued for this event. A stage is done as shown on Overview. Guests can do 03–05 in any order, so stages don’t add up like a classic funnel. Every number on this page is counted from the database.</Note>

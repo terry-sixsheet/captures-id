@@ -43,6 +43,18 @@
         "start"
       ],
       "port": 3000
+    },
+    {
+      "name": "web-prod-3100",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "web/node_modules/next/dist/bin/next",
+        "start",
+        "web",
+        "-p",
+        "3100"
+      ],
+      "port": 3100
     }
   ]
 }

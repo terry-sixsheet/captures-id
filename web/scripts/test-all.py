@@ -983,6 +983,12 @@ def ui_tests(p):
         check(pf.get_by_label('Users').count() == 0, 'A2: an event team sees "not yours" on another event, and no Users in the rail')
         pf.goto(BASE + '/admin/events', wait_until='networkidle'); pf.get_by_role('link', name='Edit').first.wait_for(timeout=15000)
         check(pf.get_by_role('link', name='Create event').count() == 0, 'A2: an event team has no Create event button')
+        for path in ('/admin/members', '/admin/members/team', '/admin/events/new'):
+            pf.goto(BASE + path, wait_until='networkidle'); pf.get_by_text('For CAPTURES staff only').wait_for(timeout=15000)
+        check(True, 'A2: Users and Create event tell an event team they are for CAPTURES staff only')
+        rows = pf.request.get(BASE + f'/api/admin/redemptions?event={NIKE}').json()['rows']
+        hidden = {p['nick'] for p in pf.request.get(BASE + f'/api/admin/participants?event={NIKE}').json()['rows']} >= {r['guest'] for r in rows} - {'Guest', 'Guest left the event'}
+        check(hidden, 'W3: Coupon check shows a nickname only for guests who share it with the brand')
         pf.close()
     section('A2 team sign-in', team_sign_in)
 

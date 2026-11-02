@@ -102,13 +102,13 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
       </div>
       <div className="admin-side-items" style={sx('padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px')}>
         {NAV.map(([group, items]) => (
-          <div key={group ?? 'top'} role="group" aria-label={group ?? 'Event'} style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px')}>
-            {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 10px 12px 4px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
+          <div key={group ?? 'top'} role="group" aria-label={group ?? 'Event'} style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 2px')}>
+            {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
             {items.map(([label, path]) => {
               const cur = label === current;
               return (
                 <Link key={label} href={ae(path, slug)} aria-current={cur ? 'page' : undefined}
-                  style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 12px', textDecoration: 'none', borderRadius: 12, background: cur ? INK : 'transparent', color: cur ? '#FFFFFF' : INK, fontWeight: cur ? 600 : 400 }}>
+                  style={{ display: 'flex', alignItems: 'center', height: 34, padding: '0 12px', textDecoration: 'none', borderRadius: 12, background: cur ? INK : 'transparent', color: cur ? '#FFFFFF' : INK, fontWeight: cur ? 600 : 400 }}>
                   {label}
                 </Link>
               );
@@ -124,15 +124,15 @@ export type Crumb = string | [string, string];
 
 /**
  * One admin page. nav: 'event' (event sidebar, reads the event from the database) · 'org' (rail only).
- * subtabs: [label, href][] with current href.
+ * subtabs: [label, href][] with current href. staffOnly: CAPTURES staff only (Users, Create event).
  */
-export function AdminShell({ title, crumbs, nav = 'event', rail = 'Event hub', right, subtabs, currentTab, children, aside }: {
-  title?: string; crumbs: Crumb[]; nav?: 'event' | 'org'; rail?: string; right?: ReactNode;
+export function AdminShell({ title, crumbs, nav = 'event', rail = 'Event hub', right, subtabs, currentTab, children, aside, staffOnly }: {
+  title?: string; crumbs: Crumb[]; nav?: 'event' | 'org'; rail?: string; right?: ReactNode; staffOnly?: boolean;
   subtabs?: [string, string][]; currentTab?: string; children: ReactNode; aside?: ReactNode;
 }) {
   const slug = useAdminSlug();
   const me = useStaff();
-  const allowed = !me || nav !== 'event' || me.role === 'captures' || me.events.includes(slug);
+  const allowed = !me || me.role === 'captures' || (!staffOnly && (nav !== 'event' || me.events.includes(slug)));
   const ev = useEventHead(nav === 'event' && allowed ? slug : '');
   return (
     <div className="admin">
@@ -166,8 +166,8 @@ export function AdminShell({ title, crumbs, nav = 'event', rail = 'Event hub', r
             {title && <span style={{ display: 'none' }}>{title}</span>}
             {allowed ? children : (
               <div role="status" style={sx('background: #FFFFFF; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 6px')}>
-                <b style={{ fontSize: 17 }}>This event is not yours</b>
-                <span style={{ fontSize: 14, color: MUTED }}>You are signed in as {me?.name} for {me?.events.join(', ') || 'no event'}. Ask CAPTURES to add you to this event.</span>
+                <b style={{ fontSize: 17 }}>{staffOnly ? 'For CAPTURES staff only' : 'This event is not yours'}</b>
+                <span style={{ fontSize: 14, color: MUTED }}>You are signed in as {me?.name} for {me?.events.join(', ') || 'no event'}. {staffOnly ? 'Ask CAPTURES if you need this.' : 'Ask CAPTURES to add you to this event.'}</span>
               </div>
             )}
           </div>

@@ -13,11 +13,11 @@ export async function GET(req: Request) {
   if (!event) return NextResponse.json({ ok: false, error: 'event' }, { status: 404 });
   const codes = await db.couponCode.findMany({
     where: { coupon: { eventId: event.id } },
-    include: { coupon: true, participation: { include: { member: true } }, redemption: true },
+    include: { coupon: true, participation: { include: { member: true, consents: true } }, redemption: true },
     orderBy: { issuedAt: 'desc' },
   });
   const rows = codes.map((c) => ({
-    time: hm(c.issuedAt), guest: c.participation?.member.nickname ?? '—', coupon: c.coupon.th, code: c.code,
+    time: hm(c.issuedAt), guest: !c.participation ? 'Guest left the event' : c.participation.consents.find((x) => x.kind === 'share_with_brand')?.given ? c.participation.member.nickname : 'Guest', coupon: c.coupon.th, code: c.code,
     cost: c.redemption?.pointsSpent ?? c.coupon.cost, used: c.status === 'used', by: c.status === 'used' ? `${c.usedBy ?? 'staff'}${c.usedAt ? ' · ' + hm(c.usedAt) : ''}` : '—',
   }));
   const used = rows.filter((r) => r.used).length;

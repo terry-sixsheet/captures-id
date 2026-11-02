@@ -68,7 +68,7 @@ export default function Team() {
   );
 
   return (
-    <AdminShell nav="org" rail="Users" crumbs={['Users']} subtabs={USER_TABS} currentTab="/admin/members/team" aside={aside}>
+    <AdminShell nav="org" rail="Users" staffOnly crumbs={['Users']} subtabs={USER_TABS} currentTab="/admin/members/team" aside={aside}>
       <TitleBlock title="Users — team" sub="Everyone who can sign in to this admin side. CAPTURES staff open every event; an event team opens only its own events." right={<Chip kind="ink">CAPTURES staff only</Chip>} />
       <div style={sx('background: #FFFFFF; border-radius: 20px; padding: 14px 16px')}>
         <Table cols="minmax(0, 1.2fr) minmax(0, 1.2fr) 190px" head={['Person', 'Access', '']}

@@ -47,7 +47,7 @@ export default function CreateEvent() {
   };
 
   return (
-    <AdminShell nav="org" rail="Events" crumbs={[['Events', '/admin/events'], 'Create event']}
+    <AdminShell nav="org" staffOnly crumbs={[['Event hub', '/admin/events'], 'Create event']}
       aside={<>
         <Section title="This event" sub={step === 3 ? 'Ready to create' : 'Not created yet'}>
           <Setting label={f.name.trim() || 'Event name'} sub={[f.dateEn, f.placeEn].filter(Boolean).join(' · ') || 'date · venue'} />
