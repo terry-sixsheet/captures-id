@@ -1,4 +1,5 @@
 /** Builds the guest's state (the DemoState shape every page reads) from the database. */
+import { phase2On } from './phase';
 import { EMPTY, type Coupon, type DemoState, type EventPublic, type JourneyConfig, type PointRule } from '@/lib/state';
 import { db } from './db';
 
@@ -59,7 +60,7 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
   const { coupons, pointRules, journey, events } = await couponsByEvent();
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
-  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
+  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
   if (!memberId) return base;
   const m = await db.member.findUnique({
     where: { id: memberId },

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Btn, EB, H1, Hl, Icon, LangSwitch, NikeLogo, Phone, ev } from '@/components/guest/ui';
 import { STAGES, eventBySlug } from '@/data/sample';
+import { stageOn } from '@/data/event-screens';
 import { attractOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -10,24 +11,26 @@ import { sx } from '@/lib/sx';
 import { useSlug } from './pass/_kit';
 
 /** The stages as a dotted ring; 01 (you are here) in lime. */
-function StageRing() {
+function StageRing({ slug }: { slug: string }) {
   const { t } = useLang();
+  const { demo } = useDemo();
+  const list = STAGES.filter((s) => stageOn(demo, slug, s.code));
   const c = 95, r = 77;
   return (
-    <svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label={t(`${STAGES.length} สเตจ ด้วย Move Pass ใบเดียว`, `${STAGES.length} stages with one Move Pass`)} style={{ flex: 'none' }}>
+    <svg width="190" height="190" viewBox="0 0 190 190" role="img" aria-label={t(`${list.length} สเตจ ด้วย Move Pass ใบเดียว`, `${list.length} stages with one Move Pass`)} style={{ flex: 'none' }}>
       <circle cx={c} cy={c} r={r} fill="none" stroke="#3A3A3A" strokeWidth="1.5" strokeDasharray="3 7" />
-      {STAGES.map((_, i) => {
-        const a = (i * 2 * Math.PI) / STAGES.length - Math.PI / 2;
+      {list.map((s, i) => {
+        const a = (i * 2 * Math.PI) / list.length - Math.PI / 2;
         const x = +(c + r * Math.cos(a)).toFixed(1), y = +(c + r * Math.sin(a)).toFixed(1);
         const first = i === 0;
         return (
           <g key={i}>
             <circle cx={x} cy={y} r={first ? 15 : 11} fill={first ? '#CEFF00' : '#1E1E1E'} stroke={first ? '#CEFF00' : '#3A3A3A'} strokeWidth="1.5" />
-            <text x={x} y={y + 4.5} textAnchor="middle" fontSize={first ? 12 : 11} fontWeight="600" fill={first ? '#111111' : '#BDBDBD'}>{String(i + 1).padStart(2, '0')}</text>
+            <text x={x} y={y + 4.5} textAnchor="middle" fontSize={first ? 12 : 11} fontWeight="600" fill={first ? '#111111' : '#BDBDBD'}>{s.code}</text>
           </g>
         );
       })}
-      <text x={c} y="89" textAnchor="middle" fontSize="40" fontWeight="500" fill="#FFFFFF" style={{ fontFamily: 'var(--font-head)' }}>{STAGES.length}</text>
+      <text x={c} y="89" textAnchor="middle" fontSize="40" fontWeight="500" fill="#FFFFFF" style={{ fontFamily: 'var(--font-head)' }}>{list.length}</text>
       <text x={c} y="113" textAnchor="middle" fontSize="14" fill="#BDBDBD">stages · 1 pass</text>
     </svg>
   );
@@ -65,7 +68,7 @@ export default function Landing() {
           <LangSwitch inline />
         </header>
         <div style={sx('position: relative; display: flex; justify-content: center; padding: 2px 0 0')}>
-          <StageRing />
+          <StageRing slug={slug} />
           <Stamp />
         </div>
         <div style={sx('display: flex; flex-direction: column; gap: 6px')}>

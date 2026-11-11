@@ -5,8 +5,10 @@
 import { answerText, formOf, type Answers as FormAnswers } from '../data/form';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
-import { consent, dayTime, enDate, eventBySlug, frameLabel, FULL, GAME_NAMES, given, maskPhone, rowOf, STAGE_NAMES, statusWord, type Full } from './admin';
+import { consent, dayTime, enDate, eventBySlug, frameLabel, FULL, GAME_NAMES, given, maskPhone, rowOf, STAGE_NAMES, stagesOnFor, statusWord, type Full } from './admin';
 import type { JourneyConfig } from '../lib/state';
+import { stageIsOn } from '../lib/phase';
+import { phase2On } from './phase';
 
 export const journeyOf = (e: { journey: unknown }) => ((e.journey ?? {}) as JourneyConfig);
 
@@ -82,7 +84,8 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
   if (kind === 'guests') {
     const form = formOf(event.journey as JourneyConfig, slug);
     head = ['pass_no', 'nickname', 'phone_masked', 'email', 'joined_at', 'source', 'group', 'zone', 'move_type', 'stages_done', 'points_earned', 'points_spent', 'share_with_brand', 'marketing', 'display', 'live_gallery', ...form.map((q) => q.en || q.th)]; // + one column per registration question (R1)
-    rows = ps.map((p) => { const r = rowOf(p, event.passName); return [p.passNo, r.nick, r.contact, r.shared ? p.member.email : '', iso(p.joinedAt), p.source, r.group, r.zone, r.type, r.done, r.earned, r.spent, r.shared, r.marketing, given(p, 'display'), r.gallery, ...form.map((q) => answerText(q, ((p.answers ?? {}) as FormAnswers)[q.id], true))]; });
+    const on = stagesOnFor(event);
+    rows = ps.map((p) => { const r = rowOf(p, event.passName, on); return [p.passNo, r.nick, r.contact, r.shared ? p.member.email : '', iso(p.joinedAt), p.source, r.group, r.zone, r.type, r.done, r.earned, r.spent, r.shared, r.marketing, given(p, 'display'), r.gallery, ...form.map((q) => answerText(q, ((p.answers ?? {}) as FormAnswers)[q.id], true))]; });
   } else if (kind === 'activity') {
     head = ['pass_no', 'nickname', 'stage', 'type', 'result', 'at'];
     for (const p of ps) {
@@ -170,11 +173,12 @@ export async function checklistOf(slug: string) {
   const e = await db.event.findUnique({ where: { slug }, include: { pointRules: true, coupons: true } });
   if (!e) return [];
   const look = (e.look ?? {}) as { cover?: string };
+  const rules = e.pointRules.filter((r) => stageIsOn(e.journey as JourneyConfig, r.stage, phase2On())).length; // in the MVP only the Captures rule counts
   const couponsOn = e.coupons.filter((c) => c.on).length;
   return [
     { ok: !!look.cover, text: look.cover ? 'Event look & cover picture set' : 'No cover picture yet', href: '/settings' },
     { ok: e.isPublic, text: e.isPublic ? 'Listed on the CAPTURES ID events hub' : 'Private — link or QR only', href: '/settings' },
-    { ok: e.pointRules.length > 0, text: e.pointRules.length ? `Points on · ${e.pointRules.length} earn rules` : 'Points off (no earn rules yet)', href: '/points' },
+    { ok: rules > 0, text: rules ? `Points on · ${rules} earn rule${rules === 1 ? '' : 's'}` : 'Points off (no earn rules yet)', href: '/points' },
     { ok: couponsOn > 0, text: `${couponsOn} coupon${couponsOn === 1 ? '' : 's'} showing to guests`, href: '/points/coupons' },
     { ok: !!e.retentionUntil, text: e.retentionUntil ? `Event data deleted on ${enDate(e.retentionUntil)}` : 'No delete date for event data', href: '/settings' },
   ];

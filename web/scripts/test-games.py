@@ -9,6 +9,13 @@ BASE = os.environ.get('APP_URL', 'http://localhost:3000')
 E = BASE + '/e/nike-move-bkk'
 fails, errs = [], []
 
+def need_phase2():
+    """Play, games, AI and Live Gallery are phase 2: this test needs the app started with PHASE2=on (src/lib/phase.ts). The MVP has test-mvp.py."""
+    import urllib.request
+    if not json.loads(urllib.request.urlopen(BASE + '/api/state').read()).get('phase2'):
+        sys.exit('Phase 2 is off: start the app with PHASE2=on to run this test (for the MVP run test-mvp.py).')
+need_phase2()
+
 def check(ok, what):
     print(('  ok   ' if ok else '  FAIL ') + what)
     if not ok:

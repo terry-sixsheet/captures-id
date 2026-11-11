@@ -1,13 +1,12 @@
 'use client';
 /** R3 — Participants of this event, from the database (GET /api/admin/participants): group filter chips + search filter the table; rows open Participant 360 (R4). Design: design/project/R3-Participants.dc.html */
-import { STAGE_LIST } from '@/data/admin-events';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
+import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { Bar, HeadRow, Status, useSlug } from '@/app/admin/events/_kit';
 
-const COLS = 'minmax(0, 1fr) 100px 78px 66px 104px 84px minmax(0, 1.3fr)';
 const GROUP_FILTERS: [string, string][] = [['all', 'All groups'], ['Marathon', 'Marathon'], ['Half', 'Half'], ['Fun run', 'Fun run']];
 
 export type Row = { id: string; nick: string; contact: string; passNo: string; joinedAt: string; source: string; group: string; zone: string; type: string; done: number; gallery: string; marketing: boolean; last: string; points: number };
@@ -22,13 +21,16 @@ export default function Participants() {
   const [all, setAll] = useState<Row[] | null>(null);
   const [stats, setStats] = useState<Stats>({ total: 0, finishedAll: 0, stuck: 0, waitingGallery: 0, marketing: 0 });
   const [passName, setPassName] = useState('Move Pass');
+  const [stages, setStages] = useState(6);
+  const p2 = useDemo().demo.phase2;
+  const COLS = p2 ? 'minmax(0, 1fr) 100px 78px 66px 104px 84px minmax(0, 1.3fr)' : 'minmax(0, 1fr) 100px 66px 84px minmax(0, 1.3fr)';
 
   useEffect(() => {
-    fetch(`/api/admin/participants?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) { setAll(r.rows); setStats(r.stats); setPassName(r.passName); } else setAll([]); }).catch(() => setAll([]));
+    fetch(`/api/admin/participants?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) { setAll(r.rows); setStats(r.stats); setPassName(r.passName); setStages(r.stages); } else setAll([]); }).catch(() => setAll([]));
   }, [slug]);
 
   const needle = q.trim().toLowerCase();
-  const byView = (p: Row) => view === '' || (view === 'all' ? p.done === STAGE_LIST.length : view === 'stuck' ? p.done === 2 : view === 'waiting' ? p.gallery === 'Waiting' : p.marketing);
+  const byView = (p: Row) => view === '' || (view === 'all' ? p.done === stages : view === 'stuck' ? p.done === 2 : view === 'waiting' ? p.gallery === 'Waiting' : p.marketing);
   const rows = (all ?? []).filter((p) => (grp === 'all' || p.group === grp) && byView(p)
     && (!needle || p.nick.toLowerCase().includes(needle) || p.contact.includes(needle) || p.passNo.toLowerCase().includes(needle) || p.passNo.toLowerCase().replace('#', '').includes(needle.replace('#', ''))));
 
@@ -36,7 +38,7 @@ export default function Participants() {
     <AdminShell crumbs={['Profiles']}
       aside={<>
         <Section title="Saved views" sub="Click one to filter the list">
-          {([['all', 'Finished all stages', `Stages done = ${STAGE_LIST.length}`, stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery], ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (
+          {([['all', 'Finished all stages', `Stages done = ${stages}`, stats.finishedAll], ['stuck', 'Stuck after Register', 'Only 01–02 done', stats.stuck], ...(p2 ? [['waiting', 'Waiting for Live Gallery review', 'Sent, not approved', stats.waitingGallery] as const] : []), ['marketing', 'Marketing opt-in', 'Said yes to brand marketing', stats.marketing]] as const).map(([k, a, b, c]) => (
             <button key={k} type="button" onClick={() => setView(view === k ? '' : k)} aria-pressed={view === k} style={{ all: 'unset', cursor: 'pointer', display: 'block', borderRadius: 12, background: view === k ? '#F2F8D9' : 'transparent', margin: '0 -8px', padding: '0 8px' }}>
               <Setting label={a} sub={b}><Chip kind={view === k ? 'ink' : 'muted'}>{n(c)}</Chip></Setting>
             </button>
@@ -62,19 +64,19 @@ export default function Participants() {
       </div>
       <div style={sx('background: #FFFFFF; border-radius: 20px; overflow-x: auto')}>
         <div style={{ minWidth: 760 }}>
-          <HeadRow cols={COLS} labels={['Guest', 'Group · zone', 'Move Type', 'Stages', 'Live Gallery', 'Marketing', 'Last activity']} style={{ padding: '12px 14px 6px', gap: 12 }} />
+          <HeadRow cols={COLS} labels={p2 ? ['Guest', 'Group · zone', 'Move Type', 'Stages', 'Live Gallery', 'Marketing', 'Last activity'] : ['Guest', 'Group · zone', 'Stages', 'Marketing', 'Last activity']} style={{ padding: '12px 14px 6px', gap: 12 }} />
           {rows.map((p) => (
             <div key={p.id} role="row" style={{ display: 'grid', gridTemplateColumns: COLS, gap: 12, alignItems: 'center', padding: '10px 14px', borderTop: '1px solid #E4E1DA', fontSize: 13 }}>
               <Link href={ae(`/participants/${p.id}`, slug)} style={sx('display: flex; flex-direction: column; text-decoration: none; color: #231F20; min-width: 0')}>
                 <b style={{ fontSize: 14, fontWeight: 600 }}>{p.nick}</b><span style={{ fontSize: 12, color: '#5A5654' }}>{p.contact} · {p.passNo}</span>
               </Link>
               <span>{p.group !== '—' ? <Chip>{p.group} · {p.zone}</Chip> : <span style={{ color: '#77726F' }}>—</span>}</span>
-              <span><Chip kind={p.type !== '—' ? 'ink' : 'muted'}>{p.type}</Chip></span>
+              {p2 && <span><Chip kind={p.type !== '—' ? 'ink' : 'muted'}>{p.type}</Chip></span>}
               <span style={sx('display: flex; flex-direction: column; gap: 4px')}>
-                <span style={sx('font-variant-numeric: tabular-nums; font-size: 12px')}>{p.done}/{STAGE_LIST.length}</span>
-                <Bar pct={(p.done / STAGE_LIST.length) * 100} h={5} />
+                <span style={sx('font-variant-numeric: tabular-nums; font-size: 12px')}>{p.done}/{stages}</span>
+                <Bar pct={(p.done / stages) * 100} h={5} />
               </span>
-              <span>{p.gallery !== '—' ? <Status text={p.gallery} /> : <span style={{ color: '#77726F' }}>—</span>}</span>
+              {p2 && <span>{p.gallery !== '—' ? <Status text={p.gallery} /> : <span style={{ color: '#77726F' }}>—</span>}</span>}
               <span>{p.marketing ? <Chip kind="ok">Yes</Chip> : <Chip kind="muted">No</Chip>}</span>
               <span style={{ fontSize: 12, color: '#5A5654' }}>{p.last}</span>
             </div>

@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
 import { HBar, Kpis } from './kit';
 import { sx } from '@/lib/sx';
+import { useDemo } from '@/lib/demo';
+import { stageIsOn } from '@/lib/phase';
 import type { Reports } from '@/server/admin';
 
 const TWO = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px';
@@ -13,6 +15,8 @@ const n = (x: number) => x.toLocaleString('en-US');
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 export default function EventDashboard() {
+  const { demo } = useDemo();
+  const p2 = demo.phase2;
   const { slug } = useParams<{ slug: string }>();
   const event = useEventHead(slug);
   const [r, setR] = useState<(Reports & { booths: { code: string; sessions: number; held: number; last: string }[] }) | null>(null);
@@ -37,14 +41,14 @@ export default function EventDashboard() {
         right={<Btn icon="up" href={ae('/reports/export', slug)}>Export</Btn>} />
       <Kpis items={[
         ['Registered', r ? n(reg) : '…', r ? `${n(r.finishedAll)} finished all stages` : ''],
-        [`Finished all ${STAGES.length} stages`, r ? n(r.finishedAll) : '…', `${pct(r?.finishedAll ?? 0, reg)}% of registered`],
-        ['Photos & videos', r ? n(r.media.total) : '…', r ? `${n(r.media.photos)} photos · ${n(r.media.gifs)} GIFs · ${n(r.media.ai)} AI · ${n(r.media.videos)} videos` : ''],
-        ['Live Gallery', r ? n(r.liveGallery.approved) : '…', r ? `on the list · ${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.hidden)} hidden` : ''],
+        [`Finished all ${STAGES.filter(([c]) => stageIsOn(demo.journey[slug], c, p2)).length} stages`, r ? n(r.finishedAll) : '…', `${pct(r?.finishedAll ?? 0, reg)}% of registered`],
+        ['Photos & videos', r ? n(r.media.total) : '…', r ? `${n(r.media.photos)} photos · ${n(r.media.gifs)} GIFs${p2 ? ` · ${n(r.media.ai)} AI · ${n(r.media.videos)} videos` : ''}` : ''],
+        ...(p2 ? [['Live Gallery', r ? n(r.liveGallery.approved) : '…', r ? `on the list · ${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.hidden)} hidden` : ''] as [string, string, string]] : []),
         ['Coupons redeemed', r ? n(r.coupons.issued) : '…', r ? `${n(r.coupons.used)} used · ${n(r.points.given)} points given` : ''],
       ]} />
       <Section title="Stage funnel" sub="Guests who finished each stage (01–02 = joined with a pass; the rest as shown on Overview).">
         <div style={{ overflowX: 'auto' }}><div style={{ minWidth: 480 }}>
-          {STAGES.map(([c, s]) => {
+          {STAGES.filter(([c]) => stageIsOn(demo.journey[slug], c, p2)).map(([c, s]) => {
             const v = r?.perStage[c] ?? 0;
             return <HBar key={c} label={`${c} ${s}`} value={n(v)} pct={pct(Math.min(v, reg), reg)} strong={c !== '01'} sub={c === '01' ? 'event opened (joined)' : `${pct(v, reg)}% of registered`} />;
           })}
@@ -65,26 +69,28 @@ export default function EventDashboard() {
           ) : <Note>No registrations yet.</Note>}
           <Note>Every pass counts once, in the hour it was issued.</Note>
         </Section>
-        <Section title="Runner groups & Move Types" sub="From 02 Register and 03 Play">
+        <Section title={p2 ? 'Runner groups & Move Types' : 'Runner groups'} sub={p2 ? 'From 02 Register and 03 Play' : 'From 02 Register'}>
           {(r?.groups ?? []).map((g) => <HBar key={g.name} label={g.name} value={n(g.n)} pct={g.pct} sub={`${g.pct}%`} lw={80} vw={54} />)}
-          {(r?.moveTypes ?? []).map((t) => <HBar key={t.type} label={t.type} value={`${t.pct}%`} pct={t.pct} strong={false} lw={80} vw={54} />)}
+          {p2 && (r?.moveTypes ?? []).map((t) => <HBar key={t.type} label={t.type} value={`${t.pct}%`} pct={t.pct} strong={false} lw={80} vw={54} />)}
         </Section>
       </div>
       <div style={sx(TWO)}>
-        <Section title="Quiz answers (03 Play)" sub={`Top answer per question · ${n(r?.quizDone ?? 0)} finished the quiz`}>
+        {p2 && <Section title="Quiz answers (03 Play)" sub={`Top answer per question · ${n(r?.quizDone ?? 0)} finished the quiz`}>
           {(r?.quizTop ?? []).map((q, i) => (
             <div key={q.q} style={sx('padding: 8px 0; border-top: 1px solid #E4E1DA; display: flex; flex-direction: column; gap: 4px')}>
               <span style={{ fontSize: 12, color: '#5A5654' }}>{i + 1} · {q.q}</span>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 13 }}>{q.a}</b><span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{q.pct}%</span></div>
             </div>
           ))}
-        </Section>
-        <Section title="Media, games, profile">
+        </Section>}
+        <Section title={p2 ? 'Media, games, profile' : 'Media & profile'}>
           {r && ([
             ['Captures booth', `${n(r.sessions.done)} sessions finished · ${n(r.sessions.held)} waiting to be claimed by phone`, `${n(r.media.photos)} photos`],
-            ['AI photos', 'Made by the booth, in the same session', `${n(r.media.ai)} images`],
-            ['Live Gallery', `${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.withdrawn)} withdrawn · ${n(r.liveGallery.hidden)} hidden`, `${n(r.liveGallery.approved)} on the list`],
-            ['Games', `${n(r.games.plays)} plays · best Tap challenge ${n(r.games.bestTap)}`, `${n(r.games.players)} players`],
+            ...(p2 ? [
+              ['AI photos', 'Made by the booth, in the same session', `${n(r.media.ai)} images`],
+              ['Live Gallery', `${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.withdrawn)} withdrawn · ${n(r.liveGallery.hidden)} hidden`, `${n(r.liveGallery.approved)} on the list`],
+              ['Games', `${n(r.games.plays)} plays · best Tap challenge ${n(r.games.bestTap)}`, `${n(r.games.players)} players`],
+            ] : []),
             ['Profile', `Opened${r.topInterest ? ` · top interest ${r.topInterest.name} ${r.topInterest.pct}%` : ''} · LINE follows ${n(r.lineFollows)}`, `${n(r.profileOpened)} opened`],
             ['Marketing consent', 'Gates promotions on the Profile page', `${r.marketingPct}%`],
           ] as [string, string, string][]).map(([a, b, c]) => (

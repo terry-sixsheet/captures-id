@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { sx } from '@/lib/sx';
+import { useDemo } from '@/lib/demo';
 import { AdminShell, BORDER, Btn, Chip, MUTED, Note, Section, Setting, Table, TitleBlock } from '@/components/admin/ui';
 import { useAe } from '@/data/admin-journey';
 import { Kpis, Status } from '../../journey/_kit';
@@ -13,6 +14,7 @@ const FILTERS: Record<string, string[]> = { Status: ['All', 'Ready', 'Processing
 const n = (x: number) => x.toLocaleString('en-US');
 
 export default function CaptureSessions() {
+  const p2 = useDemo().demo.phase2;
   const a = useAe();
   const { slug } = useParams<{ slug: string }>();
   const [f, setF] = useState<Record<string, string>>({ Status: 'All', Guest: 'Any' });
@@ -34,7 +36,7 @@ export default function CaptureSessions() {
         </Section>
       </>}>
       <TitleBlock title="Capture sessions" sub="One session per guest per booth visit. Calls from booths carry the session ID, so a repeat never makes a second session." />
-      <Kpis big={26} items={[['Sessions', all ? n(stats.total) : '…', `${n(stats.ai)} with AI photos`], ['Processing now', all ? n(stats.processing) : '…', 'started, no photos yet'], ['Waiting · claim by phone', all ? n(stats.waitingClaim) : '…', 'typed number at the booth']]} />
+      <Kpis big={26} items={[['Sessions', all ? n(stats.total) : '…', p2 ? `${n(stats.ai)} with AI photos` : 'one per guest per visit'], ['Processing now', all ? n(stats.processing) : '…', 'started, no photos yet'], ['Waiting · claim by phone', all ? n(stats.waitingClaim) : '…', 'typed number at the booth']]} />
       <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
         {Object.keys(FILTERS).map((k) => (
           <button key={k} type="button" onClick={() => next(k)} aria-label={`${k}: ${f[k]} (click to change)`}

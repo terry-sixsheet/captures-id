@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { MiniMedia, Status } from '../kit';
 import { sx } from '@/lib/sx';
+import { useDemo } from '@/lib/demo';
 
 type Item = { id: string; kind: string; index: number; booth: string; frame: string; sessionId: string; guest: string; participationId: string | null; passNo: string | null; gallery: string; time: string; url: string };
 type FilterKey = 'kind' | 'gallery' | 'guest';
@@ -24,9 +25,10 @@ export default function MediaGallery() {
   useEffect(() => { fetch(`/api/admin/media?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) { setItems(r.items); setCounts(r.counts); setRetention(r.retentionUntil); } else setItems([]); }).catch(() => setItems([])); }, [slug]);
 
   const all = items ?? [];
+  const p2 = useDemo().demo.phase2;
   const FILTERS: [FilterKey, string, string[]][] = [
-    ['kind', 'Type', ['All', 'photo', 'gif', 'ai', 'video']],
-    ['gallery', 'Live Gallery', ['Any', 'On screen', 'Waiting', 'Hidden']],
+    ['kind', 'Type', p2 ? ['All', 'photo', 'gif', 'ai', 'video'] : ['All', 'photo', 'gif']],
+    ...(p2 ? [['gallery', 'Live Gallery', ['Any', 'On screen', 'Waiting', 'Hidden']] as [FilterKey, string, string[]]] : []),
     ['guest', 'Guest', ['Any', ...Array.from(new Set(all.map((t) => t.guest)))]],
   ];
   const shown = all.filter((m) => (f.kind === 'All' || m.kind === f.kind) && (f.gallery === 'Any' || m.gallery === f.gallery) && (f.guest === 'Any' || m.guest === f.guest));

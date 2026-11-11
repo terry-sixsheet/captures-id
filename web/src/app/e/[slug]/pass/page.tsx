@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Btn, Card, EB, Icon, Main, NikeLogo, Phone, QR, TabBar, ev } from '@/components/guest/ui';
-import { distanceOf, regOf, stagesDone } from '@/data/event-screens';
+import { distanceOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
 import { eventBySlug } from '@/data/sample';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -29,7 +29,9 @@ export default function MovePass() {
   const [bright, setBright] = useState(false);
   const d = distanceOf(regOf(demo, slug).distance);
   const done = stagesDone(demo, slug);
-  const left = 8 - Object.values(done).filter(Boolean).length;
+  const keys: [string, keyof typeof done][] = [['01', 'attract'], ['02', 'register'], ['03', 'play'], ['04', 'capture'], ['05', 'game'], ['06', 'profile']];
+  const left = keys.filter(([c, k]) => stageOn(demo, slug, c) && !done[k]).length;
+  const playOn = stageOn(demo, slug, '03');
 
   return (
     <Phone>
@@ -70,7 +72,7 @@ export default function MovePass() {
             <Badge value={d.zone} label={t('โซนปล่อยตัว')} />
             <Badge value={String(left)} label={t('สเตจรอคุณ')} />
           </div>
-          <Btn href={ev('/play', slug)} style={{ flex: 'none' }}>{t('ถัดไป: Find your move')}<Icon name="arrow" size={18} sw={2.2} /></Btn>
+          <Btn href={ev(playOn ? '/play' : '/captures', slug)} style={{ flex: 'none' }}>{playOn ? t('ถัดไป: Find your move') : t('ถัดไป: Captures booth', 'Next: Captures booth')}<Icon name="arrow" size={18} sw={2.2} /></Btn>
         </Main>
       ) : (
         <Main pad="12px 20px 16px" gap={14}>

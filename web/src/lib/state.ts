@@ -50,6 +50,8 @@ export type DemoState = {
   journey: Record<string, JourneyConfig>;
   /** every event in the database (name, dates, look) — guest pages read the event from here */
   events: EventPublic[];
+  /** phase 2 (Play, Game, AI, Live Gallery) is on for the platform — off in the MVP (src/lib/phase.ts) */
+  phase2: boolean;
   /** per-event choices and small results: reg:<slug>, frame:<slug>, playGame, playResult, gameMeta, line:<slug>, idLiveGallery, idTrailheadAnswers, idClaimDone, boothSessions:<slug>, profileDone:<slug>, leaderboards:<slug> */
   extra: Record<string, unknown>;
 };
@@ -58,5 +60,5 @@ export const EMPTY: DemoState = {
   signedIn: false,
   member: { nickname: '', phone: '', email: '', birthYear: '', gender: 'ไม่ระบุ', memberCode: '' },
   joined: {}, captureStep: 1, liveGallery: { photo: null, consent: false, sent: false, onScreen: false },
-  points: {}, history: [], redemptions: [], playDone: false, quizAnswers: {}, aiDone: false, games: {}, claimStep: 1, coupons: {}, pointRules: {}, journey: {}, events: [], extra: {},
+  points: {}, history: [], redemptions: [], playDone: false, quizAnswers: {}, aiDone: false, games: {}, claimStep: 1, coupons: {}, pointRules: {}, journey: {}, events: [], phase2: false, extra: {},
 };

@@ -6,21 +6,24 @@
 import { NextResponse } from 'next/server';
 import { gate } from '@/server/staff';
 import { db } from '@/server/db';
-import { exportCsv, exportLog, EXPORT_KINDS, type ExportKind, type ExportOnly } from '@/server/admin2';
+import { exportCsv, exportLog, EXPORT_KINDS as ALL_KINDS, type ExportKind, type ExportOnly } from '@/server/admin2';
+import { phase2On } from '@/server/phase';
 
+/** In the MVP there is no Live Gallery list to export. */
+const kindsNow = () => ALL_KINDS.filter((k) => phase2On() || k.kind !== 'gallery');
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const slug = q.get('event') ?? '';
   const g = await gate(slug); if (g instanceof NextResponse) return g;
-  if (q.get('log')) return NextResponse.json({ ok: true, log: await exportLog(slug), kinds: EXPORT_KINDS });
+  if (q.get('log')) return NextResponse.json({ ok: true, log: await exportLog(slug), kinds: kindsNow() });
   const kind = q.get('kind') as ExportKind;
   const only = (q.get('only') ?? 'all') as ExportOnly;
-  if (!EXPORT_KINDS.some((k) => k.kind === kind) || !['all', 'marketing', 'display'].includes(only)) return NextResponse.json({ ok: false, error: 'kind' }, { status: 400 });
+  if (!kindsNow().some((k) => k.kind === kind) || !['all', 'marketing', 'display'].includes(only)) return NextResponse.json({ ok: false, error: 'kind' }, { status: 400 });
   const out = await exportCsv(slug, kind, only);
   if (!out) return NextResponse.json({ ok: false, error: 'event' }, { status: 404 });
-  const title = EXPORT_KINDS.find((k) => k.kind === kind)!.title;
+  const title = kindsNow().find((k) => k.kind === kind)!.title;
   await db.auditLog.create({ data: { actor: g.name, action: 'admin.export', detail: { slug, kind, only, rows: out.rows, what: `Export: ${title}${only === 'all' ? '' : ` (${only} consent only)`} · ${out.rows} row${out.rows === 1 ? '' : 's'}` } } });
   return new NextResponse(out.csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${out.filename}"`, 'cache-control': 'no-store' } });
 }

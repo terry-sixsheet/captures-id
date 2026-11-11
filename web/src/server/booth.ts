@@ -7,13 +7,15 @@ import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import type { JourneyConfig } from '../lib/state';
 import { earnBooth } from './actions';
+import { phase2On } from './phase';
+import { extraIsOn } from '../lib/phase';
 
 export type IdentifyIn = { boothCode: string; event: string; sessionId: string; token?: string; phone?: string; frame?: string };
 
 export async function identify(input: IdentifyIn) {
   const event = await db.event.findUnique({ where: { slug: input.event } });
   if (!event) return { ok: false as const, error: 'unknown event' };
-  const ai = !((event.journey ?? {}) as JourneyConfig).captureOff?.includes('ai'); // J4: does this event's booth make AI photos
+  const ai = extraIsOn(event.journey as JourneyConfig, 'ai', phase2On()); // J4: does this event's booth make AI photos (never in the MVP)
   const existing = await db.boothSession.findUnique({ where: { sessionId: input.sessionId }, include: { participation: { include: { member: true } } } });
   if (existing) return { ok: true as const, sessionId: existing.sessionId, nickname: existing.participation?.member.nickname ?? null, frame: existing.frame, held: !existing.participationId, ai };
 

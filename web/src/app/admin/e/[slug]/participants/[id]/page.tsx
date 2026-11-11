@@ -1,6 +1,5 @@
 'use client';
 /** R4 — Participant 360: everything one guest did at this event, with consents — from the database (GET /api/admin/participants?id=). Design: design/project/R4-Participant360.dc.html */
-import { STAGE_LIST } from '@/data/admin-events';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
@@ -15,7 +14,7 @@ type Detail = {
   points: number; earned: number; spent: number; memberCode: string; email: string; birthYear: string; otherEvents: number;
   platformConsent: { version: string; at: string } | null; consents: Consent[]; answers: { distance: string; freq: string; interests: string[] }; form: FormQuestion[]; raw: Answers; line: boolean;
   timeline: [string, string, string, string][]; quiz: { q: string; a: string }[]; media: { id: string; kind: string; index: number; gallery: string; frame: string; booth: string }[];
-  retentionUntil: string | null; pointEntries: { at: string; what: string; points: number }[]; redemptions: { at: string; coupon: string; code: string; used: boolean; cost: number }[];
+  stages: number; retentionUntil: string | null; pointEntries: { at: string; what: string; points: number }[]; redemptions: { at: string; coupon: string; code: string; used: boolean; cost: number }[];
 };
 const CONSENT_LABEL: Record<string, string> = { share_with_brand: 'Share with the brand', brand_marketing: 'Marketing', display: 'Live Gallery display' };
 const BAND: Record<string, [string, string, string]> = { 'Half 21K': ['#DEFF4C', '#111111', 'HALF 21K'], Speed: ['#111111', '#DEFF4C', 'SPEED'], 'Nike Move': ['#FFFFFF', '#111111', 'NIKE MOVE'] };
@@ -25,7 +24,7 @@ const FIELD = 'height: 36px; border: 1px solid #E4E1DA; border-radius: 10px; bac
 
 /** 02 Register answers — staff can correct them (the guest can't); every correction is logged. */
 function AnswersBlock({ p, slug, onSaved }: { p: Detail; slug: string; onSaved: () => void }) {
-  const { act } = useDemo();
+  const { demo, act } = useDemo();
   const [edit, setEdit] = useState<Answers | null>(null);
   const [err, setErr] = useState('');
   const save = async () => {
@@ -79,7 +78,7 @@ function Header({ p }: { p: Detail }) {
           <span style={sx('font-variant-numeric: tabular-nums; font-size: 13px; color: #5A5654')}>{p.memberCode} · {p.passNo}</span>
         </div>
         <div style={sx('display: flex; gap: 6px; flex-wrap: wrap')}>
-          {p.group !== '—' && <Chip>{p.group} · zone {p.zone}</Chip>}{p.type !== '—' && <Chip kind="ink">{p.type}</Chip>}<Chip>{p.done} of {STAGE_LIST.length} stages</Chip>
+          {p.group !== '—' && <Chip>{p.group} · zone {p.zone}</Chip>}{p.type !== '—' && <Chip kind="ink">{p.type}</Chip>}<Chip>{p.done} of {p.stages} stages</Chip>
           <Chip kind={p.marketing ? 'ok' : 'muted'}>Marketing: {p.marketing ? 'yes' : 'no'}</Chip>
           {p.gallery !== '—' && <Chip kind={p.gallery === 'On screen' ? 'ok' : 'warn'}>Live Gallery: {p.gallery.toLowerCase()}</Chip>}
           <Chip kind="muted">{p.points} points</Chip>
@@ -92,7 +91,7 @@ function Header({ p }: { p: Detail }) {
 export default function Participant360() {
   const slug = useSlug();
   const { id } = useParams<{ id: string }>();
-  const { act } = useDemo();
+  const { demo, act } = useDemo();
   const [p, setP] = useState<Detail | null | undefined>(undefined);
   const [phone, setPhone] = useState<string | null>(null); // full number, only after "Show full number (logged)"
   const crumbs: [string, string][] = [['Profiles', ae('/participants', slug)]];
@@ -142,7 +141,7 @@ export default function Participant360() {
         </Section>
       </>}>
       <Header p={p} />
-      <Section title="Journey" sub={`Joined ${p.joinedAt} · ${p.done} of ${STAGE_LIST.length} stages · every stage writes one Stage Activity record`}>
+      <Section title="Journey" sub={`Joined ${p.joinedAt} · ${p.done} of ${p.stages} stages · every stage writes one Stage Activity record`}>
         {p.timeline.map(([c, s, t, d]) => (
           <div key={`${c} ${s}`} style={sx('display: grid; grid-template-columns: 34px 110px 54px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid #E4E1DA')}>
             <StageNum code={c} />
@@ -153,14 +152,14 @@ export default function Participant360() {
         ))}
       </Section>
       <div style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px')}>
-        <Section title="Quiz answers (03 Play)">
+        {demo.phase2 && <Section title="Quiz answers (03 Play)">
           {p.quiz.map((qq, i) => (
             <div key={qq.q} style={sx('padding: 7px 0; border-top: 1px solid #E4E1DA; display: flex; flex-direction: column')}>
               <span style={{ fontSize: 12, color: '#5A5654' }}>{i + 1} · {qq.q}</span>
               <b style={{ fontSize: 13, fontWeight: 600 }}>{qq.a}</b>
             </div>
           ))}
-        </Section>
+        </Section>}
         <Section title="Media" sub={`${p.media.length} asset${p.media.length === 1 ? '' : 's'}${p.retentionUntil ? ` · deleted on ${p.retentionUntil}` : ''}`}>
           {p.media.length ? (
             <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px')}>

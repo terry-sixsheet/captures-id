@@ -8,6 +8,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { Icon, QR } from '@/components/guest/ui';
+import { useDemo } from '@/lib/demo';
 
 export const INK = '#231F20', BG = '#F5F4EF', LINE = '#E4E1DA', BORDER = '#E4E1DA', MUTED = '#5A5654', MUTED2 = '#77726F', VOLT = '#DEFF4C', VTINT = '#F2F8D9', VTEXT = '#2F6B4F', G3 = '#F5F4EF';
 export const MONO = 'font-variant-numeric: tabular-nums';
@@ -25,6 +26,8 @@ const NAV: [string | null, [string, string][]][] = [
   ['CRM', [['Profiles', '/participants'], ['Reports', '/reports'], ['Export', '/reports/export']]],
   ['Event setup', [['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Points & coupons', '/points'], ['Event settings', '/settings']]],
 ];
+/** Phase 2 items (src/lib/phase.ts): shown as "Coming soon" in the MVP. */
+const PHASE2_ITEMS = ['Play setup', 'Play Booth staff', 'Live Gallery', 'Game setup'];
 /** Which sidebar item a page belongs to — worked out from its address, so a page can't point at the wrong item. */
 function navFor(path: string, slug: string) {
   const rest = path.replace(`/admin/e/${slug}`, '');
@@ -89,6 +92,7 @@ function Rail({ current, me }: { current: string; me: StaffMe | null }) {
 function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
   const live = ev?.status === 'live';
   const current = navFor(usePathname() ?? '', slug);
+  const { phase2 } = useDemo().demo;
   return (
     <nav className="admin-side" aria-label="Event workspace" style={sx('width: 240px; flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto')}>
       <div className="admin-side-head" style={sx('padding: 20px 16px 16px; border-bottom: 1px solid #E4E1DA; display: flex; flex-direction: column; gap: 8px')}>
@@ -106,6 +110,11 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
             {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
             {items.map(([label, path]) => {
               const cur = label === current;
+              if (!phase2 && PHASE2_ITEMS.includes(label)) return (
+                <div key={label} aria-disabled="true" title="Coming in phase 2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 34, padding: '0 12px', color: '#77726F', whiteSpace: 'nowrap', cursor: 'default' }}>
+                  {label}<span style={{ fontSize: 11, fontWeight: 600, color: '#5A5654', background: '#F5F4EF', borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>Coming soon</span>
+                </div>
+              );
               return (
                 <Link key={label} href={ae(path, slug)} aria-current={cur ? 'page' : undefined}
                   style={{ display: 'flex', alignItems: 'center', height: 34, padding: '0 12px', textDecoration: 'none', borderRadius: 12, background: cur ? INK : 'transparent', color: cur ? '#FFFFFF' : INK, fontWeight: cur ? 600 : 400 }}>
@@ -273,6 +282,13 @@ export function Section({ title, sub, num, children, style }: { title: ReactNode
       </div>
       {children}
     </section>
+  );
+}
+
+/** A phase 2 part of a page in the MVP (src/lib/phase.ts): what it will do, marked "Coming soon". */
+export function ComingSoon({ title, sub, num }: { title: string; sub: string; num?: number }) {
+  return (
+    <Section title={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', color: MUTED }}>{title}<span style={{ fontSize: 11, fontWeight: 600, color: '#5A5654', background: '#F5F4EF', borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>Coming soon</span></span>} sub={sub} num={num} style={{ opacity: 0.75 }} />
   );
 }
 

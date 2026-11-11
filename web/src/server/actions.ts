@@ -17,6 +17,8 @@ import { staffFor, staffSignIn, staffSignOut } from './staff';
 import { revealPhone } from './admin';
 import { revealMemberPhone } from './admin2';
 import { verifyPlayQr } from './playqr';
+import { phase2On } from './phase';
+import { extraIsOn, stageIsOn } from '@/lib/phase';
 
 const DEV_CODE = process.env.DEV_OTP_CODE ?? '123456';
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -205,6 +207,7 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'play.scan': {
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
+      if (!stageIsOn(p.event.journey as JourneyConfig, '03', phase2On())) return fail('Play is not on for this event');
       const qr = verifyPlayQr(a.token ?? '');
       if (!qr || qr.e !== a.slug) return fail('qr'); // not a staff QR of this event, or older than 2 minutes
       if (await db.questAttempt.findFirst({ where: { stage: '03', result: { path: ['nonce'], equals: qr.n } } })) return fail('used'); // each QR works once
@@ -233,7 +236,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
       const prefs = (p as unknown as { prefs: Record<string, unknown> }).prefs ?? {};
-      if (((p.event.journey ?? {}) as JourneyConfig).captureOff?.includes('gallery')) return fail('Live Gallery is off for this event');
+      if (!extraIsOn(p.event.journey as JourneyConfig, 'gallery', phase2On())) return fail('Live Gallery is off for this event');
       const photo = Number(prefs.lgPhoto ?? 0);
       if (!photo || !p.consents.find((c) => c.kind === 'display')?.given) return fail('pick a photo and tick the consent');
       const latest = await db.boothSession.findFirst({ where: { participationId: p.id, status: 'done' }, orderBy: { doneAt: 'desc' } });
@@ -245,6 +248,8 @@ export async function run(a: Action): Promise<ActionResult> {
       return ok();
     }
     case 'game.result': {
+      const ge = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!ge || !stageIsOn(ge.journey as JourneyConfig, '05', phase2On())) return fail('Games are not on for this event');
       const p = memberId ? await participation(memberId, a.slug) : null;
       if (!p) return ok(); // not signed in / not joined: play for fun, nothing is kept and no points
       const at = await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: a.key, result: { display: a.display, value: a.value, booth: !!a.booth } } });

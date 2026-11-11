@@ -9,6 +9,9 @@ import { REG_DEFAULT } from '../data/event-screens';
 import { ID_EVENT_META } from '../data/id-screens';
 import { COUPON_EXTRA, LEADERBOARDS, moveType } from '../data/stage-screens';
 
+/** Phase 2 on (web/.env PHASE2=on)? In the MVP, Best has no Play, Game, AI or Live Gallery records (src/lib/phase.ts). */
+const phase2 = () => process.env.PHASE2 === 'on';
+
 const tok = (n = 16) => randomBytes(n).toString('base64url');
 const day = (y: number, m: number, d: number, h = 12, mi = 0) => new Date(y, m - 1, d, h, mi);
 const STOCK: Record<string, number> = { c20: 500, tote: 400, drink: 800, tee: 100 };
@@ -97,21 +100,21 @@ export async function seedBest(db: PrismaClient) {
   // 03 Play
   const mt = moveType(quizAnswers, 32);
   const t = '14:09';
-  await db.questAttempt.create({ data: { participationId: p.id, stage: '03', type: 'play', at: day(2026, 10, 24, 14, 9), result: { type: mt.type, pct: mt.pct, game: 'touch', score: 32, answered: mt.answered, playedAt: t, quizAt: t, scannedAt: t } } });
-  await db.pointEntry.create({ data: { participationId: p.id, source: 'play', points: 15, icon: 'bolt', what: '03 Play · ผลจากบูธ', whatEn: '03 Play · booth result', at: day(2026, 10, 24, 14, 9) } });
+  if (phase2()) await db.questAttempt.create({ data: { participationId: p.id, stage: '03', type: 'play', at: day(2026, 10, 24, 14, 9), result: { type: mt.type, pct: mt.pct, game: 'touch', score: 32, answered: mt.answered, playedAt: t, quizAt: t, scannedAt: t } } });
+  if (phase2()) await db.pointEntry.create({ data: { participationId: p.id, source: 'play', points: 15, icon: 'bolt', what: '03 Play · ผลจากบูธ', whatEn: '03 Play · booth result', at: day(2026, 10, 24, 14, 9) } });
   // 04 Capture — two booth sessions at B-04: the first one made an AI image + video, its photo 3 is on the Live Gallery screen
   for (const [i, [sid, h, mi]] of ([['nmv-b04-0001', 14, 15], ['nmv-b04-0002', 14, 50]] as const).entries()) {
     const s = await db.boothSession.create({ data: { sessionId: sid, boothCode: 'B-04', eventId: ev.id, participationId: p.id, status: 'done', frame: 'half', startedAt: day(2026, 10, 24, h, mi - 3), doneAt: day(2026, 10, 24, h, mi) } });
     for (const k of [1, 2, 3, 4]) await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind: 'photo', index: k, liveGallery: i === 0 && k === 3 ? 'approved' : 'none', createdAt: day(2026, 10, 24, h, mi) } });
     await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind: 'gif', index: 1, createdAt: day(2026, 10, 24, h, mi) } });
-    if (i === 0) for (const kind of ['ai', 'video']) await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind, index: 1, createdAt: day(2026, 10, 24, h, mi) } });
+    if (i === 0 && phase2()) for (const kind of ['ai', 'video']) await db.media.create({ data: { eventId: ev.id, participationId: p.id, boothSessionId: s.id, kind, index: 1, createdAt: day(2026, 10, 24, h, mi) } });
     await db.pointEntry.create({ data: { participationId: p.id, source: `booth:${sid}`, points: 20, icon: 'spark', what: `ตู้ CAPTURES · B-04 · ${i === 0 ? 'ถ่ายรอบแรก' : 'ถ่ายรอบที่ 2'}`, whatEn: `CAPTURES booth · B-04 · ${i === 0 ? '1st' : '2nd'} session`, at: day(2026, 10, 24, h, mi) } });
   }
   // Live Gallery (part of 04 Capture), 06 Profile
-  await db.questAttempt.create({ data: { participationId: p.id, stage: '04', type: 'gallery', at: day(2026, 10, 24, 14, 30), result: { photo: 3 } } });
+  if (phase2()) await db.questAttempt.create({ data: { participationId: p.id, stage: '04', type: 'gallery', at: day(2026, 10, 24, 14, 30), result: { photo: 3 } } });
   await db.questAttempt.create({ data: { participationId: p.id, stage: '06', type: 'profile', at: day(2026, 10, 24, 14, 36) } });
   // 05 Game — 3 plays with points (15 of the 25 cap): tap 8,420 (best), tap 7,950, reaction 241 ms
-  for (const [type, display, value, h, mi] of [['tap', '8,420', 8420, 14, 20], ['tap', '7,950', 7950, 14, 31], ['reaction', '241 ms', 241, 14, 34]] as const) {
+  if (phase2()) for (const [type, display, value, h, mi] of [['tap', '8,420', 8420, 14, 20], ['tap', '7,950', 7950, 14, 31], ['reaction', '241 ms', 241, 14, 34]] as const) {
     const at = await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type, at: day(2026, 10, 24, h, mi), result: { display, value } } });
     const name = type === 'tap' ? 'Tap challenge' : 'Reaction';
     await db.pointEntry.create({ data: { participationId: p.id, source: `game:${at.id}`, points: 5, icon: 'game', what: `05 Game · ${name}`, whatEn: `05 Game · ${name}`, at: day(2026, 10, 24, h, mi) } });

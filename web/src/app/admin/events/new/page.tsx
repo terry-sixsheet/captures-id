@@ -54,7 +54,7 @@ export default function CreateEvent() {
           <Setting label="Link" sub="Every event gets a link of its own"><span style={sx('font-variant-numeric: tabular-nums; font-size: 12px')}>captures.id/e/{slug || '…'}</span></Setting>
         </Section>
         <Section title="After creating">
-          <Note>Set up Play, Captures and Online game, add point rules and coupons, then publish from Event settings. Guests can register once the event is published.</Note>
+          <Note>Set up the Captures booth, registration, point rules and coupons, then publish from Event settings. Guests can register once the event is published.</Note>
         </Section>
       </>}>
       <TitleBlock title="Create event" sub="Three short steps. Everything can be changed later in Event settings; nothing is public until you publish." />
@@ -98,7 +98,7 @@ export default function CreateEvent() {
             <H2>Review & publish</H2>
             {([['Basics', `${f.name.trim()} · ${f.dateEn}${f.placeEn ? ` · ${f.placeEn}` : ''}`, basicsOk ? 'Done' : 'Missing', basicsOk ? 'ok' : 'warn'],
               ['Pass', `${f.passName || 'Pass'} · #${prefix || 'XXX'}-·····`, 'Done', 'ok'], ['Look', LOOKS.find((l) => l.key === lookKey)!.name, 'Done', 'ok'],
-              ['Stages', 'All 6 on · Play and Game can be turned off in their setup', 'Default', 'ok'], ['Points & coupons', 'Off until you add earn rules (W1)', 'Off', 'warn']] as [string, string, string, 'ok' | 'warn'][]).map(([a, b, c, k]) => (
+              ['Stages', 'Every stage that is live on the platform is on', 'Default', 'ok'], ['Points & coupons', 'Off until you add earn rules (W1)', 'Off', 'warn']] as [string, string, string, 'ok' | 'warn'][]).map(([a, b, c, k]) => (
               <Setting key={a} label={a} sub={b}><Chip kind={k}>{c}</Chip></Setting>
             ))}
             {err && <span style={{ fontSize: 13, color: '#9B3B2F' }}>{err}</span>}

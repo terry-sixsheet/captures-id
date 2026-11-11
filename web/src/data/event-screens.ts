@@ -3,6 +3,7 @@
  * Registration answers, the chosen photo frame and similar per-event choices arrive in demo.extra under
  * `reg:<slug>`, `frame:<slug>`, `capAward:<slug>`, `line:<slug>` (built by src/server/state.ts).
  */
+import { extraIsOn, stageIsOn } from '@/lib/phase';
 import type { DemoState } from '@/lib/demo';
 import { EARN_RULES } from '@/data/sample';
 
@@ -62,9 +63,9 @@ export const nowHM = () => {
 export function journeyOf(demo: DemoState, slug: string) {
   return demo.journey[slug] ?? {};
 }
-export const stageOn = (demo: DemoState, slug: string, code: string) => !(journeyOf(demo, slug).stagesOff ?? []).includes(code);
+export const stageOn = (demo: DemoState, slug: string, code: string) => stageIsOn(journeyOf(demo, slug), code, demo.phase2); // phase 2 stages are off in the MVP (src/lib/phase.ts)
 /** 04 Capture's two extras (J4): AI photos from the booth, Live Gallery from the Captures booth tab. */
-export const captureOn = (demo: DemoState, slug: string, extra: 'ai' | 'gallery') => !(journeyOf(demo, slug).captureOff ?? []).includes(extra);
+export const captureOn = (demo: DemoState, slug: string, extra: 'ai' | 'gallery') => extraIsOn(journeyOf(demo, slug), extra, demo.phase2);
 /** The frames guests can pick on P6 (J4). */
 export function framesOf(demo: DemoState, slug: string): Frame[] {
   const keys = journeyOf(demo, slug).frames;
@@ -83,8 +84,8 @@ export function earnRulesOf(demo: DemoState, slug: string) {
   const r = (stage: string) => rules.find((x) => x.stage === stage);
   const out: typeof EARN_RULES = [];
   const cap = r('04'); if (cap) out.push({ th: 'ถ่ายรูปที่ตู้ CAPTURES', en: 'Photos at the CAPTURES booth', points: `+${cap.points} / รอบ${cap.cap ? ` · สูงสุด ${cap.cap} รอบ` : ''}`, pointsEn: `+${cap.points} / session${cap.cap ? ` · max ${cap.cap}` : ''}` });
-  const play = r('03'); if (play) out.push({ th: 'เล่นที่ Play Booth', en: 'Play at the Play Booth', points: `+${play.points}`, pointsEn: `+${play.points}` });
-  const game = r('05'); if (game) out.push({ th: 'เล่นเกม', en: 'Play a game', points: `+${game.points} / เกม${game.cap ? ` · สูงสุด ${game.cap}` : ''}`, pointsEn: `+${game.points} / game${game.cap ? ` · max ${game.cap}` : ''}` });
+  const play = stageOn(demo, slug, '03') && r('03'); if (play) out.push({ th: 'เล่นที่ Play Booth', en: 'Play at the Play Booth', points: `+${play.points}`, pointsEn: `+${play.points}` });
+  const game = stageOn(demo, slug, '05') && r('05'); if (game) out.push({ th: 'เล่นเกม', en: 'Play a game', points: `+${game.points} / เกม${game.cap ? ` · สูงสุด ${game.cap}` : ''}`, pointsEn: `+${game.points} / game${game.cap ? ` · max ${game.cap}` : ''}` });
   return out;
 }
 /** 04 Capture rule for P6: points per session and the session cap (sample 20 / 3 until W1 is set). */

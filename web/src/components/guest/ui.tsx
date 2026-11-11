@@ -9,6 +9,7 @@ import { ICONS } from '@/lib/icons';
 import { QR_PATH } from '@/lib/qr';
 import { sx } from '@/lib/sx';
 import { useLang } from '@/lib/i18n';
+import { useDemo } from '@/lib/demo';
 
 export const EVENT = 'nike-move-bkk';
 export const ev = (path = '', slug = EVENT) => `/e/${slug}${path}`;
@@ -182,11 +183,12 @@ export function TabHeader({ title, right, eventName = 'Nike Move Bangkok' }: { t
   );
 }
 
-/** Bottom menu inside an event: บัตร · Quest · Captures booth · โปรไฟล์. */
+/** Bottom menu inside an event: บัตร · Quest · Captures booth · โปรไฟล์ (no Quest map in the MVP: src/lib/phase.ts). */
 export function TabBar({ active, slug = EVENT }: { active: 'pass' | 'quests' | 'captures' | 'profile'; slug?: string }) {
   const { t } = useLang();
+  const { demo } = useDemo();
   const items: [string, string, string, string, number][] = [
-    ['pass', t('บัตร', 'Pass'), 'pass', '/pass', 1], ['quests', 'Quest', 'bolt', '/quests', 1],
+    ['pass', t('บัตร', 'Pass'), 'pass', '/pass', 1], ...(demo.phase2 ? [['quests', 'Quest', 'bolt', '/quests', 1] as [string, string, string, string, number]] : []),
     ['captures', 'Captures booth', 'spark', '/captures', 1.4], ['profile', t('โปรไฟล์', 'Profile'), 'users', '/profile', 1],
   ];
   return (

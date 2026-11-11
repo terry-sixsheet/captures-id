@@ -55,6 +55,21 @@
         "3100"
       ],
       "port": 3100
+    },
+    {
+      "name": "web-prod-3100-phase2",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "web/node_modules/next/dist/bin/next",
+        "start",
+        "web",
+        "-p",
+        "3100"
+      ],
+      "port": 3100,
+      "env": {
+        "PHASE2": "on"
+      }
     }
   ]
 }

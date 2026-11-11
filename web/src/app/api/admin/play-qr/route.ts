@@ -7,6 +7,7 @@ import { gate } from '@/server/staff';
 import { toString as qrSvg } from 'qrcode';
 import { db } from '@/server/db';
 import { PLAY_QR_SECONDS, signPlayQr } from '@/server/playqr';
+import { phase2On } from '@/server/phase';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
   const q = url.searchParams;
   const slug = q.get('event') ?? '';
   const g = await gate(slug); if (g instanceof NextResponse) return g;
+  if (!phase2On()) return NextResponse.json({ ok: false, error: 'Play is coming in phase 2' }, { status: 404 });
   const event = await db.event.findUnique({ where: { slug } });
   if (!event) return NextResponse.json({ ok: false, error: 'event' }, { status: 404 });
 

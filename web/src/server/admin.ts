@@ -6,6 +6,8 @@
  */
 import { formOf, type Answers as FormAnswers } from '../data/form';
 import type { JourneyConfig } from '../lib/state';
+import { stagesOnOf } from '../lib/phase';
+import { phase2On } from './phase';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
 import { DISTANCES, FRAMES, FREQS } from '../data/event-screens';
@@ -45,7 +47,9 @@ function stagesDone(p: Full) {
   const has = (stage: string) => p.attempts.some((a) => a.stage === stage);
   return { '01': true, '02': true, '03': has('03'), '04': p.sessions.some((s) => s.status === 'done'), '05': has('05'), '06': has('06') } as Record<string, boolean>;
 }
-const doneCount = (p: Full) => Object.values(stagesDone(p)).filter(Boolean).length;
+const doneCount = (p: Full, on: string[]) => on.filter((c) => stagesDone(p)[c]).length;
+/** The stages that are on for this event (MVP / phase 2 and the event's own switches) — what "finished all stages" counts. */
+export const stagesOnFor = (e: { journey: unknown }) => stagesOnOf(e.journey as JourneyConfig, phase2On());
 export const consent = (p: Full, kind: string) => p.consents.find((c) => c.kind === kind);
 export const given = (p: Full, kind: string) => consent(p, kind)?.given ?? false;
 
@@ -74,7 +78,7 @@ function lastActivity(p: Full, passName: string) {
   return `${hm(items[0][0])} · ${items[0][1]}`;
 }
 
-export function rowOf(p: Full, passName: string) {
+export function rowOf(p: Full, passName: string, on: string[]) {
   const shared = given(p, 'share_with_brand');
   const ans = (p.answers ?? {}) as Answers;
   const dist = DISTANCES.find((d) => d.key === ans.distance);
@@ -88,7 +92,7 @@ export function rowOf(p: Full, passName: string) {
     passNo: p.passNo, joinedAt: dayTime(p.joinedAt), source: p.source,
     group: dist?.name ?? '—', zone: dist?.zone ?? '—',
     type: play ? String((play.result as { type?: string }).type ?? '—') : '—',
-    done: doneCount(p), gallery: galleryState(p), marketing: given(p, 'brand_marketing'),
+    done: doneCount(p, on), gallery: galleryState(p), marketing: given(p, 'brand_marketing'),
     last: lastActivity(p, passName), points: earned - spent, earned, spent,
   };
 }
@@ -99,11 +103,13 @@ export async function participantsOf(slug: string) {
   const event = await eventBySlug(slug);
   if (!event) return null;
   const list = (await db.eventParticipation.findMany({ where: { eventId: event.id }, include: FULL, orderBy: { joinedAt: 'desc' } })) as Full[];
-  const rows = list.map((p) => rowOf(p, event.passName));
+  const on = stagesOnFor(event);
+  const rows = list.map((p) => rowOf(p, event.passName, on));
   const waiting = list.filter((p) => galleryState(p) === 'Waiting').length;
   return {
     rows,
-    stats: { total: rows.length, finishedAll: rows.filter((r) => r.done === Object.keys(STAGE_NAMES).length).length, stuck: rows.filter((r) => r.done === 2).length, waitingGallery: waiting, marketing: rows.filter((r) => r.marketing).length },
+    stages: on.length,
+    stats: { total: rows.length, finishedAll: rows.filter((r) => r.done === on.length).length, stuck: rows.filter((r) => r.done === 2).length, waitingGallery: waiting, marketing: rows.filter((r) => r.marketing).length },
     passName: event.passName,
   };
 }
@@ -118,7 +124,8 @@ export async function participantDetail(slug: string, id: string) {
     p = alt ? await loadOne(alt.id) : null;
   }
   if (!p || p.eventId !== event.id) return null;
-  const row = rowOf(p, event.passName);
+  const on = stagesOnFor(event);
+  const row = rowOf(p, event.passName, on);
   const shared = row.shared;
   const ans = (p.answers ?? {}) as Answers;
   const prefs = (p.prefs ?? {}) as Prefs;
@@ -151,7 +158,7 @@ export async function participantDetail(slug: string, id: string) {
     .map((m) => ({ id: m.id, kind: m.kind, index: m.index, gallery: m.liveGallery, frame: m.frame ? frameLabel(m.frame) : '', booth: m.boothCode }));
 
   return {
-    ...row,
+    ...row, stages: on.length,
     memberCode: shared ? p.member.memberCode : '—',
     email: shared ? p.member.email : '', birthYear: shared ? p.member.birthYear : '', otherEvents: other,
     platformConsent: platform ? { version: platform.version, at: enDate(platform.givenAt) } : null,
@@ -181,7 +188,8 @@ export async function reportsOf(slug: string) {
   const registered = ps.length;
   const perStage: Record<string, number> = {};
   for (const code of Object.keys(STAGE_NAMES)) perStage[code] = ps.filter((p) => stagesDone(p)[code]).length;
-  const finishedAll = ps.filter((p) => doneCount(p) === Object.keys(STAGE_NAMES).length).length;
+  const on = stagesOnFor(event);
+  const finishedAll = ps.filter((p) => doneCount(p, on) === on.length).length;
 
   const sessions = await db.boothSession.findMany({ where: { eventId: event.id }, include: { media: true } });
   const allMedia = await db.media.findMany({ where: { eventId: event.id } });
@@ -310,7 +318,7 @@ export async function eventsList() {
   for (const e of events) {
     const ps = (await db.eventParticipation.findMany({ where: { eventId: e.id }, include: FULL })) as Full[];
     out.push({ slug: e.slug, name: e.name, brand: e.brand, org: e.org.name, status: e.status, statusWord: statusWord(e.status), dateEn: e.dateEn, dateTh: e.dateTh, placeEn: e.placeEn, placeTh: e.placeTh,
-      isPublic: e.isPublic, registered: ps.length, finishedAll: ps.filter((p) => doneCount(p) === Object.keys(STAGE_NAMES).length).length, retentionUntil: e.retentionUntil ? enDate(e.retentionUntil) : null, look: e.look });
+      isPublic: e.isPublic, registered: ps.length, finishedAll: ps.filter((p) => doneCount(p, stagesOnFor(e)) === stagesOnFor(e).length).length, retentionUntil: e.retentionUntil ? enDate(e.retentionUntil) : null, look: e.look });
   }
   return out;
 }

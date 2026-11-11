@@ -43,7 +43,7 @@ export default function PointRules() {
   const dirty = Object.keys(draft).length > 0;
 
   const save = async () => {
-    const rules: PointRuleInput[] = EARN.map((e) => ({ stage: e.stage, points: num(val(e.stage).points), limitKind: e.limitKind, cap: e.limitKind === 'once' ? null : num(val(e.stage).cap) || null }));
+    const rules: PointRuleInput[] = EARN.filter((e) => demo.phase2 || e.stage === '04').map((e) => ({ stage: e.stage, points: num(val(e.stage).points), limitKind: e.limitKind, cap: e.limitKind === 'once' ? null : num(val(e.stage).cap) || null }));
     const res = await act({ type: 'admin.pointRules.save', slug, rules });
     if (res.ok) { setDraft({}); setMsg('Saved — guests see the new numbers on their points page (C1) right away.'); } else setMsg(`Could not save: ${res.error}`);
   };
@@ -63,9 +63,12 @@ export default function PointRules() {
       <TitleBlock title="Points — rules for this event"
         sub={`Points belong to ${event.name} only. Guests earn them when a stage is done and spend them on coupons.`}
         right={<Chip kind={saved.length ? 'ok' : 'muted'}>{saved.length ? 'On for this event' : 'Off — no earn rules yet'}</Chip>} />
-      <Section title="Earn rules — Captures photos, Play and Game only" sub="No other stage gives points (Register and Profile earn nothing; AI and Live Gallery add no extra points). Points are given only on success and stay in this event. Saving the rules turns points on for this event." num={1}>
+      <Section title={demo.phase2 ? 'Earn rules — Captures photos, Play and Game only' : 'Earn rules — Captures booth photos'} sub="No other stage gives points (Register and Profile earn nothing; AI and Live Gallery add no extra points; Play and Game come in phase 2). Points are given only on success and stay in this event. Saving the rules turns points on for this event." num={1}>
         <Table cols="36px 110px 90px minmax(0, 1fr)" head={['', 'Stage', 'Points', 'Limit']} highlight={3}
-          rows={EARN.map((e) => [
+          rows={EARN.map((e) => !demo.phase2 && e.stage !== '04' ? [
+            <span key="c" style={{ color: '#77726F' }}>{e.stage}</span>, <b key="n" style={{ color: '#77726F' }}>{e.name}</b>, <span key="p" />,
+            <span key="l" style={{ color: '#77726F' }}>Coming soon · phase 2</span>,
+          ] : [
             <span key="c" style={{ color: '#5A5654' }}>{e.stage}</span>, <b key="n">{e.name}</b>,
             <NumBox key="p" label={`${e.name} points`} value={val(e.stage).points} onChange={setVal(e.stage, 'points')} />,
             <span key="l" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

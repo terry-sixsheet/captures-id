@@ -1,0 +1,103 @@
+"""The MVP cut (11 Nov 2026, src/lib/phase.ts): with phase 2 off, guests never see or use Play, Game, AI or Live Gallery, the server refuses them,
+and the admin side shows them as "Coming soon". Run it against the app started WITHOUT PHASE2=on; test-all.py and test-games.py need PHASE2=on.
+Needs the app (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-mvp.py"""
+import os, sys
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('APP_URL', 'http://localhost:3000')
+NIKE = 'nike-move-bkk'
+E, A = '/e/' + NIKE, '/admin/e/' + NIKE
+CODE = os.environ.get('DEV_OTP_CODE', '123456')
+fails, passed = [], 0
+
+def check(ok, what):
+    global passed
+    print(('  ok   ' if ok else '  FAIL ') + what)
+    if ok: passed += 1
+    else: fails.append(what)
+
+def act(ctx, **a): return ctx.post('/api/act', data=a).json()
+
+with sync_playwright() as p:
+    guest = p.request.new_context(base_url=BASE)
+    if act(guest, type='reset', mode='best') is None or guest.get('/api/state').json().get('phase2'):
+        sys.exit('Phase 2 is on: start the app without PHASE2=on to test the MVP.')
+    s = guest.get('/api/state').json()
+    print('A · the server')
+    check(s['signedIn'] and s['phase2'] is False and s['points'][NIKE] == 40, 'State says phase 2 is off; Best is signed in with 40 points (2 booth sessions)')
+    check(not act(guest, type='play.scan', slug=NIKE, token='x')['ok'], 'Play: the staff QR scan is refused')
+    r = act(guest, type='game.result', slug=NIKE, key='tap', display='99', value=99)
+    check(not r['ok'] and s['points'][NIKE] == guest.get('/api/state').json()['points'][NIKE], 'Game: a result is refused and earns nothing')
+    act(guest, type='consent.set', slug=NIKE, kind='display', on=True); act(guest, type='gallery.pick', slug=NIKE, photo=1)
+    check(not act(guest, type='gallery.send', slug=NIKE)['ok'], 'Live Gallery: sending a photo is refused')
+    r = guest.post('/api/booth/identify', data={'boothCode': 'B-04', 'event': NIKE, 'sessionId': 'mvp-ai-check', 'token': s['joined'][NIKE]['passToken']}).json()
+    check(r['ok'] and r['ai'] is False, 'Booth: identify tells the booth to make no AI photos')
+
+    staff = p.request.new_context(base_url=BASE)
+    act(staff, type='staff.request', email='krit@captures.co'); act(staff, type='staff.verify', email='krit@captures.co', code=CODE)
+    check(staff.get(f'/api/admin/play-qr?event={NIKE}&game=touch&score=10').status == 404, 'Play Booth staff QR is not there')
+    kinds = [k['kind'] for k in staff.get(f'/api/admin/export?event={NIKE}&log=1').json()['kinds']]
+    check('gallery' not in kinds and 'guests' in kinds and staff.get(f'/api/admin/export?event={NIKE}&kind=gallery').status == 400, 'Export: no Live Gallery list, the rest is there')
+    parts = staff.get(f'/api/admin/participants?event={NIKE}').json()
+    fin = staff.get(f'/api/admin/reports?event={NIKE}').json()['finishedAll']
+    hub = next(e for e in staff.get('/api/admin/events').json()['events'] if e['slug'] == NIKE)['finishedAll']
+    check(parts['stages'] == 4 and parts['stats']['finishedAll'] == fin == hub and fin >= 1, f'Finished all stages counts the 4 MVP stages, the same everywhere ({fin})')
+    rules0 = {r['stage']: r for r in s['pointRules'][NIKE]}
+    r = act(staff, type='admin.pointRules.save', slug=NIKE, rules=[{'stage': '04', 'points': rules0['04']['points'], 'limitKind': 'per_session', 'cap': rules0['04']['cap']}])
+    rules1 = {r['stage']: r for r in guest.get('/api/state').json()['pointRules'][NIKE]}
+    check(r['ok'] and rules1.get('03') == rules0.get('03') and rules1.get('05') == rules0.get('05'), 'Point rules: saving Captures leaves the phase 2 rules as they were')
+
+    b = p.chromium.launch()
+    print('B · guest screens (390×844)')
+    pg = b.new_page(viewport={'width': 390, 'height': 844})
+    pg.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in guest.storage_state()['cookies']])
+    pg.goto(BASE + E + '/pass', wait_until='networkidle'); pg.wait_for_timeout(400)
+    bar = pg.locator('nav.tabbar')
+    check(bar.get_by_role('link', name='Quest').count() == 0 and bar.get_by_role('link', name='Captures booth').count() == 1, 'Bottom menu: Pass · Captures booth · Profile, no Quest')
+    check(pg.locator(f'a[href="{E}/captures"]').filter(has_text='Captures booth').count() >= 1 and pg.locator(f'a[href="{E}/play"]').count() == 0, 'Pass: the next step is the Captures booth, not Play')
+    for path in ['/play', '/play/quiz', '/games', '/games/tap', '/games/results']:
+        pg.goto(BASE + E + path, wait_until='networkidle')
+        check(pg.url.endswith(E + '/pass'), f'{path} is not there in the MVP (lands on the pass)')
+    pg.goto(BASE + E + '/captures', wait_until='networkidle'); pg.wait_for_timeout(400)
+    t = pg.locator('main').inner_text()
+    check('ถ่ายแล้ว' in t and 'วิดีโอ 0:06' not in t and 'Live Gallery' not in t, 'Captures booth: photos only, no AI video or Live Gallery')
+    pg.goto(BASE + E + '/points', wait_until='networkidle'); pg.wait_for_timeout(400)
+    t = pg.locator('main').inner_text()
+    how = t.split('ทำอะไรได้แต้ม')[-1]
+    check('ตู้ CAPTURES' in how and 'Play Booth' not in how and 'เล่นเกม' not in how and '05 Game' not in t and '03 Play' not in t, 'Points: earn only from the CAPTURES booth; Best has no Play or Game points in the MVP')
+    pg.goto(BASE + E + '/profile', wait_until='networkidle'); pg.wait_for_timeout(400)
+    t = pg.locator('main').inner_text()
+    check('ไปเล่นเกม' not in t and 'Play Booth' not in t, 'Profile: no Play or Game cards')
+    pg.goto(BASE + E, wait_until='networkidle')
+    check(pg.get_by_role('img', name='4 stages with one Move Pass').count() + pg.get_by_role('img', name='4 สเตจ ด้วย Move Pass ใบเดียว').count() == 1, 'Landing: the ring shows the 4 MVP stages')
+    pg.goto(BASE + '/booth/game', wait_until='networkidle')
+    check(pg.url.endswith('/booth/attract'), 'Game Booth big screen (K4) is not there (lands on Attract)')
+
+    print('C · admin screens (1366×900)')
+    ad = b.new_page(viewport={'width': 1366, 'height': 900})
+    ad.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in staff.storage_state()['cookies']])
+    ad.goto(BASE + A, wait_until='networkidle'); ad.get_by_text('Coming soon · phase 2').first.wait_for(timeout=15000)
+    side = ad.locator('nav[aria-label="Event workspace"]')
+    check(side.get_by_text('Coming soon').count() == 4 and all(side.get_by_role('link', name=n, exact=True).count() == 0 for n in ['Play setup', 'Play Booth staff', 'Live Gallery', 'Game setup']),
+          'Sidebar: Play setup, Play Booth staff, Live Gallery and Game setup are "Coming soon", not links')
+    check(side.get_by_role('link', name='Capture setup', exact=True).count() == 1 and side.get_by_role('link', name='Points & coupons', exact=True).count() == 1, 'Sidebar: Captures and Points & coupons work')
+    check(ad.locator('main').get_by_text('Coming soon · phase 2').count() == 2, 'Overview: Play and Game stages say "Coming soon"')
+    check(ad.get_by_text('Points on · 1 earn rule', exact=True).count() == 1, 'Overview checklist counts only the Captures point rule')
+    for path in ['/journey/play', '/journey/game', '/booths/play-staff', '/booths/live-gallery']:
+        ad.goto(BASE + A + path, wait_until='networkidle')
+        check(ad.url.endswith(A), f'Admin {path} lands on the overview')
+    ad.goto(BASE + A + '/journey/capture', wait_until='networkidle'); ad.get_by_text('Frames guests can pick').wait_for(timeout=15000)
+    check(ad.locator('main').get_by_text('Coming soon').count() == 2 and ad.get_by_role('switch', name='Make AI photos at the booth').count() == 0, 'Capture setup: AI and Live Gallery are "Coming soon", no switches')
+    ad.goto(BASE + A + '/points', wait_until='networkidle'); ad.get_by_label('Capture points').wait_for(timeout=15000)
+    check(ad.get_by_label('Play points').count() == 0 and ad.locator('main').get_by_text('Coming soon · phase 2').count() == 2, 'Point rules: only Captures is editable; Play and Game are "Coming soon"')
+    ad.goto(BASE + A + '/participants', wait_until='networkidle'); ad.wait_for_timeout(600)
+    t = ad.locator('main').inner_text()
+    check('Move Type' not in t and 'Waiting for Live Gallery' not in t and '/4' in t, 'Profiles: no Move Type or Live Gallery; stages out of 4')
+    ad.goto(BASE + A + '/reports', wait_until='networkidle'); ad.wait_for_timeout(800)
+    t = ad.locator('main').inner_text()
+    check('Quiz answers' not in t and 'Finished all 4 stages' in t and '03 Play' not in t, 'Reports: no quiz, Play or Game; finished all 4 stages')
+    b.close()
+
+print(f'\n{passed} passed · {len(fails)} failed')
+for f in fails: print('  FAIL', f)
+sys.exit(1 if fails else 0)
