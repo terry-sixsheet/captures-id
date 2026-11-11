@@ -46,6 +46,7 @@ export type Action =
   | { type: 'admin.staff.remove'; id: string } // A3
   | { type: 'admin.journey.save'; slug: string; journey: JourneyInput } // J1–J7 switches
   | { type: 'admin.form.save'; slug: string; form: FormQuestion[] } // R1 — the event's own questions
+  | { type: 'admin.profileAsk.save'; slug: string; fields: string[] } // R1 — standard profile fields this event asks for (email, birthYear, gender)
   | { type: 'admin.quiz.save'; slug: string; quiz: QuizQuestion[] } // J3 — the Play quiz
   | { type: 'admin.attract.save'; slug: string; attract: AttractText } // J2 — the landing headline
   | { type: 'admin.participant.answers'; slug: string; id: string; answers: Answers } // R4 — staff fix a guest's answers

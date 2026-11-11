@@ -2,7 +2,7 @@
  * More organizer reads (28 Oct 2026, "lean and minimal" pass): journey switches (J1–J7), members (A1), media list (D2),
  * CSV exports (D3 / W3 / B6), the overview's activity feed, booths seen in sessions, and the setup checklist.
  */
-import { answerText, formOf, type Answers as FormAnswers } from '../data/form';
+import { answerText, formOf, profileAskOf, type Answers as FormAnswers } from '../data/form';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
 import { consent, dayTime, enDate, eventBySlug, frameLabel, FULL, GAME_NAMES, given, maskPhone, rowOf, STAGE_NAMES, stagesOnFor, statusWord, type Full } from './admin';
@@ -83,9 +83,10 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
   let rows: unknown[][] = [];
   if (kind === 'guests') {
     const form = formOf(event.journey as JourneyConfig, slug);
-    head = ['pass_no', 'nickname', 'phone_masked', 'email', 'joined_at', 'source', 'group', 'zone', 'move_type', 'stages_done', 'points_earned', 'points_spent', 'share_with_brand', 'marketing', 'display', 'live_gallery', ...form.map((q) => q.en || q.th)]; // + one column per registration question (R1)
+    const asked = profileAskOf(event.journey as JourneyConfig).filter((k) => k !== 'email'); // email is already a column; birth year and gender join it when this event asks for them
+    head = ['pass_no', 'nickname', 'phone_masked', 'email', 'joined_at', 'source', 'group', 'zone', 'move_type', 'stages_done', 'points_earned', 'points_spent', 'share_with_brand', 'marketing', 'display', 'live_gallery', ...asked.map((k) => (k === 'birthYear' ? 'birth_year' : 'gender')), ...form.map((q) => q.en || q.th)]; // + one column per registration question (R1)
     const on = stagesOnFor(event);
-    rows = ps.map((p) => { const r = rowOf(p, event.passName, on); return [p.passNo, r.nick, r.contact, r.shared ? p.member.email : '', iso(p.joinedAt), p.source, r.group, r.zone, r.type, r.done, r.earned, r.spent, r.shared, r.marketing, given(p, 'display'), r.gallery, ...form.map((q) => answerText(q, ((p.answers ?? {}) as FormAnswers)[q.id], true))]; });
+    rows = ps.map((p) => { const r = rowOf(p, event.passName, on); return [p.passNo, r.nick, r.contact, r.shared ? p.member.email : '', iso(p.joinedAt), p.source, r.group, r.zone, r.type, r.done, r.earned, r.spent, r.shared, r.marketing, given(p, 'display'), r.gallery, ...asked.map((k) => (r.shared ? (k === 'birthYear' ? p.member.birthYear : p.member.gender) : '')), ...form.map((q) => answerText(q, ((p.answers ?? {}) as FormAnswers)[q.id], true))]; });
   } else if (kind === 'activity') {
     head = ['pass_no', 'nickname', 'stage', 'type', 'result', 'at'];
     for (const p of ps) {

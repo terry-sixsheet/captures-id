@@ -3,9 +3,9 @@
  * saved with admin.form.save — the guest form (P2), quick join (H5), Profile (P7), R4 and exports follow. Design: design/project/R1-FormBuilder.dc.html */
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
 import { DISTANCES } from '@/data/event-screens';
-import { formOf, formProblem, QUESTION_TYPES, type FormQuestion, type QuestionType } from '@/data/form';
+import { formOf, formProblem, PROFILE_FIELDS, profileAskOf, QUESTION_TYPES, type FormQuestion, type QuestionType } from '@/data/form';
 import { HeadRow, useSlug } from '@/app/admin/events/_kit';
 import { useDemo } from '@/lib/demo';
 import type { Reports } from '@/server/admin';
@@ -78,6 +78,14 @@ export default function FormBuilder() {
     const res = await act({ type: 'admin.form.save', slug, form });
     setMsg(res.ok ? { ok: true, text: 'Saved — the guest form asks these questions now.' } : { ok: false, text: res.error ?? 'Could not save' });
   };
+  // Standard profile fields (CAPTURES ID): nickname + phone always; email, birth year and gender when this event asks
+  const ask = profileAskOf(demo.journey[slug]);
+  const [askMsg, setAskMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const setAsk = async (key: string, on: boolean) => {
+    const fields = on ? [...ask, key] : ask.filter((k) => k !== key);
+    const res = await act({ type: 'admin.profileAsk.save', slug, fields });
+    setAskMsg(res.ok ? { ok: true, text: 'Saved — guests who join from now are asked.' } : { ok: false, text: res.error ?? 'Could not save' });
+  };
   const answers = (r as (Reports & { answers?: { id: string; q: string; rows: { label: string; n: number; pct: number }[] }[] }) | null)?.answers ?? [];
 
   return (
@@ -104,7 +112,15 @@ export default function FormBuilder() {
         {msg && <span role="status" style={{ fontSize: 13, color: msg.ok ? '#2F6B4F' : '#A3341F' }}>{msg.text}</span>}
       </Section>
 
-      <Section title="Asked by CAPTURES ID, not by this form" num={2} sub={`Nickname, phone (SMS code), email, birth year and gender are the guest’s common profile — asked once per person and the same for every event. ${brand} receives them only when the guest agrees to share. Guests change them in My CAPTURES ID (H3).`} />
+      <Section title="Standard profile — CAPTURES ID" num={2} sub={`The guest’s common profile: filled once per person and reused at every event. Nickname and phone are always there. Switch on what ${brand} also needs — a guest whose CAPTURES ID already has it is not asked again; ${brand} receives it only when the guest agrees to share.`}>
+        <Setting label="Nickname" sub="Always asked when the CAPTURES ID is created"><Chip kind="ink">Always</Chip></Setting>
+        <Setting label="Phone" sub="Always — it is the sign-in (SMS code)"><Chip kind="ink">Always</Chip></Setting>
+        {PROFILE_FIELDS.map((f) => (
+          <ToggleRow key={f.key} label={`Ask for ${f.en.toLowerCase()}`} sub={ask.includes(f.key) ? `On · ${f.rule}` : 'Off · optional on the CAPTURES ID, not asked by this event'} on={ask.includes(f.key)} onChange={(v) => setAsk(f.key, v)} />
+        ))}
+        {askMsg && <span role="status" style={{ fontSize: 13, color: askMsg.ok ? '#2F6B4F' : '#A3341F' }}>{askMsg.text}</span>}
+        <Note>These answers live on the CAPTURES ID, not in this event’s questions — add an event question above only for something that belongs to this event alone. Guests who joined before a switch was turned on are not asked again.</Note>
+      </Section>
 
       {form.some((q) => q.id === 'distance') && (
         <Section title="Runner groups & start zones" num={3} sub="From the distance answer. Guests see their group and zone on the pass (P3); the Captures booth suggests the matching frame.">

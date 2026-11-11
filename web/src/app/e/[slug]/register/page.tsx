@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CapturesLogo, Chip, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
 import { DISTANCES, maskPhone, nowHM } from '@/data/event-screens';
-import { formOf, missingAnswers, type Answers, type FormQuestion } from '@/data/form';
+import { formOf, missingAnswers, type Answers, type FormQuestion, profileAskOf, validBirthYear, validEmail } from '@/data/form';
+import { eventBySlug } from '@/data/sample';
+import { draftOk, draftPatch, ProfileAsk, profileNeed, useProfileDraft } from '@/components/guest/ProfileAsk';
 import { useDemo, type DemoState } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -145,6 +147,11 @@ export default function Register() {
   const [gender, setGender] = useState<DemoState['member']['gender']>('ไม่ระบุ');
   const [policy, setPolicy] = useState(false);
   const form = formOf(demo.journey[slug], slug);
+  // R1: the standard profile fields this event asks for (email, birth year, gender) — asked here only when the CAPTURES ID lacks them
+  const ask = profileAskOf(demo.journey[slug]);
+  const need = profileNeed(demo.journey[slug], demo.member);
+  const [draft, setDraft] = useProfileDraft();
+  const brand = eventBySlug(slug).brand;
   const TOTAL = 4 + form.length;
   const CONSENTS = TOTAL;
   const saved = () => (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {};
@@ -178,6 +185,13 @@ export default function Register() {
   const createAccount = async () => {
     const r = await act({ type: 'member.create', nickname: nick.trim(), email: email.trim(), birthYear: birth.trim(), gender });
     if (r.ok) next();
+  };
+  // a new CAPTURES ID: the fields this event asks for are part of the sign-up itself
+  const createOk = !!nick.trim() && policy && (!ask.includes('email') || validEmail(email)) && (!ask.includes('birthYear') || validBirthYear(birth));
+  // a returning member: save what this event asks for and the profile lacks, then go on
+  const confirmProfile = async () => {
+    if (need.length) { const r = await act({ type: 'member.update', ...draftPatch(need, draft) }); if (!r.ok) return; }
+    next();
   };
   const finish = async () => {
     const r = await act({ type: 'event.join', slug, answers: ans, share, marketing, source: 'link' }); // the same pass is kept if already joined
@@ -266,8 +280,9 @@ export default function Register() {
               <Row k={t('ปีเกิด')} v={demo.member.birthYear || '—'} />
               <Link href="/id/me" style={sx('font-size: 14px; color: var(--fg-2); min-height: 44px; display: inline-flex; align-items: center; gap: 4px')}>{t('แก้ไขใน CAPTURES ID ของฉัน')}<Icon name="chev" size={14} /></Link>
             </section>
+            <ProfileAsk need={need} draft={draft} onChange={setDraft} brand={brand} />
             <Note icon="lock">{t('Nike จะเห็นข้อมูลนี้ก็ต่อเมื่อคุณกดยินยอมแชร์ในขั้นสุดท้าย')}</Note>
-            <Nav onBack={back} onNext={next} next={t('ใช่ ข้อมูลถูกต้อง')} />
+            <Nav onBack={back} onNext={confirmProfile} next={t('ใช่ ข้อมูลถูกต้อง')} disabled={!draftOk(need, draft)} />
           </Step>
         )}
 
@@ -281,12 +296,12 @@ export default function Register() {
               <input value={nick} onChange={(e) => setNick(e.target.value)} autoComplete="nickname" style={sx(FIELD)} />
             </label>
             <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
-              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('อีเมล (ไม่บังคับ)', 'Email (optional)')}</span>
+              <span style={sx('font-size: 15px; color: var(--fg-2)')}>{ask.includes('email') ? t('อีเมล', 'Email') : t('อีเมล (ไม่บังคับ)', 'Email (optional)')}</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" style={sx(FIELD)} />
             </label>
             <div style={sx('display: flex; gap: 10px')}>
               <label style={sx('flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0')}>
-                <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('ปีเกิด (ไม่บังคับ)', 'Birth year (optional)')}</span>
+                <span style={sx('font-size: 15px; color: var(--fg-2)')}>{ask.includes('birthYear') ? t('ปีเกิด', 'Birth year') : t('ปีเกิด (ไม่บังคับ)', 'Birth year (optional)')}</span>
                 <input inputMode="numeric" maxLength={4} value={birth} onChange={(e) => setBirth(e.target.value.replace(/\D/g, ''))} placeholder="2541" style={sx(`${FIELD}; ${MONO}`)} />
               </label>
             </div>
@@ -299,7 +314,8 @@ export default function Register() {
             <ConsentRow required checked={policy} onChange={setPolicy}
               text={t('ยอมรับนโยบาย CAPTURES ID', 'I accept the CAPTURES ID policy')}
               sub={t('ครั้งเดียว ใช้กับทุกงาน · แต่ละงานขอความยินยอมของตัวเองแยกกัน · v1.0', 'Once, for every event · each event asks for its own consent separately · v1.0')} />
-            <Nav onBack={back} onNext={createAccount} next="Next" disabled={!nick.trim() || !policy} />
+            {ask.some((k) => k !== 'gender') && <Note>{t(`งานนี้ขอ ${ask.filter((k) => k !== 'gender').map((k) => (k === 'email' ? 'อีเมล' : 'ปีเกิด')).join(' และ ')} ด้วย`, `This event also asks for your ${ask.filter((k) => k !== 'gender').map((k) => (k === 'email' ? 'email' : 'birth year')).join(' and ')}`)}</Note>}
+            <Nav onBack={back} onNext={createAccount} next="Next" disabled={!createOk} />
           </Step>
         )}
 

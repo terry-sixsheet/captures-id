@@ -4,7 +4,7 @@
  * Answers are kept per participation as { [question id]: option key | option keys[] | text }.
  * A question with id `distance` also sets the runner group and start zone (DISTANCES) — the Nike sample.
  */
-import type { JourneyConfig } from '@/lib/state';
+import type { JourneyConfig, ProfileField } from '@/lib/state';
 import { DISTANCES, FREQS, INTERESTS } from './event-screens';
 import { TRAIL_INTERESTS, TRAIL_TIMES } from './id-screens';
 
@@ -82,3 +82,26 @@ export function formProblem(form: FormQuestion[]): string {
   }
   return '';
 }
+
+// ---------------------------------------------------------------- standard profile fields an event asks for (11 Nov 2026)
+/**
+ * Every event gets the guest's nickname and phone (the two fields a CAPTURES ID always has). An event can also ask for the
+ * optional standard fields — email, birth year, gender — in Registration (R1): Event.journey.profileAsk. A guest whose
+ * CAPTURES ID already has the field is not asked again; the answer is saved to the common profile, not to the event.
+ * Email and birth year must be filled to join; gender is asked, and "prefer not to say" is an answer.
+ */
+export const PROFILE_FIELDS: { key: ProfileField; th: string; en: string; rule: string }[] = [
+  { key: 'email', th: 'อีเมล', en: 'Email', rule: 'Must be filled to join' },
+  { key: 'birthYear', th: 'ปีเกิด', en: 'Birth year', rule: 'Must be filled to join' },
+  { key: 'gender', th: 'เพศ', en: 'Gender', rule: 'Asked — “prefer not to say” is an answer' },
+];
+export const profileAskOf = (j: JourneyConfig | undefined): ProfileField[] =>
+  PROFILE_FIELDS.map((f) => f.key).filter((k) => (j?.profileAsk ?? []).includes(k));
+export const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
+/** A 4-digit year, Thai (พ.ศ.) or Western: 1900–2600. */
+export const validBirthYear = (s: string) => /^\d{4}$/.test(s.trim()) && Number(s) >= 1900 && Number(s) <= 2600;
+/** The asked fields this profile still lacks — what the guest form shows, and what the server refuses a join without. */
+export function missingProfile(ask: ProfileField[], m: { email?: string; birthYear?: string }): ProfileField[] {
+  return ask.filter((k) => (k === 'email' ? !validEmail(m.email ?? '') : k === 'birthYear' ? !validBirthYear(m.birthYear ?? '') : false));
+}
+

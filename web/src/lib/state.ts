@@ -13,9 +13,11 @@ export type PointRule = { stage: string; points: number; limitKind: string; cap:
 export type QuizQuestion = { q: string; options: { th: string; type: 'Speed' | 'Power' | 'Energy' }[] };
 /** 01 Attract — the landing page (P1) headline: `highlight` is the word in `title` drawn with the accent; `sub` / `subEn` the line under it. */
 export type AttractText = { title: string; highlight: string; sub: string; subEn: string };
+/** Standard (CAPTURES ID) profile fields an event can ask for on top of nickname + phone, which every event gets. */
+export type ProfileField = 'email' | 'birthYear' | 'gender';
 export type JourneyConfig = {
   stagesOff?: string[]; captureOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[];
-  form?: import('@/data/form').FormQuestion[]; quiz?: QuizQuestion[]; attract?: AttractText;
+  form?: import('@/data/form').FormQuestion[]; profileAsk?: ProfileField[]; quiz?: QuizQuestion[]; attract?: AttractText;
 };
 /** An event as the guest screens need it (from the Event table). */
 export type EventPublic = {

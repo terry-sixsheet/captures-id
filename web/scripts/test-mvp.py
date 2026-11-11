@@ -1,7 +1,7 @@
 """The MVP cut (11 Nov 2026, src/lib/phase.ts): with phase 2 off, guests never see or use Play, Game, AI or Live Gallery, the server refuses them,
 and the admin side shows them as "Coming soon". Run it against the app started WITHOUT PHASE2=on; test-all.py and test-games.py need PHASE2=on.
 Needs the app (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-mvp.py"""
-import os, sys
+import os, sys, time
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')
@@ -47,6 +47,29 @@ with sync_playwright() as p:
     rules1 = {r['stage']: r for r in guest.get('/api/state').json()['pointRules'][NIKE]}
     check(r['ok'] and rules1.get('03') == rules0.get('03') and rules1.get('05') == rules0.get('05'), 'Point rules: saving Captures leaves the phase 2 rules as they were')
 
+    # ---- R1: the standard profile fields an event asks for (nickname + phone are always there)
+    r = act(staff, type='admin.profileAsk.save', slug=NIKE, fields=['birthYear', 'email', 'nonsense'])
+    check(r['ok'] and guest.get('/api/state').json()['journey'][NIKE].get('profileAsk') == ['email', 'birthYear'], 'R1: the event asks for email + birth year (an unknown field is dropped)')
+    ph = '09' + str(int(time.time()))[-8:]
+    new = p.request.new_context(base_url=BASE)
+    act(new, type='auth.request', phone=ph); act(new, type='auth.verify', phone=ph, code=CODE)
+    check(not act(new, type='member.create', nickname='AskTest', email='not-an-email')['ok'], 'CAPTURES ID: an email that is not an email is refused')
+    act(new, type='member.create', nickname='AskTest')
+    ANS = {'distance': '10k', 'freq': '3-4', 'interests': ['Running']}
+    r = act(new, type='event.join', slug=NIKE, answers=ANS, share=True, marketing=False)
+    check(not r['ok'] and 'email' in r['error'] and 'birth year' in r['error'], f'Join is refused until the asked fields are on the CAPTURES ID ({r.get("error")})')
+    check(not act(new, type='member.update', birthYear='41')['ok'], 'CAPTURES ID: a birth year must be 4 digits')
+    act(new, type='member.update', email='ask@example.test', birthYear='2541')
+    r = act(new, type='event.join', slug=NIKE, answers=ANS, share=True, marketing=False)
+    check(r['ok'] and NIKE in new.get('/api/state').json()['joined'], 'With email + birth year filled, the guest joins')
+    r = act(guest, type='event.join', slug=NIKE, share=True, marketing=False)
+    check(r['ok'], 'A guest who joined before the switch is not blocked')
+    head = staff.get(f'/api/admin/export?event={NIKE}&kind=guests').text().splitlines()[0]
+    check('birth_year' in head and 'email' in head, 'Export: the guest list carries the asked fields')
+    act(staff, type='admin.profileAsk.save', slug=NIKE, fields=[])
+    check('birth_year' not in staff.get(f'/api/admin/export?event={NIKE}&kind=guests').text().splitlines()[0], 'R1: switched off again — back to nickname + phone only')
+    act(new, type='auth.request', phone=ph, purpose='delete'); act(new, type='auth.verify', phone=ph, code=CODE, purpose='delete'); act(new, type='member.delete')
+
     b = p.chromium.launch()
     print('B · guest screens (390×844)')
     pg = b.new_page(viewport={'width': 390, 'height': 844})
@@ -70,6 +93,14 @@ with sync_playwright() as p:
     check('ไปเล่นเกม' not in t and 'Play Booth' not in t, 'Profile: no Play or Game cards')
     pg.goto(BASE + E, wait_until='networkidle')
     check(pg.get_by_role('img', name='4 stages with one Move Pass').count() + pg.get_by_role('img', name='4 สเตจ ด้วย Move Pass ใบเดียว').count() == 1, 'Landing: the ring shows the 4 MVP stages')
+    # not joined (signed out): the Captures booth tab and the points page say so and offer the way in
+    out = b.new_page(viewport={'width': 390, 'height': 844})
+    for path, what in [('/captures', 'Captures booth'), ('/points', 'Points')]:
+        out.goto(BASE + E + path, wait_until='networkidle'); out.wait_for_timeout(400)
+        t = out.locator('main').inner_text()
+        check('ยังไม่ได้เข้าร่วมงานนี้' in t and out.locator(f'main a[href="{E}/register"]').count() == 1 and 'ยื่น QR' not in t and 'แลกคูปอง' not in t,
+              f'{what}: someone who has not joined is told so and sent to register')
+    out.close()
     pg.goto(BASE + '/booth/game', wait_until='networkidle')
     check(pg.url.endswith('/booth/attract'), 'Game Booth big screen (K4) is not there (lands on Attract)')
 
@@ -99,6 +130,44 @@ with sync_playwright() as p:
     ad.goto(BASE + A + '/reports', wait_until='networkidle'); ad.wait_for_timeout(800)
     t = ad.locator('main').inner_text()
     check('Quiz answers' not in t and 'Finished all 4 stages' in t and '03 Play' not in t, 'Reports: no quiz, Play or Game; finished all 4 stages')
+    print('D · standard profile fields asked by the event')
+    ad.goto(BASE + A + '/registration', wait_until='networkidle'); sw = ad.get_by_role('switch', name='Ask for email'); sw.wait_for(timeout=15000)
+    check(ad.get_by_role('switch', name='Ask for birth year').count() == 1 and ad.get_by_role('switch', name='Ask for gender').count() == 1 and 'Always' in ad.locator('main').inner_text(), 'R1: nickname + phone always; switches for email, birth year, gender')
+    with ad.expect_response(lambda r: '/api/act' in r.url): sw.click()
+    ad.get_by_text('Saved — guests who join from now are asked.').wait_for(timeout=15000)
+    check(guest.get('/api/state').json()['journey'][NIKE].get('profileAsk') == ['email'], 'R1: the switch saves')
+    ph2 = '09' + str(int(time.time()) + 7)[-8:]
+    g2 = b.new_page(viewport={'width': 390, 'height': 844})
+    g2.goto(BASE + E + '/register', wait_until='networkidle')
+    g2.get_by_role('button', name='Let’s go').click()
+    g2.locator('input[type=tel]').fill(ph2)
+    with g2.expect_response(lambda r: '/api/act' in r.url): g2.get_by_role('button', name='ส่งรหัส').click()
+    g2.locator('input[autocomplete=one-time-code]').first.fill(CODE)
+    with g2.expect_response(lambda r: '/api/act' in r.url): g2.get_by_role('button', name='Next').click()
+    g2.get_by_text('Create your CAPTURES ID').wait_for(timeout=15000)
+    g2.locator('input[autocomplete=nickname]').fill('AskUi'); g2.locator('input[type=checkbox]').first.check()
+    check(g2.get_by_role('button', name='Next').is_disabled() and 'งานนี้ขอ อีเมล ด้วย' in g2.locator('main').inner_text(), 'P2 (new guest): email is part of the sign-up when the event asks for it')
+    g2.locator('input[type=email]').fill('askui@example.test')
+    check(g2.get_by_role('button', name='Next').is_enabled(), 'P2: with the email typed, the guest can go on')
+    g2.close()
+    # a member who already has a CAPTURES ID without an email: asked once, on the "welcome back" step
+    old = p.request.new_context(base_url=BASE); ph3 = '09' + str(int(time.time()) + 13)[-8:]
+    act(old, type='auth.request', phone=ph3); act(old, type='auth.verify', phone=ph3, code=CODE); act(old, type='member.create', nickname='OldMember')
+    g3 = b.new_page(viewport={'width': 390, 'height': 844})
+    g3.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in old.storage_state()['cookies']])
+    g3.goto(BASE + E + '/register', wait_until='networkidle'); g3.get_by_role('button', name='Let’s go').click(); g3.get_by_role('button', name='Next').click()
+    g3.get_by_text('งานนี้ขอข้อมูลเพิ่ม').first.wait_for(timeout=15000)
+    nxt = g3.get_by_role('button', name='ใช่ ข้อมูลถูกต้อง')
+    check(nxt.is_disabled(), 'P2 (returning member): the missing email is asked before going on')
+    g3.locator('input[type=email]').fill('old@example.test')
+    with g3.expect_response(lambda r: '/api/act' in r.url): nxt.click()
+    g3.wait_for_timeout(300)
+    check(old.get('/api/state').json()['member']['email'] == 'old@example.test', 'P2: the answer is saved to the CAPTURES ID (the next event will not ask)')
+    g3.close()
+    with ad.expect_response(lambda r: '/api/act' in r.url): ad.get_by_role('switch', name='Ask for email').click()
+    ad.wait_for_timeout(300)
+    check(guest.get('/api/state').json()['journey'][NIKE].get('profileAsk') == [], 'R1: switched back off')
+    act(old, type='auth.request', phone=ph3, purpose='delete'); act(old, type='auth.verify', phone=ph3, code=CODE, purpose='delete'); act(old, type='member.delete')
     b.close()
 
 print(f'\n{passed} passed · {len(fails)} failed')

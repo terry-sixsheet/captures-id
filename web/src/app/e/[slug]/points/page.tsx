@@ -7,6 +7,7 @@ import { eventBySlug } from '@/data/sample';
 import { earnRulesOf } from '@/data/event-screens';
 import { COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
 import { redemptionsOf, spentAt, useCoupons } from '@/data/coupons';
+import { NotJoined } from '@/components/guest/NotJoined';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -28,6 +29,9 @@ export default function PointsPage() {
   const spent = spentAt(demo, slug);
   const earned = balance + spent;
   const mine = (id: string) => myCodes.filter((r) => r.couponId === id).length;
+
+  // Points belong to a participation: without a pass there is nothing to earn or spend yet.
+  if (!demo.joined[slug]) return <NotJoined slug={slug} tab="profile" title={t('แต้มและคูปอง', 'Points and coupons')} sub={t('เข้าร่วมก่อน แล้วแต้มและคูปองของงานนี้จะอยู่ที่นี่', 'Join first — this event’s points and coupons show here')} />;
 
   return (
     <Phone>

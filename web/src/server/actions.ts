@@ -10,7 +10,7 @@ import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
 import { MAIN_EVENT, hm } from './state';
 import { seedBest } from './seed-data';
-import { cleanAnswers, formOf, formProblem, missingAnswers, type Answers } from '@/data/form';
+import { cleanAnswers, formOf, formProblem, missingAnswers, missingProfile, PROFILE_FIELDS, profileAskOf, validBirthYear, validEmail, type Answers } from '@/data/form';
 import type { JourneyConfig } from '@/lib/state';
 import { staffFor, staffSignIn, staffSignOut } from './staff';
 import { revealPhone } from './admin';
@@ -136,6 +136,8 @@ export async function run(a: Action): Promise<ActionResult> {
       if (!phone) return fail('verify your phone first');
       if (await db.member.findUnique({ where: { phone } })) return fail('exists');
       if (!a.nickname.trim()) return fail('nickname');
+      if (a.email?.trim() && !validEmail(a.email)) return fail('email');
+      if (a.birthYear?.trim() && !validBirthYear(a.birthYear)) return fail('birth year');
       const m = await db.member.create({ data: { phone, nickname: a.nickname.trim(), email: a.email?.trim() ?? '', birthYear: a.birthYear?.trim() ?? '', gender: a.gender ?? 'ไม่ระบุ', memberCode: newMemberCode(), consents: { create: { kind: 'captures_privacy', version: 'v1.0' } } } });
       await clearTicket();
       await signIn(m.id);
@@ -143,6 +145,8 @@ export async function run(a: Action): Promise<ActionResult> {
     }
     case 'member.update': {
       const id = need();
+      if (a.email?.trim() && !validEmail(a.email)) return fail('email');
+      if (a.birthYear?.trim() && !validBirthYear(a.birthYear)) return fail('birth year');
       await db.member.update({ where: { id }, data: { nickname: a.nickname?.trim() || undefined, email: a.email?.trim(), birthYear: a.birthYear?.trim(), gender: a.gender } });
       return ok();
     }
@@ -177,6 +181,12 @@ export async function run(a: Action): Promise<ActionResult> {
       const given = cleanAnswers(form, (a.answers ?? {}) as Answers);
       const prevP = await participation(id, a.slug);
       if (!prevP && missingAnswers(form, given).length) return fail('answer the required questions');
+      if (!prevP) {
+        // R1: the standard profile fields this event asks for — filled on the CAPTURES ID itself, once, for every event
+        const me = await db.member.findUnique({ where: { id } });
+        const lacks = missingProfile(profileAskOf(evj.journey as JourneyConfig), me ?? {});
+        if (lacks.length) return fail(`this event needs your ${lacks.map((k) => PROFILE_FIELDS.find((f) => f.key === k)!.en.toLowerCase()).join(' and ')}`);
+      }
       const keep = prevP && !Object.keys(given).length ? ((prevP as unknown as { answers: Answers }).answers ?? {}) : given; // joining again without answers keeps the earlier ones
       await join(id, a.slug, form.length ? keep : (a.answers ?? {}), a.share, a.marketing, a.source ?? 'hub');
       return ok();
@@ -459,6 +469,15 @@ export async function run(a: Action): Promise<ActionResult> {
       const journey = { ...((event.journey ?? {}) as Record<string, unknown>), form };
       await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
       await db.auditLog.create({ data: { actor, action: 'admin.form.save', detail: { slug: a.slug, what: `Registration form: ${form.length} question${form.length === 1 ? '' : 's'} (${form.map((q) => q.en || q.th).join(' · ')})` } } });
+      return ok();
+    }
+    case 'admin.profileAsk.save': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const fields = PROFILE_FIELDS.map((f) => f.key).filter((k) => (a.fields ?? []).includes(k)); // only the three optional standard fields, in their own order
+      const journey = { ...((event.journey ?? {}) as Record<string, unknown>), profileAsk: fields };
+      await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
+      await db.auditLog.create({ data: { actor, action: 'admin.profileAsk.save', detail: { slug: a.slug, what: `Registration asks for: nickname, phone${fields.length ? ', ' + fields.join(', ') : ''}` } } });
       return ok();
     }
     case 'admin.quiz.save': {

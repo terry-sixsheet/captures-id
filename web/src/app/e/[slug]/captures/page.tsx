@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { CapturesLogo, Chip, Icon, Main, NikeLogo, Phone, QR, TabBar, ev } from '@/components/guest/ui';
 import { boothSessions, captureOn, captureRuleOf, distanceOf, frameOf, framesOf, regOf, type Frame } from '@/data/event-screens';
+import { NotJoined } from '@/components/guest/NotJoined';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -73,6 +74,9 @@ export default function CapturesBooth() {
   const pickPhoto = (i: number) => !lg.sent && act({ type: 'gallery.pick', slug, photo: i });
   const toggleConsent = () => act({ type: 'consent.set', slug, kind: 'display', on: !lg.consent });
   const send = () => act({ type: 'gallery.send', slug });
+
+  // No pass for this event yet: there is no QR to show the booth — offer the way in.
+  if (!demo.joined[slug]) return <NotJoined slug={slug} tab="captures" title="Captures booth" sub={t('เข้าร่วมก่อน แล้ว QR สำหรับตู้ถ่ายรูปจะขึ้นที่หน้านี้', 'Join first — your QR for the photo booth shows here')} />;
 
 
   return (

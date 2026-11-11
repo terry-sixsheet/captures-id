@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BackHeader, Btn, ConsentRow, Icon, Main, Phone } from '@/components/guest/ui';
 import { fill, maskPhone } from '@/data/id-screens';
-import { formOf, missingAnswers, type Answers } from '@/data/form';
+import { formOf, missingAnswers, profileAskOf, type Answers } from '@/data/form';
+import { draftOk, draftPatch, ProfileAsk, profileNeed, useProfileDraft } from '@/components/guest/ProfileAsk';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -22,6 +23,14 @@ export default function QuickJoin() {
   const [share, setShare] = useState(false);
   const [mkt, setMkt] = useState(false);
   const m = demo.member;
+  // R1: the standard profile fields this event asks for — shown as "shared", and asked here when the CAPTURES ID lacks them
+  const ask = profileAskOf(demo.journey[SLUG]);
+  const need = profileNeed(demo.journey[SLUG], m);
+  const [draft, setDraft] = useProfileDraft();
+  const toQuestions = async () => {
+    if (need.length) { const r = await act({ type: 'member.update', ...draftPatch(need, draft) }); if (!r.ok) return; }
+    setStep(2);
+  };
 
   const join = async () => {
     const r = await act({ type: 'event.join', slug: SLUG, answers: ans, share, marketing: mkt, source: 'hub' });
@@ -39,12 +48,13 @@ export default function QuickJoin() {
             <Panel pad="6px 16px 8px" gap={0}>
               <GrantRow first label={t('ชื่อเล่น')} sub={m.nickname || '—'} yes />
               <GrantRow label={t('เบอร์มือถือ')} sub={maskPhone(m.phone)} yes />
-              <GrantRow label={t('อีเมล')} sub={m.email || '—'} yes />
-              <GrantRow label={t('ปีเกิด')} sub={m.birthYear || '—'} yes={false} />
-              <GrantRow label={t('เพศ')} sub={t(m.gender)} yes={false} />
+              <GrantRow label={t('อีเมล')} sub={m.email || '—'} yes={ask.includes('email')} />
+              <GrantRow label={t('ปีเกิด')} sub={m.birthYear || '—'} yes={ask.includes('birthYear')} />
+              <GrantRow label={t('เพศ')} sub={t(m.gender)} yes={ask.includes('gender')} />
             </Panel>
+            <ProfileAsk need={need} draft={draft} onChange={setDraft} brand="Kinetic Apparel" />
             <MoreLink href="/id/me/edit">{t('แก้ข้อมูลกลาง')}</MoreLink>
-            <StepActions><Btn onClick={() => setStep(2)}>{t('ถัดไป')}</Btn></StepActions>
+            <StepActions><Btn onClick={toQuestions} disabled={!draftOk(need, draft)}>{t('ถัดไป')}</Btn></StepActions>
           </StepBody>
         )}
 
