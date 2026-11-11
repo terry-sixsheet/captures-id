@@ -2,6 +2,7 @@
 /**
  * Home page — objective & goal of CAPTURES ID (27 Oct 2026, Krit): what it is for, the Thai market around it, where it stands,
  * the competitors and the revenue goal. Numbers and sources: docs/market-positioning-draft.md (estimates marked ⚠️ there and here).
+ * Since 11 Nov 2026 in two parts: ObjectiveIntro (Overview tab) and Market (its own tab).
  */
 import { sx } from '@/lib/sx';
 
@@ -56,7 +57,8 @@ function Est() {
   return <span title="ประเมินโดยทีม — ยังไม่ใช่ตัวเลขเผยแพร่" style={sx('font-size: 11px; font-weight: 600; color: var(--warn-fg); background: var(--warn-bg, #FFF4D6); border-radius: 999px; padding: 1px 7px; margin-left: 6px; white-space: nowrap')}>⚠️ ประเมิน</span>;
 }
 
-export function Objective() {
+/** Overview tab: what CAPTURES ID is for, and the path of the data. */
+export function ObjectiveIntro() {
   return (
     <section aria-labelledby="obj" style={sx('display: flex; flex-direction: column; gap: 14px')}>
       <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
@@ -79,8 +81,21 @@ export function Objective() {
           </li>
         ))}
       </ol>
+      <ObjStyle />
+    </section>
+  );
+}
 
-      {/* 2 · market */}
+/** Market analysis tab: the Thai market, the revenue goal, where CAPTURES ID stands and who it competes with. */
+export function Market() {
+  return (
+    <section aria-labelledby="mkt" style={sx('display: flex; flex-direction: column; gap: 14px')}>
+      <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
+        <h2 id="mkt" style={sx('margin: 0; font-size: 28px; line-height: 1.25')}>Market analysis</h2>
+        <p style={sx(`margin: 0; ${MUTED}; max-width: 80ch`)}>ขนาดตลาดในไทย เป้ารายได้ ตำแหน่งของ CAPTURES ID และคู่แข่ง — ตัวเลขที่มีป้าย ⚠️ เป็นการประเมินของทีม ยังไม่ใช่ตัวเลขเผยแพร่</p>
+      </div>
+
+      {/* 1 · market */}
       <div style={sx('display: flex; flex-direction: column; gap: 8px')}>
         <h3 style={sx('margin: 0; font-size: 18px')}>ตลาดในไทย</h3>
         <div style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px')}>
@@ -170,6 +185,13 @@ export function Objective() {
         </ul>
       </div>
 
+      <ObjStyle />
+    </section>
+  );
+}
+
+function ObjStyle() {
+  return (
       <style>{`
         .obj-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         .obj-arrow { position: absolute; right: -11px; top: 50%; transform: translateY(-50%); z-index: 1; width: 22px; height: 22px; border-radius: 999px; background: var(--bg); color: var(--fg); display: flex; align-items: center; justify-content: center; font-size: 13px; }
@@ -186,6 +208,5 @@ export function Objective() {
           .obj-who { display: none; }
         }
       `}</style>
-    </section>
   );
 }
