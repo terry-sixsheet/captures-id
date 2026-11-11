@@ -7,7 +7,7 @@ import { CapturesLogo, Chip, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, No
 import { DISTANCES, maskPhone, nowHM } from '@/data/event-screens';
 import { formOf, missingAnswers, type Answers, type FormQuestion, profileAskOf, validBirthYear, validEmail } from '@/data/form';
 import { eventBySlug } from '@/data/sample';
-import { draftOk, draftPatch, ProfileAsk, profileNeed, useProfileDraft } from '@/components/guest/ProfileAsk';
+import { draftOk, draftPatch, ProfileAsk, profileNeed, sharedFields, useProfileDraft } from '@/components/guest/ProfileAsk';
 import { useDemo, type DemoState } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -152,6 +152,7 @@ export default function Register() {
   const need = profileNeed(demo.journey[slug], demo.member);
   const [draft, setDraft] = useProfileDraft();
   const brand = eventBySlug(slug).brand;
+  const gets = sharedFields(ask); // what the brand receives from the CAPTURES ID: nickname + phone, plus what this event asks for
   const TOTAL = 4 + form.length;
   const CONSENTS = TOTAL;
   const saved = () => (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {};
@@ -281,7 +282,7 @@ export default function Register() {
               <Link href="/id/me" style={sx('font-size: 14px; color: var(--fg-2); min-height: 44px; display: inline-flex; align-items: center; gap: 4px')}>{t('แก้ไขใน CAPTURES ID ของฉัน')}<Icon name="chev" size={14} /></Link>
             </section>
             <ProfileAsk need={need} draft={draft} onChange={setDraft} brand={brand} />
-            <Note icon="lock">{t('Nike จะเห็นข้อมูลนี้ก็ต่อเมื่อคุณกดยินยอมแชร์ในขั้นสุดท้าย')}</Note>
+            <Note icon="lock">{t(`${brand} จะได้รับเฉพาะ ${gets.th} และเมื่อคุณกดยินยอมแชร์ในขั้นสุดท้ายเท่านั้น`, `${brand} receives only your ${gets.en}, and only if you agree to share in the last step`)}</Note>
             <Nav onBack={back} onNext={confirmProfile} next={t('ใช่ ข้อมูลถูกต้อง')} disabled={!draftOk(need, draft)} />
           </Step>
         )}
@@ -337,7 +338,7 @@ export default function Register() {
             <Sub>{t('ความยินยอมของงานนี้ 2 ข้อแยกกัน ข้อที่สองไม่บังคับ')}</Sub>
             <ConsentRow required checked={share} onChange={setShare}
               text={<>{t('แชร์ข้อมูลของฉันให้ Nike สำหรับงานนี้ (')}<Link href={ev('/privacy', slug)} style={{ textDecoration: 'underline' }}>{t('นโยบายของ Nike')}</Link>)</>}
-              sub={t('ชื่อเล่น เบอร์ คำตอบ และผลการเล่นในงานนี้เท่านั้น — Nike ไม่เห็นงานอื่นของคุณ · v3.0')} />
+              sub={t(`${gets.th} คำตอบ และผลการเล่นในงานนี้เท่านั้น — ${brand} ไม่เห็นงานอื่นของคุณ · v3.0`, `Your ${gets.en}, your answers and results at this event only — ${brand} never sees your other events · v3.0`)} />
             <ConsentRow checked={marketing} onChange={setMarketing}
               text={t('รับข่าวสารและข้อเสนอจาก Nike')}
               sub={t('ทาง SMS / LINE · ยกเลิกได้ทุกเมื่อใน CAPTURES ID ของฉัน · v2.1')} />

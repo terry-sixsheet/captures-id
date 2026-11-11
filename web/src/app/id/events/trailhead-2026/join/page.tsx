@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { BackHeader, Btn, ConsentRow, Icon, Main, Phone } from '@/components/guest/ui';
 import { fill, maskPhone } from '@/data/id-screens';
 import { formOf, missingAnswers, profileAskOf, type Answers } from '@/data/form';
-import { draftOk, draftPatch, ProfileAsk, profileNeed, useProfileDraft } from '@/components/guest/ProfileAsk';
+import { draftOk, draftPatch, ProfileAsk, profileNeed, sharedFields, useProfileDraft } from '@/components/guest/ProfileAsk';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -91,7 +91,7 @@ export default function QuickJoin() {
           <StepBody>
             <Title>{t('ความยินยอมของงานนี้')}</Title>
             <ConsentRow required checked={share} onChange={setShare} text={t('แชร์ข้อมูลของฉันให้ Kinetic Apparel สำหรับงานนี้')}
-              sub={t('ชื่อเล่น เบอร์ อีเมล คำตอบ และผลการเล่นในงานนี้เท่านั้น · v2.0')} />
+              sub={t(`${sharedFields(ask).th} คำตอบ และผลการเล่นในงานนี้เท่านั้น · v2.0`, `Your ${sharedFields(ask).en}, your answers and results at this event only · v2.0`)} />
             <ConsentRow checked={mkt} onChange={setMkt} text={t('รับข่าวสารจาก Kinetic Apparel')}
               sub={t('ทาง SMS / อีเมล · ยกเลิกได้ใน CAPTURES ID ของฉัน · v1.2')} />
             <Panel pad="12px 16px" gap={10}>

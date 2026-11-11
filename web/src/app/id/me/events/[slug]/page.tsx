@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Actions, BackHeader, Btn, Icon, Main, Phone } from '@/components/guest/ui';
 import { enDate, idMeta } from '@/data/id-screens';
 import { coverBg, eventBySlug } from '@/data/sample';
+import { PROFILE_FIELDS, profileAskOf } from '@/data/form';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -22,7 +23,7 @@ function SwitchRow({ title, sub, on, onChange, first }: { title: string; sub: st
 }
 
 export default function ManageEvent() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { demo, act } = useDemo();
   const router = useRouter();
   const params = useParams<{ slug: string }>();
@@ -30,6 +31,7 @@ export default function ManageEvent() {
   const e = eventBySlug(slug);
   const meta = idMeta(slug);
   const j = demo.joined[slug];
+  const asks = profileAskOf(demo.journey[slug]); // the standard fields this event asks for
   const [ask, setAsk] = useState(false);
   const [copySent, setCopySent] = useState(false);
   const gallery = (demo.extra.idLiveGallery as Record<string, boolean> | undefined) ?? {};
@@ -71,8 +73,10 @@ export default function ManageEvent() {
 
         <Panel title={b(t('Nike เห็นอะไร'))} pad="14px 16px 8px" gap={0}>
           <GrantRow label={t('ชื่อเล่น · เบอร์มือถือ')} sub={t('จาก CAPTURES ID')} yes={j.shareWithBrand} />
-          <GrantRow label={t('อีเมล · ปีเกิด')} sub={t('จาก CAPTURES ID')} yes={j.shareWithBrand} />
-          <GrantRow label={t('เพศ')} sub={b(t('Nike ไม่ได้ขอ'))} yes={false} />
+          {PROFILE_FIELDS.map((f) => {
+            const asked = asks.includes(f.key); // only what this event asks for in Registration is passed on
+            return <GrantRow key={f.key} label={lang === 'en' ? f.en : f.th} sub={asked ? t('จาก CAPTURES ID') : b(t('Nike ไม่ได้ขอ'))} yes={asked && j.shareWithBrand} />;
+          })}
           <GrantRow label={t('คำตอบ · ผลการเล่น · รูป')} sub={t('ของงานนี้เท่านั้น')} yes={j.shareWithBrand} />
         </Panel>
 

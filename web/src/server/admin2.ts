@@ -83,10 +83,11 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
   let rows: unknown[][] = [];
   if (kind === 'guests') {
     const form = formOf(event.journey as JourneyConfig, slug);
-    const asked = profileAskOf(event.journey as JourneyConfig).filter((k) => k !== 'email'); // email is already a column; birth year and gender join it when this event asks for them
+    const askedAll = profileAskOf(event.journey as JourneyConfig); // the email column stays in the file, filled only when this event asks for email
+    const asked = askedAll.filter((k) => k !== 'email'); // email is already a column; birth year and gender join it when this event asks for them
     head = ['pass_no', 'nickname', 'phone_masked', 'email', 'joined_at', 'source', 'group', 'zone', 'move_type', 'stages_done', 'points_earned', 'points_spent', 'share_with_brand', 'marketing', 'display', 'live_gallery', ...asked.map((k) => (k === 'birthYear' ? 'birth_year' : 'gender')), ...form.map((q) => q.en || q.th)]; // + one column per registration question (R1)
     const on = stagesOnFor(event);
-    rows = ps.map((p) => { const r = rowOf(p, event.passName, on); return [p.passNo, r.nick, r.contact, r.shared ? p.member.email : '', iso(p.joinedAt), p.source, r.group, r.zone, r.type, r.done, r.earned, r.spent, r.shared, r.marketing, given(p, 'display'), r.gallery, ...asked.map((k) => (r.shared ? (k === 'birthYear' ? p.member.birthYear : p.member.gender) : '')), ...form.map((q) => answerText(q, ((p.answers ?? {}) as FormAnswers)[q.id], true))]; });
+    rows = ps.map((p) => { const r = rowOf(p, event.passName, on); return [p.passNo, r.nick, r.contact, r.shared && askedAll.includes('email') ? p.member.email : '', iso(p.joinedAt), p.source, r.group, r.zone, r.type, r.done, r.earned, r.spent, r.shared, r.marketing, given(p, 'display'), r.gallery, ...asked.map((k) => (r.shared ? (k === 'birthYear' ? p.member.birthYear : p.member.gender) : '')), ...form.map((q) => answerText(q, ((p.answers ?? {}) as FormAnswers)[q.id], true))]; });
   } else if (kind === 'activity') {
     head = ['pass_no', 'nickname', 'stage', 'type', 'result', 'at'];
     for (const p of ps) {

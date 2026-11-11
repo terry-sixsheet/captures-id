@@ -4,7 +4,7 @@
  * Rules: a brand sees a guest's common fields only while share_with_brand is given; staff see the nickname and a masked phone.
  * No team sign-in yet (A2 is a later step) — every reader is treated as the event team (docs/decisions.md, 28 Oct 2026).
  */
-import { formOf, type Answers as FormAnswers } from '../data/form';
+import { formOf, profileAskOf, type Answers as FormAnswers } from '../data/form';
 import type { JourneyConfig } from '../lib/state';
 import { stagesOnOf } from '../lib/phase';
 import { phase2On } from './phase';
@@ -125,6 +125,7 @@ export async function participantDetail(slug: string, id: string) {
   }
   if (!p || p.eventId !== event.id) return null;
   const on = stagesOnFor(event);
+  const asked = profileAskOf(event.journey as JourneyConfig);
   const row = rowOf(p, event.passName, on);
   const shared = row.shared;
   const ans = (p.answers ?? {}) as Answers;
@@ -160,7 +161,10 @@ export async function participantDetail(slug: string, id: string) {
   return {
     ...row, stages: on.length,
     memberCode: shared ? p.member.memberCode : '—',
-    email: shared ? p.member.email : '', birthYear: shared ? p.member.birthYear : '', otherEvents: other,
+    // Standard profile: nickname + phone for every event; email, birth year and gender only when THIS event asks for them (R1) — and only while the guest shares.
+    profileAsk: asked,
+    email: shared && asked.includes('email') ? p.member.email : '', birthYear: shared && asked.includes('birthYear') ? p.member.birthYear : '',
+    gender: shared && asked.includes('gender') ? p.member.gender : '', otherEvents: other,
     platformConsent: platform ? { version: platform.version, at: enDate(platform.givenAt) } : null,
     consents: ['share_with_brand', 'brand_marketing', 'display'].map((kind) => {
       const c = consent(p, kind);

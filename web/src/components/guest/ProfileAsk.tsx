@@ -21,6 +21,12 @@ export function profileNeed(journey: JourneyConfig | undefined, member: DemoStat
   return [...missingProfile(ask, member), ...(ask.includes('gender') && member.gender === 'ไม่ระบุ' ? (['gender'] as ProfileField[]) : [])];
 }
 
+/** What a brand receives from the CAPTURES ID when the guest shares: nickname + phone always, plus the fields the event asks for — as words for the guest. */
+export function sharedFields(ask: ProfileField[]): { th: string; en: string } {
+  const extra = PROFILE_FIELDS.filter((f) => ask.includes(f.key));
+  return { th: ['ชื่อเล่น', 'เบอร์', ...extra.map((f) => f.th)].join(' '), en: ['nickname', 'phone', ...extra.map((f) => f.en.toLowerCase())].join(', ') };
+}
+
 export type ProfileDraft = { email: string; birthYear: string; gender: Gender };
 /** The inputs a caller keeps: start empty, send what was filled with `member.update`. */
 export function useProfileDraft(): [ProfileDraft, (d: ProfileDraft) => void] {

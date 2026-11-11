@@ -11,7 +11,7 @@ import { answerText, missingAnswers, type Answers, type FormQuestion } from '@/d
 type Consent = { kind: string; version: string; given: boolean; at: string | null };
 type Detail = {
   id: string; shared: boolean; nick: string; contact: string; passNo: string; joinedAt: string; source: string; group: string; zone: string; type: string; done: number; gallery: string; marketing: boolean; last: string;
-  points: number; earned: number; spent: number; memberCode: string; email: string; birthYear: string; otherEvents: number;
+  points: number; earned: number; spent: number; memberCode: string; email: string; birthYear: string; gender: string; profileAsk: string[]; otherEvents: number;
   platformConsent: { version: string; at: string } | null; consents: Consent[]; answers: { distance: string; freq: string; interests: string[] }; form: FormQuestion[]; raw: Answers; line: boolean;
   timeline: [string, string, string, string][]; quiz: { q: string; a: string }[]; media: { id: string; kind: string; index: number; gallery: string; frame: string; booth: string }[];
   stages: number; retentionUntil: string | null; pointEntries: { at: string; what: string; points: number }[]; redemptions: { at: string; coupon: string; code: string; used: boolean; cost: number }[];
@@ -88,6 +88,13 @@ function Header({ p }: { p: Detail }) {
   );
 }
 
+const GENDER_EN: Record<string, string> = { 'หญิง': 'Female', 'ชาย': 'Male', 'ไม่ระบุ': 'Prefer not to say' };
+const ASKABLE: { key: string; label: string; show: (p: Detail) => string }[] = [
+  { key: 'email', label: 'Email', show: (p) => p.email },
+  { key: 'birthYear', label: 'Birth year', show: (p) => p.birthYear },
+  { key: 'gender', label: 'Gender', show: (p) => GENDER_EN[p.gender] ?? p.gender },
+];
+
 export default function Participant360() {
   const slug = useSlug();
   const { id } = useParams<{ id: string }>();
@@ -124,7 +131,13 @@ export default function Participant360() {
         <Section title="Common profile · CAPTURES ID" sub={p.shared ? `Shared with the brand (${share.version}) · masked for your role` : 'Not shared — the guest withdrew sharing; common fields stay hidden'}>
           <Setting label="CAPTURES ID" sub={p.otherEvents ? `Also in ${p.otherEvents} other event${p.otherEvents === 1 ? '' : 's'} — details stay in that event` : 'This is their only event'}><span style={sx('font-variant-numeric: tabular-nums; font-size: 13px')}>{p.memberCode}</span></Setting>
           <Setting label="Phone" sub="Verified with an SMS code"><span style={sx('font-variant-numeric: tabular-nums; font-size: 13px')}>{phone ?? p.contact}</span></Setting>
-          <Setting label="Email · birth year" sub="Shared as set in R1"><span style={{ fontSize: 13 }}>{[p.email, p.birthYear].filter(Boolean).join(' · ') || '—'}</span></Setting>
+          {/* Only the standard fields this event asks for (Registration → Standard profile) reach the event team. */}
+          {ASKABLE.filter((f) => p.profileAsk.includes(f.key)).map((f) => (
+            <Setting key={f.key} label={f.label} sub="Asked by this event in Registration"><span style={{ fontSize: 13 }}>{f.show(p) || '—'}</span></Setting>
+          ))}
+          {p.profileAsk.length < ASKABLE.length && (
+            <Setting label={ASKABLE.filter((f) => !p.profileAsk.includes(f.key)).map((f) => f.label).join(' · ')} sub="This event does not ask for it — switch it on in Registration"><Chip kind="muted">Not asked</Chip></Setting>
+          )}
           {p.shared && <Btn icon="eye" onClick={reveal}>{phone ? 'Hide number' : 'Show full number (logged)'}</Btn>}
         </Section>
         <Section title="Consents">
