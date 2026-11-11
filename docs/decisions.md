@@ -4,6 +4,8 @@ Keep this file current: when Krit decides something, move it from "Open" to "Dec
 
 ## Decided
 
+- 2026-11-11 — **The events hub (H1) lists events from the database.** "My events" = the events this member joined; "open to join" = every other event that is listed on the hub (public) and live or open — signed in or not. Before, Nike was shown as "open to join" only to a signed-out visitor, so it vanished the moment a guest signed in without having joined it (Krit: "บางทีก็ไม่เห็น event nike บางทีก็เห็น"), and an event made in the admin never showed on the hub. A private event is still reached by its link or QR only; a member who joined keeps it under "my events". The three sample events keep their designed tiles; any other event gets a tile in its own colours.
+  - **Also why it flickered during development:** the test scripts run against the same local database and, for a few seconds, rename Nike, end it and make it private (then put it back). Don't judge the hub while a test run is going.
 - 2026-11-11 — **Standard profile fields, and what each event may ask on top (Krit).** Two layers, as before, now with a per-event choice:
   - **Standard — CAPTURES ID (once per person, every event):** phone (verified by code) and nickname are always required. Email, birth year and gender are optional on the CAPTURES ID.
   - **Per event — Registration (R1) → "Standard profile — CAPTURES ID":** three switches, *Ask for email / birth year / gender* (`Event.journey.profileAsk`, action `admin.profileAsk.save`, off by default). Email and birth year, when asked, must be filled to join; gender is asked and "prefer not to say" is an answer (it is never forced).

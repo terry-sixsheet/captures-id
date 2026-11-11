@@ -1,5 +1,10 @@
 'use client';
-/** H1 — CAPTURES ID events hub. Design: design/project/H1-EventsHub.dc.html */
+/**
+ * H1 — CAPTURES ID events hub. Design: design/project/H1-EventsHub.dc.html
+ * Which events show comes from the database (11 Nov 2026): "my events" = the ones this member joined; "open to join" = every other event
+ * that is listed on the hub (public) and live or open — signed in or not. Until then Nike showed only to a signed-out visitor, so it
+ * vanished the moment a guest signed in without having joined it; and an event made in the admin never showed at all.
+ */
 import Link from 'next/link';
 import { Card, CapturesLogo, Dot, EB, H1, HubTabBar, Icon, LangSwitch, Main, NikeLogo, Note, Phone } from '@/components/guest/ui';
 import { EVENTS, coverBg, type EventInfo } from '@/data/sample';
@@ -41,6 +46,13 @@ export default function EventsHub() {
   const { demo } = useDemo();
   const [nike, kinetic, trail] = EVENTS;
   const pts = demo.points['nike-move-bkk'] ?? 0;
+  // The event as the database has it now (status, listed or not); the three sample events keep their designed tiles below.
+  const db = (slug: string) => demo.events.find((e) => e.slug === slug);
+  const joinable = (slug: string) => { const e = db(slug); return !!e && e.public && (e.status === 'live' || e.status === 'open') && !demo.joined[slug]; };
+  const SAMPLES = EVENTS.map((e) => e.slug);
+  const others = demo.events.filter((e) => !SAMPLES.includes(e.slug));
+  const chip = (e: EventInfo) => e.status === 'live' ? { text: t('กำลังจัด · วันนี้'), bg: '#CEFF00', fg: '#111111', dot: true }
+    : e.status === 'ended' ? { text: t('จบแล้ว'), bg: '#FFFFFF', fg: e.look.bg } : { text: t('เปิดลงทะเบียน'), bg: e.look.accent, fg: e.look.bg };
   return (
     <Phone noLang>
       <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 14px')}>
@@ -67,18 +79,25 @@ export default function EventsHub() {
             {demo.joined['kinetic-night-run'] && (
               <Tile e={kinetic} status={{ text: t('จบแล้ว'), bg: '#FFFFFF', fg: '#1F2A44' }} href="/id/past/kinetic-night-run" cta={t('ดูรูปและผล')} sub={t('เข้าร่วมแล้ว · 5 รูป · 1 รูป AI')} />
             )}
+            {others.filter((e) => demo.joined[e.slug]).map((e) => (
+              <Tile key={e.slug} e={e} status={chip(e)} href={`/e/${e.slug}/pass`} cta={t('เปิดบัตร', 'Open pass')}
+                sub={t(`เข้าร่วมแล้ว · ${demo.joined[e.slug].passNo}`, `Joined · ${demo.joined[e.slug].passNo}`)} />
+            ))}
             {demo.joined['trailhead-2026'] && (
               <Tile e={trail} status={{ text: t('เปิดลงทะเบียน'), bg: '#E8D9B5', fg: '#2E3B2A' }} href="/id/events/trailhead-2026" cta={t('ดูงาน')} sub={t(`เข้าร่วมแล้ว · ${demo.joined['trailhead-2026'].passNo}`, `Joined · ${demo.joined['trailhead-2026'].passNo}`)} />
             )}
           </>
         )}
         <span style={sx(`${EB}; padding-top: 4px`)}>{t('งานที่เปิดให้เข้าร่วม')}</span>
-        {!demo.joined['trailhead-2026'] && (
+        {joinable('trailhead-2026') && (
           <Tile e={trail} status={{ text: t('เปิดลงทะเบียน'), bg: '#E8D9B5', fg: '#2E3B2A' }} href="/id/events/trailhead-2026" cta={t('ดูงาน')} sub={t('เข้าร่วมด้วย CAPTURES ID — ตอบแค่ 2 คำถาม')} />
         )}
-        {!demo.signedIn && (
+        {joinable('nike-move-bkk') && (
           <Tile e={nike} status={{ text: t('กำลังจัด · วันนี้'), bg: '#CEFF00', fg: '#111111', dot: true }} href="/e/nike-move-bkk" cta={t('ดูงาน')} sub={t('เข้าร่วมด้วย CAPTURES ID', 'Join with CAPTURES ID')} />
         )}
+        {others.filter((e) => joinable(e.slug)).map((e) => (
+          <Tile key={e.slug} e={e} status={chip(e)} href={`/e/${e.slug}`} cta={t('ดูงาน')} sub={t('เข้าร่วมด้วย CAPTURES ID', 'Join with CAPTURES ID')} />
+        ))}
         <Card pad="16px">
           <div style={sx('display: flex; align-items: center; gap: 12px')}>
             <Icon name="link" size={22} />
