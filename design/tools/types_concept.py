@@ -186,7 +186,7 @@ def game_row(key, icon, name, kind, rule, best):
 
 T6A = (
     '<header style="padding: 52px 20px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">'
-    f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{EB}">{stage_tag("07")} · Move & play</span>'
+    f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="{EB}">{stage_tag("05")} · Move & play</span>'
     f'<h1 style="{H1}; font-size: 30px">เลือกเกมที่อยากเล่น</h1></div></header>' +
     main(
         '<span style="font-size: 15px; color: var(--fg-2)"><b style="color: var(--fg)">4 เกม · 4 ประเภท</b>: ความเร็ว · ความไว · ความจำ · เล่นสนุก — เล่นได้ไม่จำกัด จบเกมแล้วดูผลได้ทันที</span>' +
@@ -319,12 +319,12 @@ def build():
     write_screen('T5a-Quiz-Intro', '03 Play — play at the booth', T5A, h=900)
     write_screen('T5b-Quiz-Question', '03 Play — quiz question 4 of 4', T5B, state={'picked': None}, js=T5B_JS, ret='...quiz')
     write_screen('T5c-Quiz-Result', '03 Play — scan the staff QR to save the result', T5C, state={'stamped': False}, js=T5C_JS, ret='...stampState')
-    write_screen('T6a-Game-Intro', '07 Game — choose a game', T6A)
-    write_screen('T6b-Game-Play', '07 Game — tap challenge (playable: 3-2-1, 10 s)', T6B, state={'phase': 'play', 'n': 3, 'score': 5960, 'left': 4, 'best': 8420}, js=TAP_JS, ret='...tapg')
-    write_screen('T6d-Game-Reaction', '07 Game — reaction', T6D)
-    write_screen('T6e-Game-Memory', '07 Game — memory', T6E)
-    write_screen('T6f-Game-Spin', '07 Game — spin wheel (fun only)', T6F)
-    write_screen('T6c-Game-Score', '07 Game — my results + leaderboard per game (saved to the profile)', T6C, h=1240, state={'lb': 'Tap'}, js=T6C_JS, ret='...board')
+    write_screen('T6a-Game-Intro', '05 Game — choose a game', T6A)
+    write_screen('T6b-Game-Play', '05 Game — tap challenge (playable: 3-2-1, 10 s)', T6B, state={'phase': 'play', 'n': 3, 'score': 5960, 'left': 4, 'best': 8420}, js=TAP_JS, ret='...tapg')
+    write_screen('T6d-Game-Reaction', '05 Game — reaction', T6D)
+    write_screen('T6e-Game-Memory', '05 Game — memory', T6E)
+    write_screen('T6f-Game-Spin', '05 Game — spin wheel (fun only)', T6F)
+    write_screen('T6c-Game-Score', '05 Game — my results + leaderboard per game (saved to the profile)', T6C, h=1240, state={'lb': 'Tap'}, js=T6C_JS, ret='...board')
 
 if __name__ == '__main__':
     build()

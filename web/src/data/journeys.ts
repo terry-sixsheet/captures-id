@@ -21,11 +21,8 @@ export type AdminStep = { n: number; title: string; sub: string; screens: string
 export const ADMIN_JOURNEY: AdminStep[] = [
   { n: 1, title: 'Event hub & users', sub: 'Every event: create, edit, delete · all users: guests and the team (CAPTURES staff only)', screens: ['E1', 'A1', 'A3'] },
   { n: 2, title: 'Create the event', sub: 'Event, its own look and direct link, settings, status', screens: ['E2', 'E6', 'E4'] },
-  { n: 3, title: 'Event setup', sub: 'Landing page, what the form asks, the pass, consent versions, points & coupons', screens: ['J2', 'R1', 'R2', 'W1', 'W2'] },
-  { n: 4, title: 'Play · offline', sub: 'Booth games and quiz, then the staff phone on the day', screens: ['J3', 'B7'] },
-  { n: 5, title: 'Captures', sub: 'Frames, AI, Live Gallery · booth sessions, Live Gallery review, media', screens: ['J4', 'B5', 'B6', 'D2'] },
-  { n: 6, title: 'Online game', sub: 'Which games are on', screens: ['J6'] },
-  { n: 7, title: 'CRM', sub: 'Every profile, one guest’s 360, reports, export of everything', screens: ['R3', 'R4', 'D1', 'D3'] },
-  { n: 8, title: 'On the day', sub: 'Live overview and the coupon code check', screens: ['E3', 'W3'] },
+  { n: 3, title: 'Set up', sub: 'Landing page, registration questions, Captures booth frames, points & coupons (phase 2: Play, Game)', screens: ['J2', 'R1', 'J4', 'W1', 'W2', 'J3', 'J6'] },
+  { n: 4, title: 'Event day', sub: 'Live overview, booth sessions, coupon code check (phase 2: Live Gallery, Play staff phone)', screens: ['E3', 'B5', 'W3', 'B6', 'B7'] },
+  { n: 5, title: 'Results', sub: 'Every profile, one guest’s 360, reports, media, export of everything', screens: ['R3', 'R4', 'D1', 'D2', 'D3'] },
 ];
 export const DOCS = ['Main', 'IA', 'J0', 'DS', 'Cover'];

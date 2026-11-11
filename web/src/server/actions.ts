@@ -6,7 +6,6 @@ import { randomInt } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import type { Action, ActionResult, CouponInput } from '@/lib/actions';
 import { moveType, playGameOf, quizOf, type PlayResult } from '@/data/stage-screens';
-import { makeCode } from '@/data/sample';
 import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
 import { MAIN_EVENT, hm } from './state';
@@ -27,6 +26,12 @@ const ok = (extra: Partial<ActionResult> = {}): ActionResult => ({ ok: true, ...
 const GAME_NAMES: Record<string, string> = { tap: 'Tap challenge', reaction: 'Reaction', memory: 'Memory', spin: 'Spin wheel' };
 const SESSION_TH = ['ถ่ายรอบแรก', 'ถ่ายรอบที่ 2', 'ถ่ายรอบที่ 3'];
 const SESSION_EN = ['1st session', '2nd session', '3rd session'];
+
+/** A coupon code: 6 random characters (11 Nov 2026), crypto-random, without look-alikes (no 0, O, 1, I). Unique across all events. */
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const couponCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+/** What staff type at the code check: case, spaces and dashes don't matter. */
+const normCode = (s: string) => s.replace(/[\s-]/g, '').toUpperCase();
 
 export const newMemberCode = () => `CAP-${token(3).toUpperCase().replace(/[^A-Z0-9]/g, 'X').slice(0, 4)}-${token(3).toUpperCase().replace(/[^A-Z0-9]/g, 'X').slice(0, 4)}`;
 
@@ -284,8 +289,8 @@ export async function run(a: Action): Promise<ActionResult> {
         const earned = await tx.pointEntry.aggregate({ _sum: { points: true }, where: { participationId: p.id } });
         const spent = await tx.redemption.aggregate({ _sum: { pointsSpent: true }, where: { participationId: p.id } });
         if ((earned._sum.points ?? 0) - (spent._sum.pointsSpent ?? 0) < c.cost) return fail('points');
-        let code = makeCode(c.prefix);
-        while (await tx.couponCode.findUnique({ where: { code } })) code = makeCode(c.prefix);
+        let code = couponCode();
+        while (await tx.couponCode.findUnique({ where: { code } })) code = couponCode();
         const cc = await tx.couponCode.create({ data: { couponId: c.id, code, participationId: p.id } });
         await tx.redemption.create({ data: { participationId: p.id, couponId: c.id, codeId: cc.id, pointsSpent: c.cost } });
         return ok({ code });
@@ -311,7 +316,7 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'staff.signOut': await staffSignOut(); return ok();
 
     case 'code.used': {
-      const cc = await db.couponCode.findUnique({ where: { code: a.code.trim().toUpperCase() } });
+      const cc = await db.couponCode.findUnique({ where: { code: normCode(a.code) } });
       if (!cc) return fail('not found');
       if (cc.status === 'used') return fail('used');
       await db.couponCode.update({ where: { id: cc.id }, data: { status: 'used', usedAt: new Date(), usedBy: actor } });

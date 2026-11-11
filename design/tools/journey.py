@@ -103,6 +103,20 @@ TYPES = [
     ('game', 'Game · 4 types (T6)', '07 Game', True, 'Move & play', 'Game Booth or phone', 'Speed, reaction, memory, fun; result shown after each game and kept in the profile.', '10–30 s', 'Play again any time; no prizes.', 'T6a-Game-Intro.dc.html', 'T6a–f'),
 ]
 
+# 2 Nov 2026: AI and Live Gallery are part of 04 Capture — 6 stages. 11 Nov 2026: the MVP is 01, 02, 04, 06; Play and Game are phase 2 (coming soon).
+_KEEP = [0, 1, 2, 3, 6, 7]
+STAGES = [('01', 'Attract', 'Enter the Nike world'), ('02', 'Register', 'Create your Move Pass · 14:02'), ('03', 'Play', 'Phase 2 · coming soon'),
+          ('04', 'Capture', 'Capture your move · 14:15'), ('05', 'Game', 'Phase 2 · coming soon'), ('06', 'Profile', 'Your Nike profile · 14:36')]
+DOES, SEES, TOUCH, SYSTEM, WATCH = ([x[k] for k in _KEEP] for x in (DOES, SEES, TOUCH, SYSTEM, WATCH))
+DOES[3] = 'Shows the Move Pass QR at the Captures booth; the booth scans it, takes 4 shots + GIF with her frame, and the photos land in the Captures booth tab to download. Each session earns +20 points for this event.'
+DOES[5] = 'Opens Profile: what she registered (read-only), her photos from each booth session and her points; spends points on a coupon and gets a 6-character code.'
+SYSTEM[3] = 'CAPTURE → the CAPTURES booth software scans the Move Pass, shoots, uploads with the session ID (a repeat never doubles); first photo ready → 04 done + points once per session.'
+WATCH[4] = ('“What do I get?”', 'Photos at the booth, and booth points for this event, spent on coupons with a 6-character code.')
+N = len(STAGES)
+FEEL = [((k + 0.5) * 100 / N, v, lab) for k, (_x, v, lab) in enumerate(FEEL[j] for j in _KEEP)]
+HOT = {'04'}
+TYPES = [t[:2] + (('03 Play · phase 2' if t[2] == '03 Play' else '05 Game · phase 2' if t[2] == '07 Game' else t[2]),) + t[3:] for t in TYPES if t[2] in ('03 Play', '04 Capture', '07 Game')]
+
 # ----------------------------------------------------------------------------- J0 markup
 W = 2740
 LABEL_W = 180
@@ -234,7 +248,7 @@ J0 = ('<div style="width: %dpx; background: %s; padding: 64px; box-sizing: borde
       '<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px"><div style="display: flex; flex-direction: column; gap: 8px"><span style="%s">Quest types, grouped by stage</span>' % EB +
       '<h2 style="margin: 0; font-size: 40px; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase">Five stage types, eight stages</h2></div>'
       '<span style="font-size: 15px; color: %s; max-width: 760px; text-align: right">Each stage that is a quest uses one of the shared quest types — same shell, same Quest Attempt record. Solid cards sit on the main path; Explore missions were archived on 22 Oct 2026.</span></div>' % INK50 +
-      '<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">' + ''.join(type_card(t) for t in TYPES) + '</div></div>'
+      '<div style="display: grid; grid-template-columns: repeat(%d, minmax(0, 1fr)); gap: 16px">' % len(TYPES) + ''.join(type_card(t) for t in TYPES) + '</div></div>'
       # theming
       '<div style="display: flex; flex-direction: column; gap: 20px">'
       '<div style="display: flex; flex-direction: column; gap: 8px"><span style="%s">Look & feel</span><h2 style="margin: 0; font-size: 40px">One look: CAPTURES soft UI</h2></div>' % EB +

@@ -46,15 +46,15 @@ export default function EventSettings() {
   const set = (k: keyof EventPatch) => (v: string) => { setMsg(''); setDraft((d) => ({ ...d, [k]: v })); };
   const dirty = Object.keys(draft).length > 0;
 
-  if (!ev) return <AdminShell crumbs={['Event settings']}><Note>Loading…</Note></AdminShell>;
+  if (!ev) return <AdminShell crumbs={['Event settings & theme']}><Note>Loading…</Note></AdminShell>;
   const ended = ev.status === 'ended';
 
   return (
-    <AdminShell crumbs={['Event settings']}
+    <AdminShell crumbs={['Event settings & theme']}
       aside={<Section title="Change log" sub="This event · from the audit log">
         {ev.log.length ? ev.log.map((l, i) => <Setting key={i} label={l.time} sub={l.what}><Chip kind="muted">{l.who}</Chip></Setting>) : <Note>No changes logged yet. Saving settings, point rules or a Live Gallery review writes a line here.</Note>}
       </Section>}>
-      <TitleBlock title="Event settings" sub={ev.name} right={msg ? <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span> : undefined} />
+      <TitleBlock title="Event settings & theme" sub={ev.name} right={msg ? <span style={{ fontSize: 13, color: msg.startsWith('Could') ? '#9B3B2F' : '#2F6B4F', alignSelf: 'center' }}>{msg}</span> : undefined} />
       <Section title="Status" num={1}>
         <Setting label={ev.statusWord} sub={STATUS_SUB[ev.status] ?? ''}><Status text={ev.statusWord} /></Setting>
         <div style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
@@ -74,7 +74,7 @@ export default function EventSettings() {
           {dirty && <Btn onClick={() => { setDraft({}); setMsg(''); }}>Cancel</Btn>}
         </div>
       </Section>
-      <Section title="Link & look" num={3} sub="Where guests find the event, and how its own pages look (landing, pass, booth screens). CAPTURES ID pages keep the CAPTURES look.">
+      <Section title="Link & theme" num={3} sub="Where guests find the event, and its theme: colours, cover picture and brand word on its own pages (landing, pass, booth screens). CAPTURES ID pages keep the CAPTURES look.">
         <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
           <span style={sx('flex: 1 1 220px; height: 42px; display: flex; align-items: center; padding: 0 12px; border-radius: 14px; background: #F5F4EF; font-size: 13px; font-variant-numeric: tabular-nums')}>captures.id/e/{slug}</span>
           <Btn icon={copied ? 'check' : 'link'} onClick={() => { try { void navigator.clipboard?.writeText(`${window.location.origin}/e/${slug}`); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy link'}</Btn>

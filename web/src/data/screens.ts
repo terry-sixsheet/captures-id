@@ -58,7 +58,7 @@ export const GROUPS: Group[] = [
     { code: 'E1', title: 'Event hub', route: '/admin/events', design: 'E1-EventsOverview' },
     { code: 'E2', title: 'Create event', route: '/admin/events/new', design: 'E2-CreateEventWizard' },
     { code: 'E3', title: 'Event overview', route: A, design: 'E3-EventOverview' },
-    { code: 'E4', title: 'Event settings', route: `${A}/settings`, design: 'E4-EventSettings' },
+    { code: 'E4', title: 'Event settings & theme', route: `${A}/settings`, design: 'E4-EventSettings' },
   ] },
   { name: 'Admin — registration & journey', side: 'admin', screens: [
     { code: 'R1', title: 'Form, question types & runner groups', route: `${A}/registration`, design: 'R1-FormBuilder' },

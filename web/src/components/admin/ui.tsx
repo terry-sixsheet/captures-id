@@ -17,17 +17,18 @@ export const SLUG = 'nike-move-bkk';
 export const ae = (path = '', slug = SLUG) => `/admin/e/${slug}${path}`;
 
 // ------------------------------------------------------------------ navigation
-/** The event sidebar, grouped by the event's big parts (Krit, 2 Nov 2026): Play, Captures, Online game and CRM, then what the event as a whole needs. */
-const NAV: [string | null, [string, string][]][] = [
+/**
+ * The event sidebar, grouped by what the organizer is doing (Krit, 11 Nov 2026): set up before the event, run it on the day, look at the results after.
+ * Items marked phase 2 (src/lib/phase.ts) sit in their group when phase 2 is on; in the MVP they wait, greyed, in one "Coming soon" group at the bottom.
+ */
+type NavItem = [label: string, path: string, phase2?: string]; // phase2 = the name it has under "Coming soon"
+const NAV: [string | null, NavItem[]][] = [
   [null, [['Overview', '']]],
-  ['Play · offline', [['Play setup', '/journey/play'], ['Play Booth staff', '/booths/play-staff']]],
-  ['Captures', [['Capture setup', '/journey/capture'], ['Live Gallery', '/booths/live-gallery'], ['Booth sessions', '/booths/sessions'], ['Media gallery', '/reports/media']]],
-  ['Online game', [['Game setup', '/journey/game']]],
-  ['CRM', [['Profiles', '/participants'], ['Reports', '/reports'], ['Export', '/reports/export']]],
-  ['Event setup', [['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Points & coupons', '/points'], ['Event settings', '/settings']]],
+  ['Set up', [['Event settings & theme', '/settings'], ['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Capture setup', '/journey/capture'],
+    ['Play setup', '/journey/play', 'Play (offline)'], ['Game setup', '/journey/game', 'Online game'], ['Points & coupons', '/points']]],
+  ['Event day', [['Booth sessions', '/booths/sessions'], ['Coupon check', '/points/redemptions'], ['Live Gallery', '/booths/live-gallery', 'Live Gallery'], ['Play Booth staff', '/booths/play-staff', 'Play Booth staff']]],
+  ['Results', [['Profiles', '/participants'], ['Reports', '/reports'], ['Media gallery', '/reports/media'], ['Export', '/reports/export']]],
 ];
-/** Phase 2 items (src/lib/phase.ts): shown as "Coming soon" in the MVP. */
-const PHASE2_ITEMS = ['Play setup', 'Play Booth staff', 'Live Gallery', 'Game setup'];
 /** Which sidebar item a page belongs to — worked out from its address, so a page can't point at the wrong item. */
 function navFor(path: string, slug: string) {
   const rest = path.replace(`/admin/e/${slug}`, '');
@@ -102,19 +103,14 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
           <span style={sx(`display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: ${live ? '#DEFF4C' : '#F5F4EF'}; border-radius: 999px; font-size: 12px; font-weight: 600`)}>{live && <span style={sx('width: 6px; height: 6px; background: #231F20; border-radius: 50%')} />}{ev?.statusWord ?? ''}</span>
           <span style={sx('font-size: 12px; color: #5A5654')}>{ev ? `${ev.dateEn} · ${ev.placeEn}` : ''}</span>
         </div>
-        <Link href={`/e/${slug}`} style={sx('margin-top: 6px; height: 36px; border: 1px solid #231F20; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #231F20')}>View participant experience <Icon name="ext" size={14} /></Link>
+        <Link href={`/e/${slug}`} style={sx('margin-top: 6px; height: 36px; border: 1px solid #231F20; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #231F20')}>Open guest view <Icon name="ext" size={14} /></Link>
       </div>
       <div className="admin-side-items" style={sx('padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px')}>
         {NAV.map(([group, items]) => (
           <div key={group ?? 'top'} role="group" aria-label={group ?? 'Event'} style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 2px')}>
             {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
-            {items.map(([label, path]) => {
+            {items.filter(([, , p2]) => phase2 || !p2).map(([label, path]) => {
               const cur = label === current;
-              if (!phase2 && PHASE2_ITEMS.includes(label)) return (
-                <div key={label} aria-disabled="true" title="Coming in phase 2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 34, padding: '0 12px', color: '#77726F', whiteSpace: 'nowrap', cursor: 'default' }}>
-                  {label}<span style={{ fontSize: 11, fontWeight: 600, color: '#5A5654', background: '#F5F4EF', borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>Coming soon</span>
-                </div>
-              );
               return (
                 <Link key={label} href={ae(path, slug)} aria-current={cur ? 'page' : undefined}
                   style={{ display: 'flex', alignItems: 'center', height: 34, padding: '0 12px', textDecoration: 'none', borderRadius: 12, background: cur ? INK : 'transparent', color: cur ? '#FFFFFF' : INK, fontWeight: cur ? 600 : 400 }}>
@@ -124,6 +120,14 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
             })}
           </div>
         ))}
+        {!phase2 && (
+          <div role="group" aria-label="Coming soon" title="Coming in phase 2" style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 2px')}>
+            <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: 0.06em')}>Coming soon</span>
+            {NAV.flatMap(([, items]) => items).filter(([, , p2]) => p2).map(([label, , soon]) => (
+              <div key={label} aria-disabled="true" style={{ display: 'flex', alignItems: 'center', height: 30, padding: '0 12px', color: '#9A9591', whiteSpace: 'nowrap', cursor: 'default' }}>{soon}</div>
+            ))}
+          </div>
+        )}
       </div>
     </nav>
   );

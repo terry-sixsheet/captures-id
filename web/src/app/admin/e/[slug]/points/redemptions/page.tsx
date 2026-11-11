@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { AdminShell, ae, Btn, Chip, Field, Note, QR, Section, Stats, Table, TitleBlock } from '@/components/admin/ui';
-import { POINT_TABS } from '@/data/admin-points';
 import { useDemo } from '@/lib/demo';
 import { sx } from '@/lib/sx';
 
 type Row = { time: string; guest: string; coupon: string; code: string; cost: number; used: boolean; by: string };
 type Stats = { issued: number; used: number; unused: number };
 
-const norm = (s: string) => s.trim().toUpperCase();
+const norm = (s: string) => s.replace(/[\s-]/g, '').toUpperCase(); // case, spaces and dashes don't matter
 
 export default function Redemptions() {
   const { slug } = useParams<{ slug: string }>();
@@ -37,7 +36,7 @@ export default function Redemptions() {
   const markUsed = async (c: string) => { await act({ type: 'code.used', code: c }); await load(); };
 
   return (
-    <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Coupon check']} subtabs={POINT_TABS} currentTab={ae('/points/redemptions')}
+    <AdminShell crumbs={['Coupon check']}
       aside={<Stats title="Codes" rows={[['Issued', String(stats.issued)], ['Used', `${stats.used}${stats.issued ? ` · ${Math.round(100 * stats.used / stats.issued)}%` : ''}`, stats.issued ? Math.round(100 * stats.used / stats.issued) : 0], ['Unused', String(stats.unused)], ['Expired', '0']]} />}>
       <TitleBlock title="Redemptions & code check"
         sub="Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged."

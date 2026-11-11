@@ -70,7 +70,7 @@
    },
    {
     "title": "02 Register",
-    "sub": "เข้าร่วมงาน 6 ขั้น: เข้าสู่ระบบ CAPTURES ID (ข้อมูลกลาง) → คำถามของงาน → ยินยอมแชร์ให้แบรนด์",
+    "sub": "เข้าร่วมงาน 6 ขั้น: เข้าสู่ระบบ CAPTURES ID (ข้อมูลกลาง) → คำถามของงาน → ยินยอมแชร์ให้แบรนด์ → ได้ Move Pass",
     "screens": [
      {
       "file": "P2-Register.dc.html",
@@ -83,108 +83,18 @@
     ]
    },
    {
-    "title": "Quest hub",
-    "sub": "หน้า Quest · 8 สเตจในหน้าเดียว",
-    "screens": [
-     {
-      "file": "P4-Quests.dc.html",
-      "title": "P4 Quest — your move journey (8 stages)"
-     }
-    ]
-   },
-   {
-    "title": "03 Play",
-    "sub": "เลือกเกมออฟไลน์จากรายการ → เล่นที่บูธ → (Quiz) → สแกน QR ทีมงาน ดูผล",
-    "screens": [
-     {
-      "file": "T5a-Quiz-Intro.dc.html",
-      "title": "T5a 03 Play — pick a booth game"
-     },
-     {
-      "file": "T5b-Quiz-Question.dc.html",
-      "title": "T5b 03 Play — quiz"
-     },
-     {
-      "file": "T5c-Quiz-Result.dc.html",
-      "title": "T5c 03 Play — scan staff QR, save result"
-     }
-    ]
-   },
-   {
-    "title": "04 Capture + 06 Live Gallery",
-    "sub": "แท็บ Captures booth: แต้มของงาน · ยื่น QR ให้กล้องตู้ · รูป · เลือกรูป + ยินยอม ขึ้น Live Gallery",
+    "title": "04 Capture",
+    "sub": "แท็บ Captures booth: แต้มของงาน · ยื่น QR ให้กล้องตู้ · เลือกกรอบ · รูป",
     "screens": [
      {
       "file": "P6-Moments.dc.html",
-      "title": "P6 04 Capture + 06 Live Gallery — Captures booth tab"
-     }
-    ]
-   },
-   {
-    "title": "05 AI",
-    "sub": "Custom page: อัปโหลดรูป → AI → ดาวน์โหลดรูป + วิดีโอ",
-    "screens": [
-     {
-      "file": "T2a-AI-Detail.dc.html",
-      "title": "T2a 05 AI — upload a photo (custom page)"
-     },
-     {
-      "file": "T2b-AI-Processing.dc.html",
-      "title": "T2b 05 AI — processing"
-     },
-     {
-      "file": "T2c-AI-Confirm.dc.html",
-      "title": "T2c 05 AI — result + download"
-     }
-    ]
-   },
-   {
-    "title": "07 Game",
-    "sub": "เกมออนไลน์ 4 ประเภท → เล่น → ดูผลแต่ละเกม",
-    "screens": [
-     {
-      "file": "T6a-Game-Intro.dc.html",
-      "title": "T6a 07 Game — choose a game"
-     },
-     {
-      "file": "T6b-Game-Play.dc.html",
-      "title": "T6b 07 Game — tap challenge"
-     },
-     {
-      "file": "T6d-Game-Reaction.dc.html",
-      "title": "T6d 07 Game — reaction"
-     },
-     {
-      "file": "T6e-Game-Memory.dc.html",
-      "title": "T6e 07 Game — memory"
-     },
-     {
-      "file": "T6f-Game-Spin.dc.html",
-      "title": "T6f 07 Game — spin wheel (fun only)"
-     },
-     {
-      "file": "T6c-Game-Score.dc.html",
-      "title": "T6c 07 Game — my results + leaderboard"
-     },
-     {
-      "file": "K4-Game.dc.html",
-      "title": "K4 Booth · 07 Game"
-     }
-    ]
-   },
-   {
-    "title": "08 CRM · Profile",
-    "sub": "ข้อมูลจากการลงทะเบียน (แก้ไม่ได้) + แต้ม + ผลจากแต่ละ Quest",
-    "screens": [
-     {
-      "file": "P7-Rewards.dc.html",
-      "title": "P7 Profile — CAPTURES ID details + event details + points + quest results"
+      "title": "P6 04 Capture — Captures booth tab"
      }
     ]
    },
    {
     "title": "Points & coupons",
-    "sub": "แต้มของงานนี้ (ได้จากตู้ CAPTURES + ทุกสเตจ) → แลกคูปอง → ได้โค้ด",
+    "sub": "แต้มของงานนี้ (ได้จากตู้ CAPTURES) → แลกคูปอง → ได้โค้ด 6 ตัว",
     "screens": [
      {
       "file": "C1-Points.dc.html",
@@ -197,6 +107,16 @@
      {
       "file": "C3-CouponCode.dc.html",
       "title": "C3 My coupon code"
+     }
+    ]
+   },
+   {
+    "title": "06 Profile",
+    "sub": "ข้อมูลจากการลงทะเบียน (แก้ไม่ได้) + แต้ม + ผลแต่ละสเตจ",
+    "screens": [
+     {
+      "file": "P7-Rewards.dc.html",
+      "title": "P7 Profile — CAPTURES ID details + event details + points + quest results"
      }
     ]
    }
@@ -291,68 +211,8 @@
       "title": "P3 Nike Move Pass · EN"
      },
      {
-      "file": "P4-Quests-EN.dc.html",
-      "title": "P4 Quest — your move journey (8 stages) · EN"
-     },
-     {
-      "file": "T5a-Quiz-Intro-EN.dc.html",
-      "title": "T5a 03 Play — pick a booth game · EN"
-     },
-     {
-      "file": "T5b-Quiz-Question-EN.dc.html",
-      "title": "T5b 03 Play — quiz · EN"
-     },
-     {
-      "file": "T5c-Quiz-Result-EN.dc.html",
-      "title": "T5c 03 Play — scan staff QR, save result · EN"
-     },
-     {
       "file": "P6-Moments-EN.dc.html",
-      "title": "P6 04 Capture + 06 Live Gallery — Captures booth tab · EN"
-     },
-     {
-      "file": "T2a-AI-Detail-EN.dc.html",
-      "title": "T2a 05 AI — upload a photo (custom page) · EN"
-     },
-     {
-      "file": "T2b-AI-Processing-EN.dc.html",
-      "title": "T2b 05 AI — processing · EN"
-     },
-     {
-      "file": "T2c-AI-Confirm-EN.dc.html",
-      "title": "T2c 05 AI — result + download · EN"
-     },
-     {
-      "file": "T6a-Game-Intro-EN.dc.html",
-      "title": "T6a 07 Game — choose a game · EN"
-     },
-     {
-      "file": "T6b-Game-Play-EN.dc.html",
-      "title": "T6b 07 Game — tap challenge · EN"
-     },
-     {
-      "file": "T6d-Game-Reaction-EN.dc.html",
-      "title": "T6d 07 Game — reaction · EN"
-     },
-     {
-      "file": "T6e-Game-Memory-EN.dc.html",
-      "title": "T6e 07 Game — memory · EN"
-     },
-     {
-      "file": "T6f-Game-Spin-EN.dc.html",
-      "title": "T6f 07 Game — spin wheel (fun only) · EN"
-     },
-     {
-      "file": "T6c-Game-Score-EN.dc.html",
-      "title": "T6c 07 Game — my results + leaderboard · EN"
-     },
-     {
-      "file": "K4-Game-EN.dc.html",
-      "title": "K4 Booth · 07 Game · EN"
-     },
-     {
-      "file": "P7-Rewards-EN.dc.html",
-      "title": "P7 Profile — CAPTURES ID details + event details + points + quest results · EN"
+      "title": "P6 04 Capture — Captures booth tab · EN"
      },
      {
       "file": "C1-Points-EN.dc.html",
@@ -365,6 +225,10 @@
      {
       "file": "C3-CouponCode-EN.dc.html",
       "title": "C3 My coupon code · EN"
+     },
+     {
+      "file": "P7-Rewards-EN.dc.html",
+      "title": "P7 Profile — CAPTURES ID details + event details + points + quest results · EN"
      },
      {
       "file": "P5-Privacy-EN.dc.html",
@@ -381,6 +245,50 @@
      {
       "file": "H11-States-EN.dc.html",
       "title": "H11 Edge states — CAPTURES ID, points, coupons, booth claim · EN"
+     },
+     {
+      "file": "P4-Quests-EN.dc.html",
+      "title": "P4 Quest map (phase 2) · EN"
+     },
+     {
+      "file": "T5a-Quiz-Intro-EN.dc.html",
+      "title": "T5a 03 Play — pick a booth game · EN"
+     },
+     {
+      "file": "T5b-Quiz-Question-EN.dc.html",
+      "title": "T5b 03 Play — quiz · EN"
+     },
+     {
+      "file": "T5c-Quiz-Result-EN.dc.html",
+      "title": "T5c 03 Play — scan staff QR, save result · EN"
+     },
+     {
+      "file": "T6a-Game-Intro-EN.dc.html",
+      "title": "T6a 05 Game — choose a game · EN"
+     },
+     {
+      "file": "T6b-Game-Play-EN.dc.html",
+      "title": "T6b 05 Game — tap challenge · EN"
+     },
+     {
+      "file": "T6d-Game-Reaction-EN.dc.html",
+      "title": "T6d 05 Game — reaction · EN"
+     },
+     {
+      "file": "T6e-Game-Memory-EN.dc.html",
+      "title": "T6e 05 Game — memory · EN"
+     },
+     {
+      "file": "T6f-Game-Spin-EN.dc.html",
+      "title": "T6f 05 Game — spin wheel (fun only) · EN"
+     },
+     {
+      "file": "T6c-Game-Score-EN.dc.html",
+      "title": "T6c 05 Game — my results + leaderboard · EN"
+     },
+     {
+      "file": "K4-Game-EN.dc.html",
+      "title": "K4 Booth · 05 Game (phase 2) · EN"
      }
     ]
    },
@@ -399,7 +307,70 @@
     ]
    }
   ],
-  "hold": []
+  "hold": [
+   {
+    "title": "Quest map",
+    "sub": "หน้า Quest · ทุกสเตจในหน้าเดียว (MVP ใช้เมนู บัตร · Captures booth · โปรไฟล์)",
+    "screens": [
+     {
+      "file": "P4-Quests.dc.html",
+      "title": "P4 Quest map (phase 2)"
+     }
+    ]
+   },
+   {
+    "title": "03 Play",
+    "sub": "เลือกเกมออฟไลน์จากรายการ → เล่นที่บูธ → (Quiz) → สแกน QR ทีมงาน ดูผล",
+    "screens": [
+     {
+      "file": "T5a-Quiz-Intro.dc.html",
+      "title": "T5a 03 Play — pick a booth game"
+     },
+     {
+      "file": "T5b-Quiz-Question.dc.html",
+      "title": "T5b 03 Play — quiz"
+     },
+     {
+      "file": "T5c-Quiz-Result.dc.html",
+      "title": "T5c 03 Play — scan staff QR, save result"
+     }
+    ]
+   },
+   {
+    "title": "05 Game",
+    "sub": "เกมออนไลน์ 4 ประเภท → เล่น → ดูผลแต่ละเกม",
+    "screens": [
+     {
+      "file": "T6a-Game-Intro.dc.html",
+      "title": "T6a 05 Game — choose a game"
+     },
+     {
+      "file": "T6b-Game-Play.dc.html",
+      "title": "T6b 05 Game — tap challenge"
+     },
+     {
+      "file": "T6d-Game-Reaction.dc.html",
+      "title": "T6d 05 Game — reaction"
+     },
+     {
+      "file": "T6e-Game-Memory.dc.html",
+      "title": "T6e 05 Game — memory"
+     },
+     {
+      "file": "T6f-Game-Spin.dc.html",
+      "title": "T6f 05 Game — spin wheel (fun only)"
+     },
+     {
+      "file": "T6c-Game-Score.dc.html",
+      "title": "T6c 05 Game — my results + leaderboard"
+     },
+     {
+      "file": "K4-Game.dc.html",
+      "title": "K4 Booth · 05 Game (phase 2)"
+     }
+    ]
+   }
+  ]
  },
  "admin": {
   "main": [
@@ -418,23 +389,13 @@
     ]
    },
    {
-    "title": "CAPTURES ID platform — team sign-in, members across all events (CAPTURES staff only)",
+    "title": "Event hub & users — team sign-in, every event (create, edit, delete), users across all events (CAPTURES staff only)",
     "sub": "",
     "screens": [
      {
       "file": "A2-TeamSignIn.dc.html",
       "title": "A2 Team sign-in (CAPTURES staff + brand teams, email code)"
      },
-     {
-      "file": "A1-Members.dc.html",
-      "title": "A1 Members — CAPTURES ID (platform, CAPTURES staff only)"
-     }
-    ]
-   },
-   {
-    "title": "Events — create and run an event, its own look and direct link",
-    "sub": "",
-    "screens": [
      {
       "file": "E1-EventsOverview.dc.html",
       "title": "E1 Events overview"
@@ -444,117 +405,31 @@
       "title": "E2 Create event wizard (interactive)"
      },
      {
-      "file": "E3-EventOverview.dc.html",
-      "title": "E3 Event overview — stages, checklist, activity"
-     },
+      "file": "A1-Members.dc.html",
+      "title": "A1 Members — CAPTURES ID (platform, CAPTURES staff only)"
+     }
+    ]
+   },
+   {
+    "title": "Set up — event settings & theme, landing page, registration, Captures booth, points & coupons",
+    "sub": "",
+    "screens": [
      {
       "file": "E4-EventSettings.dc.html",
       "title": "E4 Event settings"
-     },
-     {
-      "file": "E6-EventLook.dc.html",
-      "title": "E6 Event look & link (own look, direct link, public / private)"
-     },
-     {
-      "file": "E5-EventStatusStates.dc.html",
-      "title": "E5 Event status — Draft, Published, Live, Completed"
-     }
-    ]
-   },
-   {
-    "title": "Registration & participants — form, Move Pass & SMS, participants, 360",
-    "sub": "",
-    "screens": [
-     {
-      "file": "R1-FormBuilder.dc.html",
-      "title": "R1 Registration — form & runner groups"
-     },
-     {
-      "file": "R2-RegistrationSettings.dc.html",
-      "title": "R2 Registration — Move Pass & messages"
-     },
-     {
-      "file": "R3-Participants.dc.html",
-      "title": "R3 Participants — group, Move Type, stages, consent"
-     },
-     {
-      "file": "R4-Participant360.dc.html",
-      "title": "R4 Participant 360 — Best"
-     }
-    ]
-   },
-   {
-    "title": "Journey — the 8 stages and their setups",
-    "sub": "",
-    "screens": [
-     {
-      "file": "J1-Journey.dc.html",
-      "title": "J1 Journey — the 8 stages (stage builder)"
      },
      {
       "file": "J2-AttractSetup.dc.html",
       "title": "J2 01 Attract setup — landing & LED"
      },
      {
-      "file": "J3-PlaySetup.dc.html",
-      "title": "J3 03 Play setup — booth game, quiz, result QR"
+      "file": "R1-FormBuilder.dc.html",
+      "title": "R1 Registration — form & runner groups"
      },
      {
       "file": "J4-CaptureSetup.dc.html",
       "title": "J4 04 Capture setup — frames & booth"
      },
-     {
-      "file": "J5-AISetup.dc.html",
-      "title": "J5 05 AI setup — worlds & output"
-     },
-     {
-      "file": "J6-GameSetup.dc.html",
-      "title": "J6 07 Game setup — free play"
-     },
-     {
-      "file": "J7-ProfileSetup.dc.html",
-      "title": "J7 08 Profile setup — the guest profile page"
-     }
-    ]
-   },
-   {
-    "title": "Booths — registry, booths by stage, Captures console, sessions, Live Gallery, Play Booth staff",
-    "sub": "",
-    "screens": [
-     {
-      "file": "B1-BoothRegistry.dc.html",
-      "title": "B1 Booth registry — booth types by stage"
-     },
-     {
-      "file": "B2-BoothAssignment.dc.html",
-      "title": "B2 Booths by stage"
-     },
-     {
-      "file": "B3-OperatorConsole.dc.html",
-      "title": "B3 Captures booth console (interactive)"
-     },
-     {
-      "file": "B4-OperatorStates.dc.html",
-      "title": "B4 Captures booth console — states"
-     },
-     {
-      "file": "B5-CaptureSessions.dc.html",
-      "title": "B5 Capture sessions & processing"
-     },
-     {
-      "file": "B6-LiveGallery.dc.html",
-      "title": "B6 Live Gallery — approve, hide, export for the projector"
-     },
-     {
-      "file": "B7-PlayBoothStaff.dc.html",
-      "title": "B7 Play Booth staff — record score, show result QR"
-     }
-    ]
-   },
-   {
-    "title": "Points & coupons — per event: earn rules (CAPTURES booth via API), coupons, redemptions + code check",
-    "sub": "",
-    "screens": [
      {
       "file": "W1-PointRules.dc.html",
       "title": "W1 Points — earn rules per event (booth via API)"
@@ -562,6 +437,20 @@
      {
       "file": "W2-Coupons.dc.html",
       "title": "W2 Coupons — cost, stock, codes"
+     }
+    ]
+   },
+   {
+    "title": "Event day — overview, booth sessions, coupon check",
+    "sub": "",
+    "screens": [
+     {
+      "file": "E3-EventOverview.dc.html",
+      "title": "E3 Event overview — stages, checklist, activity"
+     },
+     {
+      "file": "B5-CaptureSessions.dc.html",
+      "title": "B5 Capture sessions & processing"
      },
      {
       "file": "W3-Redemptions.dc.html",
@@ -570,9 +459,17 @@
     ]
    },
    {
-    "title": "Results — dashboard, media, export",
+    "title": "Results — profiles, one guest’s 360, dashboard, media, export",
     "sub": "",
     "screens": [
+     {
+      "file": "R3-Participants.dc.html",
+      "title": "R3 Participants — group, Move Type, stages, consent"
+     },
+     {
+      "file": "R4-Participant360.dc.html",
+      "title": "R4 Participant 360 — Best"
+     },
      {
       "file": "D1-EventDashboard.dc.html",
       "title": "D1 Event dashboard — stage funnel, groups, Move Types, quiz"
@@ -586,27 +483,32 @@
       "title": "D3 Export center — purpose, consent, fields"
      }
     ]
-   },
-   {
-    "title": "Settings — team, consent, integrations",
-    "sub": "",
-    "screens": [
-     {
-      "file": "S1-TeamRoles.dc.html",
-      "title": "S1 Team & roles"
-     },
-     {
-      "file": "S2-ConsentPrivacy.dc.html",
-      "title": "S2 Consent & privacy — 3 consents"
-     },
-     {
-      "file": "S3-Integrations.dc.html",
-      "title": "S3 Integrations & API"
-     }
-    ]
    }
   ],
   "more": [],
-  "hold": []
+  "hold": [
+   {
+    "title": "Play setup, Game setup, Live Gallery review, Play Booth staff phone",
+    "sub": "",
+    "screens": [
+     {
+      "file": "J3-PlaySetup.dc.html",
+      "title": "J3 03 Play setup — booth game, quiz, result QR"
+     },
+     {
+      "file": "J6-GameSetup.dc.html",
+      "title": "J6 07 Game setup — free play"
+     },
+     {
+      "file": "B6-LiveGallery.dc.html",
+      "title": "B6 Live Gallery — approve, hide, export for the projector"
+     },
+     {
+      "file": "B7-PlayBoothStaff.dc.html",
+      "title": "B7 Play Booth staff — record score, show result QR"
+     }
+    ]
+   }
+  ]
  }
 }

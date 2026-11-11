@@ -157,7 +157,7 @@ SCREENS = [
     ('landing', 'P1-Landing'), ('register', 'P2-Register'), ('pass', 'P3-Pass'),
     ('quests', 'P4-Quests'), ('privacy', 'P5-Privacy'), ('moments', 'P6-Moments'), ('rewards', 'P7-Rewards'),
     ('help', 'P8-Help'), ('states', 'P9-States'),
-    ('t2a', 'T2a-AI-Detail'), ('t2b', 'T2b-AI-Processing'), ('t2c', 'T2c-AI-Confirm'),
+    ('t2a', 'P6-Moments'), ('t2b', 'P6-Moments'), ('t2c', 'P6-Moments'),   # the AI phone pages were archived 11 Nov 2026 (the booth makes the AI image)
     ('t5a', 'T5a-Quiz-Intro'), ('t5b', 'T5b-Quiz-Question'), ('t5c', 'T5c-Quiz-Result'),
     ('t6a', 'T6a-Game-Intro'), ('t6b', 'T6b-Game-Play'), ('t6c', 'T6c-Game-Score'),
     ('t6d', 'T6d-Game-Reaction'), ('t6e', 'T6e-Game-Memory'), ('t6f', 'T6f-Game-Spin'),
@@ -364,7 +364,7 @@ def checklist(rows):
 
 def tabbar(active):
     # (key, label, icon, width share) — "Captures booth" is the longest label, so its tab is a little wider.
-    items = [('pass', 'บัตร', 'pass', 1), ('quests', 'Quest', 'bolt', 1), ('moments', 'Captures booth', 'spark', 1.4), ('rewards', 'โปรไฟล์', 'users', 1)]
+    items = [('pass', 'บัตร', 'pass', 1), ('moments', 'Captures booth', 'spark', 1.4), ('rewards', 'โปรไฟล์', 'users', 1)]   # MVP: no Quest map (11 Nov 2026)
     out = []
     for key, label, icon, grow in items:
         act = key == active
@@ -449,12 +449,14 @@ def write_screen(stem, title, body, w=390, h=844, state=None, js='', ret='', roo
 # Eight stages of one experience, joined by one Move Pass QR / session.
 # 22 Oct 2026: 09 Re-engage ("Your next move") removed from the journey (P11 kept on hold); 06 Share became Live Gallery.
 # 22 Oct 2026: no rewards and no points / game chances on the customer side; 07 Game is free play (best score = play data).
+# 2 Nov 2026: 05 AI and 06 Live Gallery are part of 04 Capture; 6 stages. 11 Nov 2026: the MVP is 01, 02, 04, 06 — Play and Game are phase 2
+# ("Coming soon" on the admin boards, not shown to guests).
 STAGES = [
     ('01', 'Attract', 'Enter the Nike world'), ('02', 'Register', 'Create your Move Pass'), ('03', 'Play', 'Find your move'),
-    ('04', 'Capture', 'Capture your move'), ('05', 'AI', 'Create your Nike world'), ('06', 'Share', 'Live Gallery'),
-    ('07', 'Game', 'Move & play'), ('08', 'CRM', 'Your Nike profile'),
+    ('04', 'Capture', 'Capture your move'), ('05', 'Game', 'Move & play'), ('06', 'Profile', 'Your Nike profile'),
 ]
-N_STAGES = len(STAGES)
+MVP_STAGES = [s for s in STAGES if s[0] in ('01', '02', '04', '06')]
+N_STAGES = len(MVP_STAGES)
 
 # 03 Play: the guest plays an offline game at the Play Booth, then answers these quiz questions on the phone
 # (set by the organizer — "external" to the booth game), then scans the staff's QR to save the result.
@@ -490,7 +492,7 @@ def captures_logo(size=32):
 
 def stage_tag(n):
     """'03 · Play' label for a stage."""
-    code, name, _ = STAGES[int(n) - 1]
+    code, name, _ = next(s for s in STAGES if s[0] == n)
     return f'{code} · {name}'
 
 

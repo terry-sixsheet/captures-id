@@ -34,13 +34,13 @@ def move_ring(size=210, current=0):
     c, r = size / 2, size / 2 - 18
     import math
     dots = ''
-    for i in range(N_STAGES):
+    for i, (code, _n, _c) in enumerate(MVP_STAGES):
         a = -math.pi / 2 + i * 2 * math.pi / N_STAGES
         x, y = c + r * math.cos(a), c + r * math.sin(a)
         on = i == current
         rr = 15 if on else 11
         dots += (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rr}" fill="{"#CEFF00" if on else "#1E1E1E"}" stroke="{"#CEFF00" if on else "#3A3A3A"}" stroke-width="1.5"/>'
-                 f'<text x="{x:.1f}" y="{y + 4.5:.1f}" text-anchor="middle" font-size="{12 if on else 10}" font-weight="600" fill="{"#111111" if on else "#BDBDBD"}">0{i + 1}</text>')
+                 f'<text x="{x:.1f}" y="{y + 4.5:.1f}" text-anchor="middle" font-size="{12 if on else 10}" font-weight="600" fill="{"#111111" if on else "#BDBDBD"}">{code}</text>')
     return (f'<svg width="{size}" height="{size}" viewBox="0 0 {size} {size}" role="img" aria-label="{N_STAGES} สเตจ ด้วย Move Pass ใบเดียว" style="display: block; flex: none">'
             f'<circle cx="{c}" cy="{c}" r="{r}" fill="none" stroke="#3A3A3A" stroke-width="1.5" stroke-dasharray="3 7"/>{dots}'
             f'<text x="{c}" y="{c - 6}" text-anchor="middle" font-size="40" font-weight="500" fill="#FFFFFF" style="font-family: {FONT_HEAD}">{N_STAGES}</text>'
@@ -63,10 +63,10 @@ def how_step(icon, title, sub):
 
 P1_TEXT = {
     'th': dict(when='Nike Move Bangkok · ส. 24 ต.ค. 2569 · สยามสแควร์', sub='บัตรเดียว เล่นได้ทุกบูธ — ไม่ต้องกรอกซ้ำ', how='เล่นยังไง',
-               steps=[('pass', 'รับ Move Pass', 'ไม่ถึง 1 นาที'), ('camera', 'เล่น · ถ่าย · AI', 'บูธในงาน + มือถือ'), ('users', 'โปรไฟล์ของคุณ', 'สรุปที่เล่น + แต้ม')],
+               steps=[('pass', 'รับ Move Pass', 'ไม่ถึง 1 นาที'), ('camera', 'ถ่ายที่ตู้ CAPTURES', 'ยื่น QR ให้ตู้สแกน'), ('users', 'โปรไฟล์ของคุณ', 'รูป + แต้ม + คูปอง')],
                start='Start your move', second='มี CAPTURES ID แล้ว? เข้าสู่ระบบ', privacy='นโยบายความเป็นส่วนตัว (PDPA)'),
     'en': dict(when='Nike Move Bangkok · Sat 24 Oct 2026 · Siam Square', sub='One pass for every booth — fill in once.', how='How it works',
-               steps=[('pass', 'Get your Move Pass', 'Under a minute'), ('camera', 'Play · shoot · AI', 'Booths + your phone'), ('users', 'Your profile', 'What you played + offers')],
+               steps=[('pass', 'Get your Move Pass', 'Under a minute'), ('camera', 'Shoot at the CAPTURES booth', 'Show your QR to the booth'), ('users', 'Your profile', 'Photos, points + coupons')],
                start='Start your move', second='Have a CAPTURES ID? Sign in', privacy='Privacy notice (PDPA)'),
 }
 
@@ -257,9 +257,9 @@ P3 = (
     '<div style="display: flex; gap: 8px; width: 100%">'
     f'<button type="button" style="flex: 1; height: 44px; background: #CEFF00; color: #111111; border: 0; border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px">{ic("download", 15, 2.2)}บันทึกบัตร</button>'
     '<button type="button" style="flex: 1; height: 44px; background: transparent; color: #FFFFFF; border: 1px solid #444444; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer">เพิ่มความสว่าง</button></div></section>'
-    '<div style="display: flex; gap: 8px">' + badge('Half', 'กลุ่มของคุณ', True) + badge('B', 'โซนปล่อยตัว') + badge(str(N_STAGES), 'สเตจรอคุณ') + '</div>'
-    f'<a href="{to("t5a")}" style="height: 56px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: flex; align-items: center; justify-content: center; gap: 8px; '
-    f'font-size: 17px; font-weight: 500; text-decoration: none; flex: none">ถัดไป: Find your move{ic("arrow", 18, 2.4)}</a>'
+    '<div style="display: flex; gap: 8px">' + badge('Half', 'กลุ่มของคุณ', True) + badge('B', 'โซนปล่อยตัว') + badge('2', 'สเตจรอคุณ') + '</div>'
+    f'<a href="{to("moments")}" style="height: 56px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: flex; align-items: center; justify-content: center; gap: 8px; '
+    f'font-size: 17px; font-weight: 500; text-decoration: none; flex: none">ถัดไป: Captures booth{ic("arrow", 18, 2.4)}</a>'
     '</main>' + tabbar('pass')
 )
 
@@ -437,7 +437,7 @@ P6 = (
     f'<a href="{to("points")}" class="nike" style="background: var(--bg); color: var(--fg); border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none">'
     f'<span style="width: 44px; height: 44px; border-radius: 999px; background: var(--lime); color: #111111; display: flex; align-items: center; justify-content: center; flex: none">{ic("star", 20, 2)}</span>'
     '<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; color: var(--muted)">แต้มของงานนี้</span>'
-    '<span style="font-size: 26px; font-weight: 600; line-height: 1.15">70 <span style="font-size: 15px; font-weight: 500">แต้ม</span></span>'
+    '<span style="font-size: 26px; font-weight: 600; line-height: 1.15">40 <span style="font-size: 15px; font-weight: 500">แต้ม</span></span>'
     f'<span style="font-size: 13px; color: var(--fg-2)">+20 แต้มทุกรอบที่ถ่าย · ถ่ายแล้ว 2 จาก 3 รอบ</span></span>{ic("chev", 16, 2)}</a>'
     # how the booth works: one drawing + the QR
     '<section aria-label="ใช้ตู้ยังไง" style="background: var(--surface); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px">' + BOOTH_ART +
@@ -451,32 +451,14 @@ P6 = (
     '<span style="font-size: 17px; font-weight: 600">เลือกกรอบรูป</span>' + chip('แนะนำจากกลุ่ม Half', 'accent') + '</div>'
     '<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">' +
     frame_tile('half', 'Half 21K', True) + frame_tile('speed', 'Speed') + frame_tile('nike', 'Nike Move') + frame_tile('plain', 'ไม่มีกรอบ') + '</div>'
-    # photos (after a booth session) + Live Gallery
+    # photos (after a booth session) — Live Gallery is phase 2 (11 Nov 2026)
     + (
         '<div style="display: flex; flex-direction: column; gap: 10px">'
         '<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 17px; font-weight: 600">รูปของคุณ · 14:15</span>'
         f'<a href="#download-all" style="font-size: 14px; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; gap: 6px">{ic("download", 16, 2)}โหลดทั้งหมด</a></div>'
         '<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">' +
         photo_pick(1) + photo_pick(2) + photo_pick(3) + photo_pick(4, gif=True) + '</div>'
-        # Live Gallery
-        '<section style="background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">'
-        '<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><b style="font-size: 16px; font-weight: 600">ส่งขึ้นจอ Live Gallery</b>'
-        + chip('06 Live Gallery', 'line') + '</div>'
-        '<sc-if value="{{notSent}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-direction: column; gap: 10px">'
-        '<span style="font-size: 14px; color: var(--muted)">แตะรูปที่อยากให้ขึ้นจอในงาน (เลือกแล้ว: รูป 3) ทีมงานจะเลือกรูปขึ้นจออีกที</span>'
-        '<button type="button" role="checkbox" aria-checked="{{lgAria}}" onClick="{{lgToggle}}" style="background: var(--bg); border: 1px solid {{lgLine}}; border-radius: 16px; padding: 12px; '
-        'display: flex; gap: 10px; align-items: flex-start; text-align: left; color: var(--fg); cursor: pointer; width: 100%; box-sizing: border-box">'
-        '<span style="width: 22px; height: 22px; border-radius: 7px; flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; {{lgBox}}">'
-        f'<sc-if value="{{{{lgOn}}}}" hint-placeholder-val="{{{{false}}}}">{ic("check", 13, 3)}</sc-if></span>'
-        '<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px; font-weight: 600">ยินยอมให้แสดงรูปนี้บนจอ Live Gallery</b>'
-        '<span style="font-size: 13px; color: var(--muted)">คนในงานจะเห็นรูปนี้ · ไม่แสดงชื่อเต็มหรือเบอร์ · ถอนได้ทุกเมื่อ · v1.0</span></span></button>'
-        '<sc-if value="{{lgOn}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{lgSend}}" style="height: 48px; width: 100%; background: var(--cta-bg); color: var(--cta-fg); border: 0; '
-        f'border-radius: 999px; font-size: 15px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px">{ic("screen", 16, 2)}ส่งรูป 3 ขึ้น Live Gallery</button></sc-if>'
-        '<sc-if value="{{lgOff}}" hint-placeholder-val="{{true}}"><span style="font-size: 13px; color: var(--muted)">ติ๊กยินยอมก่อน ถึงจะส่งได้</span></sc-if>'
-        '</div></sc-if>'
-        '<sc-if value="{{sent}}" hint-placeholder-val="{{false}}">'
-        f'<div style="display: flex; align-items: center; gap: 10px; font-size: 14px">{dot("var(--warn-fg)", 8)}<span><b>ส่งแล้ว · รอทีมงานเลือก</b><br><span style="color: var(--muted)">ถ้าได้ขึ้นจอ เราจะแจ้งในหน้านี้ · <a href="{to("privacy")}" style="color: var(--fg-2)">ถอนความยินยอม</a></span></span></div>'
-        '</sc-if></section></div>')
+        '</div>')
     + '</main>' + tabbar('moments')
 )
 
@@ -567,8 +549,8 @@ S_OFF = ('<div style="margin-top: 56px; background: var(--warn-bg); color: var(-
          f'<span style="{MONO}; font-size: 16px; font-weight: 700">#NMV-03842</span><span style="font-size: 12px; color: var(--pass-muted)">ทุกบูธยังสแกนได้ตามปกติ</span></span></div>'
          f'<span style="{EBF}">Quest · ข้อมูลเมื่อ 14:20</span>'
          f'<div style="background: var(--surface); padding: 12px 14px; display: flex; align-items: center; gap: 12px"><span style="width: 36px; height: 36px; background: var(--prog); color: var(--on-prog); display: inline-flex; align-items: center; justify-content: center; flex: none">{ic("check", 16, 3)}</span><span style="flex: 1; font-size: 14px; font-weight: 700">04 CAPTURE YOUR MOVE</span></div>'
-         f'<div style="background: var(--surface); padding: 12px 14px; display: flex; align-items: center; gap: 12px"><span style="width: 36px; height: 36px; border: 1px dashed var(--faint); display: inline-flex; flex: none; box-sizing: border-box"></span><span style="flex: 1; font-size: 14px; font-weight: 700">05 AI · รูปและวิดีโอ</span>{chip("รอซิงก์", "warn")}</div>'
-         '<p style="margin: 0; font-size: 13px; color: var(--muted)">รูป AI ทำเสร็จที่บูธแล้ว จะขึ้นในแท็บ Captures booth เมื่อกลับมาออนไลน์</p>' +
+         f'<div style="background: var(--surface); padding: 12px 14px; display: flex; align-items: center; gap: 12px"><span style="width: 36px; height: 36px; border: 1px dashed var(--faint); display: inline-flex; flex: none; box-sizing: border-box"></span><span style="flex: 1; font-size: 14px; font-weight: 700">04 Capture · รูปจากตู้</span>{chip("รอซิงก์", "warn")}</div>'
+         '<p style="margin: 0; font-size: 13px; color: var(--muted)">รูปจากตู้ถ่ายเสร็จแล้ว จะขึ้นในแท็บ Captures booth เมื่อกลับมาออนไลน์</p>' +
          actions(btn('#retry', 'ลองอีกครั้ง', 'secondary', 'refresh')) + '</div>')
 S_EARLY = (f'<span style="{EB}">NIKE — UNLOCK YOUR MOVE</span>'
            f'<h2 style="{H2S}">สร้าง Move Pass สำเร็จ<br>งานเริ่ม {hl("ส. 24 ต.ค. 11:00 น.")}</h2>'
@@ -642,7 +624,7 @@ def quest_card(code, name, result, detail, link=None, link_label=''):
             f'<span style="font-size: 13px; color: var(--muted); line-height: 1.4">{detail}</span>{lk}</div></div>')
 
 P7 = (
-    tab_header('โปรไฟล์ของฉัน', chip('Speed · Half 21K', 'accent')) + '</header>'
+    tab_header('โปรไฟล์ของฉัน', chip('Half 21K', 'accent')) + '</header>'
     '<main style="flex: 1; min-height: 0; padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">' +
     card(section_head('ข้อมูลกลาง · CAPTURES ID', f'<a href="{to("me")}" style="display: inline-flex; align-items: center; gap: 4px; color: var(--fg-2); min-height: 44px; min-width: 44px; justify-content: flex-end">แก้ไข{ic("chev", 13, 2)}</a>') +
          reg_row('ชื่อเล่น', 'Best') + reg_row('เบอร์มือถือ', '081-•••-4821') +
@@ -655,14 +637,11 @@ P7 = (
          '<span style="font-size: 13px; color: var(--muted); padding-top: 6px">ข้อมูลผิด? แจ้งทีมงานที่ Register Booth</span>', gap=0, pad='12px 16px 12px') +
     f'<a href="{to("points")}" class="nike" style="background: var(--bg); color: var(--fg); border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none">'
     f'<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; color: var(--muted)">แต้มของงานนี้</span>'
-    f'<span style="font-size: 26px; font-weight: 600">70 <span style="font-size: 15px; font-weight: 500">แต้ม</span></span></span>'
+    f'<span style="font-size: 26px; font-weight: 600">40 <span style="font-size: 15px; font-weight: 500">แต้ม</span></span></span>'
     f'<span style="height: 44px; padding: 0 16px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500">แลกคูปอง{ic("chev", 14, 2.2)}</span></a>' +
-    card(section_head('ผลจากแต่ละ Quest', f'6 จาก {N_STAGES} สเตจ') +
-         quest_card('03', 'Play', f'{hl("Speed")} 75%', 'Touch Reaction 32 ครั้ง · Quiz 4 ข้อ: ' + ' · '.join(a for _q, a in QUIZ[:2]) + ' …') +
-         quest_card('04', 'Capture', '4 รูป + GIF', 'กรอบ Half 21K · พิมพ์ 1 ใบ · 14:15', 'moments', 'ดาวน์โหลดรูป') +
-         quest_card('05', 'AI', 'City Runner', 'รูป AI + วิดีโอ 6 วินาที · 14:20', 't2c', 'ดาวน์โหลด') +
-         quest_card('06', 'Live Gallery', 'ขึ้นจอแล้ว', 'รูป 3 · ทีมงานเลือกขึ้นจอ 14:30', 'moments', 'ดูในแท็บ Captures booth') +
-         quest_card('07', 'Game', 'Tap challenge 8,420', 'ความเร็ว 8,420 · ความไว 241 ms · ความจำ — · เล่นสนุก ไม่มีคะแนน', 't6c', 'ดูผลเกม'),
+    card(section_head('ผลจากแต่ละสเตจ', f'{N_STAGES} จาก {N_STAGES} สเตจ') +
+         quest_card('02', 'Register', 'Half 21K', 'Move Pass #NMV-03842 · 14:02') +
+         quest_card('04', 'Capture', '8 รูป + 2 GIF', '2 รอบ · กรอบ Half 21K · 14:15, 14:50', 'moments', 'ดาวน์โหลดรูป'),
          gap=0, pad='12px 16px 6px') +
     '</main>' + tabbar('rewards')
 )
@@ -673,7 +652,7 @@ def build():
     write_screen('P3-Pass', 'Nike Move Pass', P3)
     write_screen('P4-Quests', 'Quest — your move journey', P4)
     write_screen('P5-Privacy', 'Privacy and consent (PDPA)', P5, h=880)
-    write_screen('P6-Moments', 'Captures booth — 04 Capture (points, QR to the booth camera, photos) + 06 Live Gallery', P6, h=1500, state={'lg': False, 'sent': False}, js=P6_JS, ret='...cap')
+    write_screen('P6-Moments', 'Captures booth — 04 Capture (points, QR to the booth camera, photos)', P6, h=1500, state={'lg': False, 'sent': False}, js=P6_JS, ret='...cap')
     write_screen('P7-Rewards', 'Profile — common details (CAPTURES ID) + event details + points + results per quest', P7, h=1500)
     write_screen('P8-Help', 'Help and recover Move Pass', P8)
     write_screen('P9-States', 'Participant edge states', P9, w=1880, h=900, raw_root=True)

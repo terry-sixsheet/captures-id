@@ -77,8 +77,3 @@ export const BOOTHS = [
 ];
 
 /** Make a coupon code like NMV20-7K2M-Q9 (mock — the real one comes from the brand list or the server). */
-export function makeCode(prefix: string) {
-  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const pick = (n: number) => Array.from({ length: n }, () => a[Math.floor(Math.random() * a.length)]).join('');
-  return `${prefix}-${pick(4)}-${pick(2)}`;
-}

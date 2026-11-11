@@ -6,16 +6,15 @@ from lib import *
 from types_live import main
 
 EVENT = 'Nike Move Bangkok'
-BALANCE, EARNED = 70, 70
+BALANCE, EARNED = 40, 40   # MVP (11 Nov 2026): points only from the CAPTURES booth
 # icon, where it came from, when, points
-HISTORY = [('spark', 'ตู้ CAPTURES · B-04 · ถ่ายรอบที่ 2', '14:50', 20), ('game', '07 Game · 3 เกม', '14:34', 15),
-           ('spark', 'ตู้ CAPTURES · B-04 · ถ่ายรอบแรก', '14:15', 20), ('bolt', '03 Play · ผลจากบูธ', '14:09', 15)]
+HISTORY = [('spark', 'ตู้ CAPTURES · B-04 · ถ่ายรอบที่ 2', '14:50', 20), ('spark', 'ตู้ CAPTURES · B-04 · ถ่ายรอบแรก', '14:15', 20)]
 # key, name, where to use, cost, left, icon
 COUPONS = [('c20', 'ลด 20% Nike Store สยาม', 'ใช้ที่ร้าน หรือ nike.com/th', 80, 'เหลือ 312 โค้ด', 'bag'),
            ('tote', 'ถุงผ้า Nike Move', 'รับที่ Register Booth', 50, 'เหลือ 120', 'gift'),
-           ('drink', 'Gatorade 1 ขวด', 'รับที่ Play Booth', 30, 'เหลือ 410', 'star'),
+           ('drink', 'Gatorade 1 ขวด', 'รับที่ Register Booth', 30, 'เหลือ 410', 'star'),
            ('tee', 'เสื้อ Nike Run Club', 'รับที่ Register Booth', 150, 'เหลือ 40', 'tee')]
-CODE = 'NMV-TOTE-7K2M'
+CODE = '7K2MQ9'   # a coupon code is 6 random characters (11 Nov 2026)
 
 def balance_card(n, sub):
     return ('<section class="nike" style="background: var(--bg); color: var(--fg); border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 6px">'
@@ -41,7 +40,7 @@ def history_row(icon, what, when, pts):
 C1 = (
     back_header('rewards', f'แต้มและคูปอง · {EVENT}', label='กลับไปโปรไฟล์') +
     main(
-        balance_card(BALANCE, 'ใช้ได้เฉพาะงานนี้ · แลกคูปองได้ถึง 30 พ.ย. 2569 · ได้มาแล้ว 70 · ใช้ไป 0') +
+        balance_card(BALANCE, 'ใช้ได้เฉพาะงานนี้ · แลกคูปองได้ถึง 30 พ.ย. 2569 · ได้มาแล้ว 40 · ใช้ไป 0') +
         card('<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px; font-weight: 600">แลกคูปอง</b>'
              '<span style="font-size: 13px; color: var(--muted)">ได้เป็นโค้ด</span></div>' +
              ''.join(coupon_row(*c, enough=c[3] <= BALANCE) for c in COUPONS), gap=0, pad='14px 16px 6px') +
@@ -51,7 +50,7 @@ C1 = (
         card('<b style="font-size: 17px; font-weight: 600">ทำอะไรได้แต้ม</b>'
              '<div style="display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px">' +
              ''.join(f'<span style="color: var(--fg-2)">{t}</span><b style="font-weight: 600; text-align: right">{p}</b>' for t, p in [
-                 ('ถ่ายรูปที่ตู้ CAPTURES', '+20 / รอบ · สูงสุด 3 รอบ'), ('เล่นที่ Play Booth', '+15'), ('เล่นเกม', '+5 / เกม · สูงสุด 25')]) + '</div>'
+                 ('ถ่ายรูปที่ตู้ CAPTURES', '+20 / รอบ · สูงสุด 3 รอบ')]) + '</div>'
              '<span style="font-size: 13px; color: var(--muted)">อย่างอื่นในงานไม่มีแต้ม</span>', gap=10, pad='14px 16px') +
         note('lock', 'แต้มของแต่ละงานแยกกัน ย้ายไปงานอื่นไม่ได้ · แต้มที่ไม่ได้ใช้หมดอายุพร้อมงาน', 'var(--muted)', 13),
         pad='14px 20px 18px', gap=12) +

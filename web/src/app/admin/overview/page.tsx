@@ -35,10 +35,9 @@ export default function MainCover() {
         <Box title="Organization rail"><Lines items={['Event hub — every event: create, edit, delete (E1, E2)', 'Users — guests (A1) and the team (A3), CAPTURES staff only']} /></Box>
         <Box title="Event workspace (sidebar)">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {([['E3-EventOverview', 'E3', 'Overview'], ['J3-PlaySetup', 'J3', 'Play · offline'], ['J4-CaptureSetup', 'J4', 'Captures'], ['J6-GameSetup', 'J6', 'Online game'],
-              ['R3-Participants', 'R3', 'CRM'], ['R1-FormBuilder', 'R1', 'Registration'], ['W1-PointRules', 'W1', 'Points & coupons'], ['E4-EventSettings', 'E4', 'Event settings']] as const).map(([s, c, l]) => <LinkChip key={c} stem={s} code={c} label={l} />)}
+            {([['E3-EventOverview', 'E3', 'Overview'], ['E4-EventSettings', 'E4', 'Set up'], ['B5-CaptureSessions', 'B5', 'Event day'], ['R3-Participants', 'R3', 'Results']] as const).map(([s, c, l]) => <LinkChip key={c} stem={s} code={c} label={l} />)}
           </div>
-          <Lines items={['Each event has four big parts: Play (offline), Captures, Online game and CRM. Event setup holds the rest.']} />
+          <Lines items={['By what you are doing: Set up (settings & theme, landing, registration, Captures, points), Event day (booth sessions, coupon check), Results (profiles, reports, media, export). Phase 2 waits under Coming soon.']} />
         </Box>
         <Box title="Staff screens">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

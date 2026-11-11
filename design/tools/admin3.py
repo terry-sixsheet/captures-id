@@ -3,13 +3,13 @@ W1 point rules (only Captures photos, Play and Game earn — 27 Oct; the booth e
 W3 redemptions + code check. Uses the shared admin kit in stages.py (soft UI)."""
 from stages import *
 
-W_TABS = [('Point rules', 'W1-PointRules'), ('Coupons', 'W2-Coupons'), ('Redemptions & code check', 'W3-Redemptions')]
+W_TABS = [('Point rules', 'W1-PointRules'), ('Coupons', 'W2-Coupons')]   # Coupon check is its own menu item (Event day)
 
 # code, stage, points, limit, how it arrives
 # 27 Oct 2026 (Krit): only these three earn points; Register, AI, Live Gallery and Profile earn nothing.
 EARN = [('04', 'Capture', '20', 'Per booth session · max 3', 'CAPTURES booth API · session complete'),
-        ('03', 'Play', '15', 'Once', 'Guest scans the staff QR (B7)'),
-        ('07', 'Game', '5', 'Per game · max 25', 'Server-timed result')]
+        ('03', 'Play', '—', 'Coming soon', 'Phase 2'),
+        ('05', 'Game', '—', 'Coming soon', 'Phase 2')]
 EC = '36px 120px 70px 1.1fr 1.6fr'
 
 W1_MAIN = (
@@ -19,7 +19,7 @@ W1_MAIN = (
             toggle_row('pts_on', 'Turn on points and coupons', 'Guests see “แต้มและคูปอง” in their Profile tab (C1)') +
             setting('Coupons can be redeemed until', 'Unused points expire then', chip('30 Nov 2026', 'ink')) +
             setting('Most points one guest can earn', 'Stops farming; staff can still adjust', chip('150', 'ink')), 1) +
-    section('Earn rules — Captures photos, Play and Game only', 'No other stage gives points (Register, AI, Live Gallery and Profile earn nothing). Points are given only on success and stay in this event.',
+    section('Earn rules — Captures booth photos', 'No other stage gives points (Register and Profile earn nothing; Play and Game come in phase 2). Points are given only on success and stay in this event.',
             f'<div style="display: grid; grid-template-columns: {EC}; gap: 10px; {CAPS}; font-size: 11px; color: {MUTED}"><span></span><span>Stage</span><span>Points</span><span>Limit</span><span>Comes in when</span></div>' +
             ''.join(f'<div style="display: grid; grid-template-columns: {EC}; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid {LINE}{"; background: #F2F8D9" if c == "04" else ""}">'
                     f'<span style="{MONO}; font-size: 13px; color: {MUTED}">{c}</span><b style="font-size: 14px">{n}</b>{field("", p, True, wide=False).replace("<span style=\"font-size: 12px; color: #5C5C66\"></span>", "")}'
@@ -38,9 +38,9 @@ W1_MAIN = (
 W1_ASIDE = (
     phone('<span style="font-size: 11px; color: #5A5654">C1 · แต้มและคูปอง</span>'
           '<div style="background: #111111; color: #FFFFFF; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 2px">'
-          '<span style="font-size: 10px; color: #BDBDBD">แต้มของงานนี้</span><b style="font-size: 28px; font-weight: 600">70 <span style="font-size: 12px">แต้ม</span></b></div>' +
+          '<span style="font-size: 10px; color: #BDBDBD">แต้มของงานนี้</span><b style="font-size: 28px; font-weight: 600">40 <span style="font-size: 12px">แต้ม</span></b></div>' +
           ''.join(f'<div style="display: flex; justify-content: space-between; font-size: 11px; padding: 4px 2px; border-top: 1px solid #E4E1DA"><span>{t}</span><b>+{p}</b></div>'
-                  for t, p in [('ตู้ CAPTURES · B-04', 20), ('07 Game · 3 เกม', 15), ('ตู้ CAPTURES · B-04', 20), ('03 Play · ผลจากบูธ', 15)]), 'Guest preview (C1)') +
+                  for t, p in [('ตู้ CAPTURES · B-04 · รอบที่ 2', 20), ('ตู้ CAPTURES · B-04 · รอบแรก', 20)]), 'Guest preview (C1)') +
     stats('Points today', [('Points given', '168,420'), ('Guests with points', '2,310 · 96%', 96), ('From the CAPTURES booth', '33,000 · 20%', 20),
                            ('Average per guest', '73'), ('Spent on coupons', '51,230 · 30%', 30)])
 )
@@ -61,7 +61,7 @@ W2_MAIN = (
             '<div style="display: flex; gap: 10px">' + field('Name (Thai) *', 'สติ๊กเกอร์ Nike Move') + field('Name (English)', 'Nike Move sticker pack') + '</div>'
             '<div style="display: flex; gap: 10px">' + field('Points *', '20', True) + field('How many *', '300', True) + field('Per guest', '1', True) + '</div>'
             '<div style="display: flex; gap: 10px">' + field('Where to use (Thai)', 'รับที่ Register Booth') + field('Where to use (English)', 'Collect at the Register Booth') + '</div>' +
-            note('Each redemption makes a one-time code (e.g. NIKEM-7K2M-Q9). Staff check and mark it used in Redemptions &amp; code check.') +
+            note('Each redemption makes a one-time code of 6 random characters (e.g. 7K2MQ9). Staff check and mark it used in Redemptions &amp; code check.') +
             '<div style="display: flex; gap: 8px">' + btn('Add coupon', 'primary', icon='check') + btn('Cancel', 'secondary') + '</div>', 1) +
     section('Coupons in this event', 'Turn one off to hide it from guests. Remove deletes it from the list; codes already given out stay valid.',
             f'<div style="display: grid; grid-template-columns: {CC}; gap: 10px; {CAPS}; font-size: 11px; color: {MUTED}"><span>On</span><span>Coupon</span><span>Points</span><span>Left</span><span>Per guest</span><span>Redeemed</span><span></span></div>' +
@@ -82,16 +82,16 @@ W2_ASIDE = (
 W2_STATE = {'on': {'cp1': True, 'cp2': True, 'cp3': True, 'cp4': True}}
 
 # time, guest, coupon, code, status, by
-REDEEMED = [('14:52', 'Best', 'ลด 20% Nike Store สยาม', 'NMV20-7K2M-Q9', 'Issued', 'warn', '—'), ('14:49', 'Nat', 'ถุงผ้า Nike Move', 'NMV-TOTE-3H8D', 'Used', 'ok', 'Fah J. · Register Booth'),
-            ('14:47', 'Pond', 'Gatorade 1 ขวด', 'NMV-GTRD-5R2V', 'Used', 'ok', 'Beam S. · Play Booth'), ('14:40', 'Fai', 'ลด 20% Nike Store สยาม', 'NMV20-1X7N-B4', 'Used', 'ok', 'Nike Store (CSV)'),
-            ('14:33', 'Mew', 'เสื้อ Nike Run Club', 'NMV-TEE-8L3F', 'Issued', 'warn', '—')]
+REDEEMED = [('14:52', 'Best', 'ลด 20% Nike Store สยาม', '7K2MQ9', 'Issued', 'warn', '—'), ('14:49', 'Nat', 'ถุงผ้า Nike Move', '3H8DKT', 'Used', 'ok', 'Fah J. · Register Booth'),
+            ('14:47', 'Pond', 'Gatorade 1 ขวด', '5R2VWA', 'Used', 'ok', 'Beam S. · Register Booth'), ('14:40', 'Fai', 'ลด 20% Nike Store สยาม', '1X7NB4', 'Used', 'ok', 'Nike Store (CSV)'),
+            ('14:33', 'Mew', 'เสื้อ Nike Run Club', '8L3FRZ', 'Issued', 'warn', '—')]
 RC = '60px 80px minmax(0, 1.4fr) 1.3fr 90px 1.3fr'
 
 W3_MAIN = (
     title_block('Redemptions & code check', 'Every coupon a guest redeemed, and a quick check for staff at a pickup point. Marking a code used is logged.',
                 btn('Export CSV', 'secondary', icon='up')) +
     section('Check a code', 'Type or scan the guest’s code (QR on their coupon page, C3).',
-            '<div style="display: flex; gap: 10px; align-items: flex-end">' + field('Code', 'NMV-TOTE-3H8D', True) + btn('Check', 'primary') + '</div>'
+            '<div style="display: flex; gap: 10px; align-items: flex-end">' + field('Code', '3H8DKT', True) + btn('Check', 'primary') + '</div>'
             f'<div style="background: {VTINT}; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px">'
             '<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">ถุงผ้า Nike Move · valid</b>'
             f'<span style="font-size: 13px; color: {MUTED}">Nat · redeemed 14:49 · 50 points · not used yet</span></span>{btn("Mark as used", "primary", icon="check")}</div>'
@@ -119,8 +119,8 @@ def build():
           h=1700, state=W1_STATE, subtabs=(W_TABS, 'W1-PointRules'))
     write('W2-Coupons', 'Coupons — what guests can redeem', 'Points & coupons', crumb(('Points & coupons', 'W1-PointRules'), 'Coupons'), W2_MAIN, W2_ASIDE,
           h=1600, state=W2_STATE, subtabs=(W_TABS, 'W2-Coupons'))
-    write('W3-Redemptions', 'Redemptions & code check', 'Points & coupons', crumb(('Points & coupons', 'W1-PointRules'), 'Redemptions & code check'), W3_MAIN, W3_ASIDE,
-          h=1300, subtabs=(W_TABS, 'W3-Redemptions'))
+    write('W3-Redemptions', 'Coupon check — redemptions & code check', 'Coupon check', crumb('Coupon check'), W3_MAIN, W3_ASIDE,
+          h=1300)
 
 if __name__ == '__main__':
     build()

@@ -4,7 +4,7 @@ claim with a phone number, AI, Live Gallery, games, profile, points per event, c
 admin coupon editing, admin screens on the database (participants, reports, sessions, Live Gallery review, point rules, event settings, journey switches, event create / purge, CSV exports, members, media, the staff QR), reset.
 Part B (browser): the same flows by clicking the real screens at phone width, plus admin pages.
 Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-all.py [--api | --ui]"""
-import os, sys, time, json
+import os, re, sys, time, json
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')
@@ -276,7 +276,7 @@ def api_tests(p):
     check(not r['ok'] and r['error'] == 'points', 'Redeem tee (120) with 100 points → not enough points')
     r = g.act(type='coupon.redeem', slug=NIKE, couponId='tote'); s = g.state()
     code = r.get('code', '')
-    check(r['ok'] and code.startswith('NMV-TOTE') and s['points'][NIKE] == 50, f'Redeem tote (50) → code {code}, balance 50')
+    check(r['ok'] and re.fullmatch(r'[A-HJ-NP-Z2-9]{6}', code or '') is not None and s['points'][NIKE] == 50, f'Redeem tote (50) → a 6-character random code {code}, balance 50')
     check(len(s['redemptions']) == 1 and s['redemptions'][0]['code'] == code and not s['redemptions'][0]['used'] and s['redemptions'][0]['slug'] == NIKE, 'Redemption listed with its code, unused')
     cps = {c['id']: c for c in s['coupons'][NIKE]}
     check(cps['tote']['left'] == left_before - 1, 'Stock left goes down by one')
@@ -308,7 +308,7 @@ def api_tests(p):
     cps = {c['id']: c for c in admin.state()['coupons'][NIKE]}
     check(r['ok'] and cps.get(new['id'], {}).get('left') == 5, 'Admin: new coupon appears for guests with 5 left')
     r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id']); s = g.state()
-    check(r['ok'] and r['code'].startswith('TST') and s['points'][NIKE] == 10, 'Guest can redeem the new coupon straight away')
+    check(r['ok'] and re.fullmatch(r'[A-HJ-NP-Z2-9]{6}', r.get('code') or '') is not None and s['points'][NIKE] == 10, 'Guest can redeem the new coupon straight away (6-character code)')
     r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id']); s = g.state()
     check(r['ok'] and s['points'][NIKE] == 0, 'Per guest 2 → second redeem allowed, balance 0')
     r = g.act(type='coupon.redeem', slug=NIKE, couponId=new['id'])
@@ -753,7 +753,8 @@ def ui_tests(p):
         goto(pg, E + '/points/redeem?c=drink')
         wait_act(pg, lambda: pg.get_by_role('button', name='แลก 30 แต้ม').click())
         pg.wait_for_url('**/points/code**'); pg.locator('main').first.wait_for(); pg.wait_for_timeout(300)
-        t = body(); codes = [w for w in t.replace('\n', ' ').split() if w.startswith('NMV')]
+        t = body(); mine = [c['code'] for c in pg.evaluate("fetch('/api/state').then((r) => r.json())")['redemptions'] if c.get('code')]
+        codes = [c for c in mine[-1:] if c in t and re.fullmatch(r'[A-HJ-NP-Z2-9]{6}', c)]
         check(bool(codes) and 'Gatorade' in t, f'C3: coupon code page ({codes[:1]})')
         S['code'] = codes[0] if codes else ''
         goto(pg, E + '/points')
@@ -884,19 +885,19 @@ def ui_tests(p):
         for old, new in [(A + '/registration/pass', '/settings'), (A + '/settings/look', '/settings'), (A + '/journey/profile', ''), (A + '/journey', ''), (A + '/journey/ai', '/journey/capture')]:
             pg2.goto(BASE + old, wait_until='networkidle')
             check(pg2.url.endswith(A + new), f'Merged page {old.split(A)[1]} → {new or "Overview"}')
-        pg2.goto(BASE + A + '/registration', wait_until='networkidle'); pg2.get_by_role('group', name='CRM').wait_for(timeout=15000)
+        pg2.goto(BASE + A + '/registration', wait_until='networkidle'); pg2.get_by_role('group', name='Results').wait_for(timeout=15000)
         side = pg2.locator('nav[aria-label="Event workspace"]')
-        groups = [side.get_by_role('group', name=g).count() for g in ('Play · offline', 'Captures', 'Online game', 'CRM', 'Event setup')]
-        check(groups == [1, 1, 1, 1, 1], 'Sidebar grouped: Play · Captures · Online game · CRM · Event setup')
-        check(side.locator('[aria-current=page]').inner_text() == 'Registration', 'Registration is its own item under Event setup')
-        for group, items in [('Play · offline', ['Play setup', 'Play Booth staff']), ('Captures', ['Capture setup', 'Live Gallery', 'Booth sessions', 'Media gallery']), ('Online game', ['Game setup']), ('CRM', ['Profiles', 'Reports', 'Export'])]:
+        groups = [side.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results', 'Coming soon')]
+        check(groups == [1, 1, 1, 0], 'Sidebar by function: Set up · Event day · Results (phase 2 on: nothing under Coming soon)')
+        check(side.locator('[aria-current=page]').inner_text() == 'Registration', 'Registration is under Set up')
+        for group, items in [('Set up', ['Event settings & theme', 'Landing page', 'Registration', 'Capture setup', 'Play setup', 'Game setup', 'Points & coupons']), ('Event day', ['Booth sessions', 'Coupon check', 'Live Gallery', 'Play Booth staff']), ('Results', ['Profiles', 'Reports', 'Media gallery', 'Export'])]:
             check(all(side.get_by_role('group', name=group).get_by_role('link', name=i, exact=True).count() == 1 for i in items), f'{group}: {", ".join(items)}')
         check(pg2.get_by_role('tablist', name='Stages').count() == 0, 'No stage tabs: the sidebar does that job now')
         for path, item in [('/journey/capture', 'Capture setup'), ('/reports/media', 'Media gallery'), ('/reports/export', 'Export'), ('/reports', 'Reports'), ('/points/coupons', 'Points & coupons')]:
             pg2.goto(BASE + A + path, wait_until='networkidle'); side.locator('[aria-current=page]').wait_for(timeout=15000)
             check(side.locator('[aria-current=page]').inner_text() == item, f'{path} lights up {item}')
         pg2.goto(BASE + A + '/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
-        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Points & coupons' and pg2.get_by_role('tab', name='Coupon check').count() == 1, 'Coupon check is a tab of Points & coupons')
+        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Coupon check', 'Coupon check is an Event day item')
         check(pg2.get_by_role('link', name='Export CSV').evaluate('e => !!e.getAttribute("href")') and pg2.evaluate("performance.getEntriesByType('resource').filter(r => r.name.includes('/api/admin/export')).length") == 0, 'Opening the page runs no export; only a click does')
         rows = pg2.locator('main [role=row]').count()
         check(rows <= 21, f'Coupon check shows the newest 20 first ({rows - 1} rows)')

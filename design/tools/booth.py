@@ -113,7 +113,7 @@ def build():
     write_screen('K1-Attract', 'Booth — 01 Attract (LED)', K1, w=W, h=H, brand=True)
     pass  # K3 AI booth dropped 25 Oct 2026 (Nike: AI on phones only)
     # write_screen('K3-AIWorld', 'Booth — 05 AI world', K3, w=W, h=H, brand=True)
-    write_screen('K4-Game', 'Booth — 07 Game (playable: START → 3-2-1 → 10 s)', K4, w=W, h=H, brand=True,
+    write_screen('K4-Game', 'Booth — 05 Game (phase 2, playable: START → 3-2-1 → 10 s)', K4, w=W, h=H, brand=True,
                  state={'phase': 'ready', 'n': 3, 'score': 0, 'left': 10, 'best': 8420}, js=TAP_JS, ret='...tapg')
 
 if __name__ == '__main__':

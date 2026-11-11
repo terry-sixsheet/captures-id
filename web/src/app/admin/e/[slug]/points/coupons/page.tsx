@@ -75,7 +75,7 @@ export default function Coupons() {
             <Field label="Where to use (Thai)" value={draft.whereTh} onChange={set('whereTh')} />
             <Field label="Where to use (English)" value={draft.whereEn} onChange={set('whereEn')} />
           </div>
-          <Note>Each redemption makes a one-time code (e.g. {prefixFrom(draft.en || draft.th || 'coupon')}7K2M-Q9). Staff check and mark it used in Redemptions &amp; code check.</Note>
+          <Note>Each redemption makes a one-time code of 6 random characters (e.g. 7K2MQ9). Staff check and mark it used in Redemptions &amp; code check.</Note>
           <div style={{ display: 'flex', gap: 8 }}>
             <Btn kind="primary" icon="check" onClick={submit} style={ok ? undefined : { opacity: 0.45, cursor: 'not-allowed' }}>{editing === 'new' ? 'Add coupon' : 'Save'}</Btn>
             <Btn onClick={() => setEditing(null)}>Cancel</Btn>

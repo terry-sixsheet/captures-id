@@ -150,7 +150,7 @@ export default function States() {
             <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>{t('คูปองของฉัน')}</span>
             <h2 style={H2S}>{t('โค้ดนี้ใช้แล้ว')}</h2>
             <section style={sx('background: var(--surface); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0.85')}>
-              <span style={sx('font-family: var(--font-head); font-size: 24px; font-weight: 600; letter-spacing: 0.04em; text-decoration: line-through; color: var(--fg-2)')}>NMV-TOTE-3H8D</span>
+              <span style={sx('font-family: var(--font-head); font-size: 24px; font-weight: 600; letter-spacing: 0.04em; text-decoration: line-through; color: var(--fg-2)')}>3H8DKT</span>
               <span style={sx('display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--surface); color: var(--fg-2); border: 1px solid var(--line); font-size: 14px; font-weight: 500; text-align: center')}>
                 <span aria-hidden="true" style={sx('width: 8px; height: 8px; border-radius: 999px; background: var(--fg-2); flex: none')} />{t('ใช้แล้ว · 14:49 · Register Booth')}
               </span>

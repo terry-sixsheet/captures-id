@@ -57,30 +57,40 @@ def rail(current='Events'):
     return ('<nav aria-label="Organization" style="width: 64px; flex: none; background: #FFFFFF; border-right: 1px solid #E4E1DA; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 4px; align-self: stretch">'
             '<a href="E1-EventsOverview.dc.html" aria-label="{{productName}} home" style="width: 40px; height: 40px; background: #231F20; border-radius: 12px; display: flex; align-items: center; justify-content: center; '
             'font-weight: 600; font-size: 20px; color: #DEFF4C; text-decoration: none; margin-bottom: 12px">C</a>'
-            + item('E1-EventsOverview.dc.html', 'Events', 'cal', current == 'Events') + item('B1-BoothRegistry.dc.html', 'Booths', 'booth', current == 'Booths')
-            + item('A1-Members.dc.html', 'Members (CAPTURES ID)', 'users', current == 'Members')
-            + item('S1-TeamRoles.dc.html', 'Settings', 'gear', current == 'Settings') +
+            + item('E1-EventsOverview.dc.html', 'Event hub', 'cal', current in ('Events', 'Event hub'))
+            + item('A1-Members.dc.html', 'Users', 'users', current in ('Members', 'Users')) +
             '<a href="#account" aria-label="Account: Krit C." style="margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: #231F20; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; text-decoration: none">KC</a></nav>')
 
-NAV = [('Overview', 'E3-EventOverview', ''), ('Registration', 'R1-FormBuilder', '2,418'), ('Journey', 'J1-Journey', '8'),
-       ('Booths & Media', 'B2-BoothAssignment', '4'), ('Points & coupons', 'W1-PointRules', '4'), ('Participants', 'R3-Participants', ''),
-       ('Reports', 'D1-EventDashboard', ''), ('Event settings', 'E4-EventSettings', '')]
+# The event sidebar by function (Krit, 11 Nov 2026 — as in the app): set up, event day, results; phase 2 waits under "Coming soon".
+NAV = [(None, [('Overview', 'E3-EventOverview')]),
+       ('Set up', [('Event settings & theme', 'E4-EventSettings'), ('Landing page', 'J2-AttractSetup'), ('Registration', 'R1-FormBuilder'), ('Capture setup', 'J4-CaptureSetup'), ('Points & coupons', 'W1-PointRules')]),
+       ('Event day', [('Booth sessions', 'B5-CaptureSessions'), ('Coupon check', 'W3-Redemptions')]),
+       ('Results', [('Profiles', 'R3-Participants'), ('Reports', 'D1-EventDashboard'), ('Media gallery', 'D2-MediaGallery'), ('Export', 'D3-ExportCenter')])]
+SOON = ['Play (offline)', 'Online game', 'Live Gallery', 'Play Booth staff']
+# which item a board lights up (boards that are not listed light up nothing)
+NAV_OF = {'E3-EventOverview': 'Overview', 'E2-CreateEventWizard': '', 'E4-EventSettings': 'Event settings & theme', 'J2-AttractSetup': 'Landing page', 'R1-FormBuilder': 'Registration',
+          'J4-CaptureSetup': 'Capture setup', 'W1-PointRules': 'Points & coupons', 'W2-Coupons': 'Points & coupons', 'W3-Redemptions': 'Coupon check', 'B5-CaptureSessions': 'Booth sessions',
+          'R3-Participants': 'Profiles', 'R4-Participant360': 'Profiles', 'D1-EventDashboard': 'Reports', 'D2-MediaGallery': 'Media gallery', 'D3-ExportCenter': 'Export'}
 
-def sidebar(current='Journey'):
+def sidebar(stem=''):
+    current = NAV_OF.get(stem, '')
+    head = lambda g: f'<span style="font-size: 11px; font-weight: 600; color: #77726F; padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: 0.06em">{g}</span>'
     rows = ''
-    for label, stem, count in NAV:
-        cur = label == current
-        st = 'background: #0B0B0C; color: #FFFFFF; font-weight: 700' if cur else 'color: #0B0B0C'
-        c = f'<span style="{MONO}; font-size: 12px; color: {"#A4A4AC" if cur else MUTED}">{count}</span>' if count else ''
-        rows += (f'<a href="{stem}.dc.html"{" aria-current=\"page\"" if cur else ""} style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; '
-                 f'text-decoration: none; {st}; border-radius: 2px">{label.replace("&", "&amp;")}{c}</a>')
+    for group, items in NAV:
+        rows += head(group) if group else ''
+        for label, st_ in items:
+            cur = label == current
+            st = 'background: #0B0B0C; color: #FFFFFF; font-weight: 700' if cur else 'color: #0B0B0C'
+            rows += (f'<a href="{st_}.dc.html"{" aria-current=\"page\"" if cur else ""} style="display: flex; align-items: center; height: 34px; padding: 0 12px; '
+                     f'text-decoration: none; {st}; border-radius: 2px">{label.replace("&", "&amp;")}</a>')
+    rows += head('Coming soon') + ''.join(f'<span aria-disabled="true" style="display: flex; align-items: center; height: 30px; padding: 0 12px; color: #9A9591">{l}</span>' for l in SOON)
     return ('<nav aria-label="Event workspace" style="width: 240px; flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid #E3E3E0; display: flex; flex-direction: column; align-self: stretch">'
             '<div style="padding: 20px 16px 16px; border-bottom: 1px solid #E3E3E0; display: flex; flex-direction: column; gap: 8px">'
-            '<a href="E1-EventsOverview.dc.html" style="font-size: 12px; color: #5C5C66; text-decoration: none">← All events</a>'
+            '<a href="E1-EventsOverview.dc.html" style="font-size: 12px; color: #5C5C66; text-decoration: none">← Event hub</a>'
             '<div style="font-weight: 800; font-size: 15px; line-height: 20px">Nike Move Bangkok</div>'
             f'<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: #CCFF00; {CAPS}">'
             '<span style="width: 6px; height: 6px; background: #0B0B0C; border-radius: 50%"></span>Live</span><span style="font-size: 12px; color: #5C5C66">Sat 24 Oct 2026 · Siam Square</span></div>'
-            f'<a href="P1-Landing.dc.html" style="margin-top: 6px; height: 36px; border: 1px solid #0B0B0C; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #0B0B0C">View participant experience{svg("ext", 14)}</a></div>'
+            f'<a href="P1-Landing.dc.html" style="margin-top: 6px; height: 36px; border: 1px solid #0B0B0C; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #0B0B0C">Open guest view{svg("ext", 14)}</a></div>'
             f'<div style="padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">{rows}</div></nav>')
 
 # Stage tabs on every setup screen: (code, label, file)
@@ -115,7 +125,7 @@ def header(crumb, right='', tabs=None, subtabs=None, base=True):
         t = ('<div role="tablist" aria-label="Sections" style="display: flex; gap: 24px; padding: 0 32px; font-size: 14px; font-weight: 600">'
              + ''.join(f'<a href="{s}.dc.html" role="tab" aria-selected="{"true" if s == cur else "false"}" style="padding: 10px 0 12px; border-bottom: 2px solid {INK if s == cur else "transparent"}; '
                        f'margin-bottom: -1px; text-decoration: none; color: {INK if s == cur else MUTED}; white-space: nowrap">{l.replace("&", "&amp;")}</a>' for l, s in items) + '</div>')
-    if tabs is not None:
+    if tabs is not None and False:   # the stage tabs were removed on 2 Nov 2026 — the sidebar does that job
         t = ('<div role="tablist" aria-label="Stages" style="display: flex; gap: 22px; padding: 0 32px; font-size: 14px; font-weight: 600; overflow: hidden">'
              f'<a href="J1-Journey.dc.html" role="tab" aria-selected="false" style="padding: 10px 0 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: none; color: {MUTED}; white-space: nowrap">All stages</a>'
              + ''.join(f'<a href="{f}.dc.html" role="tab" aria-selected="{"true" if c == tabs else "false"}" style="padding: 10px 0 12px; border-bottom: 2px solid {INK if c == tabs else "transparent"}; '
@@ -124,7 +134,7 @@ def header(crumb, right='', tabs=None, subtabs=None, base=True):
     return (f'<header style="background: #FFFFFF; border-bottom: 1px solid {LINE}; display: flex; flex-direction: column">'
             f'<div style="min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 32px; gap: 12px">'
             f'<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {MUTED}">'
-            + (f'<a href="E1-EventsOverview.dc.html" style="color: {MUTED}; text-decoration: none">Events</a><span>/</span>'
+            + (f'<a href="E1-EventsOverview.dc.html" style="color: {MUTED}; text-decoration: none">Event hub</a><span>/</span>'
                f'<a href="E3-EventOverview.dc.html" style="color: {MUTED}; text-decoration: none">Nike Move Bangkok</a><span>/</span>' if base else '') + f'{crumb}</nav>'
             f'<div style="display: flex; align-items: center; gap: 8px; font-size: 13px">{right}</div></div>{t}</header>')
 
@@ -234,7 +244,7 @@ JS_KIT = (
 def write(stem, title, current, crumb_html, main, aside='', w=1440, h=1240, state=None, js='', ret='', tabs=None, right='', subtabs=None, nav='event'):
     # nav: 'event' (event sidebar) · 'settings' (settings sidebar) · 'org-events' / 'org-booths' (organization level: rail only)
     h = max(h, ADMIN_H.get(stem, 0))
-    side = settings_sidebar(current) if nav == 'settings' else ('' if nav.startswith('org') else sidebar(current))
+    side = settings_sidebar(current) if nav == 'settings' else ('' if nav.startswith('org') else sidebar(stem))
     rail_cur = {'settings': 'Settings', 'org-booths': 'Booths', 'org-members': 'Members'}.get(nav, 'Events')
     page = ('<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F4F1">' + rail(rail_cur) + side +
             '<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">' + header(crumb_html, right, tabs, subtabs, nav == 'event') +
@@ -260,11 +270,9 @@ STAGES = [
     ('01', 'Attract', 'Enter the Nike world', 'Static page: landing + LED portal (K1) · no logic', 'Landing opened', 6980, 'J2-AttractSetup', 'Static page', False),
     ('02', 'Register', 'Create your Move Pass', '6 steps · each question has a type · Move Pass by SMS', 'Move Pass issued', 2418, 'R1-FormBuilder', 'Form & question types', False),
     ('03', 'Play', 'Find your move', 'Pick a game from a fixed list → play offline at the booth → quiz → scan staff QR', 'Staff QR scanned', 1902, 'J3-PlaySetup', 'Game list & quiz', True),
-    ('04', 'Capture', 'Capture your move', 'Phase 1 · CAPTURES booth software: show QR → booth scans → photo → wait → download', 'First photo ready', 1650, 'J4-CaptureSetup', 'Booth & steps', True),
-    ('05', 'AI', 'Create your Nike world', 'Custom AI page: upload a photo → AI image + 6 s video', 'AI image saved', 1214, 'J5-AISetup', 'Custom AI page', True),
-    ('06', 'Live Gallery', 'Live Gallery', 'In the Captures booth tab: pick a photo + consent → staff choose (B6)', 'Photo sent with consent', 612, 'B6-LiveGallery', 'Choose & export', True),
-    ('07', 'Game', 'Move & play', '4 game types: speed, reaction, memory, fun · result after each game', 'One game played', 1388, 'J6-GameSetup', '4 game types', True),
-    ('08', 'Profile', 'Your Nike profile', 'Registration details (read-only) + results per quest + offers', 'Profile opened', 1104, 'J7-ProfileSetup', 'Profile', True),
+    ('04', 'Capture', 'Capture your move', 'CAPTURES booth: show QR → booth scans → photos → in the Captures booth tab', 'First photo ready', 1650, 'J4-CaptureSetup', 'Booth & steps', True),
+    ('05', 'Game', 'Move & play', '4 game types: speed, reaction, memory, fun · result after each game', 'One game played', 1388, 'J6-GameSetup', '4 game types', True),
+    ('06', 'Profile', 'Your Nike profile', 'Registration details (read-only) + results per stage + points', 'Profile opened', 1104, 'R3-Participants', 'Profiles', False),
 ]
 REG = 2418
 
@@ -368,15 +376,14 @@ def lines(items, color=MUTED):
     return ''.join(f'<span style="font-size: 13px; line-height: 18px; color: {color}">{t}</span>' for t in items)
 
 # (code, stage, guest screens, admin screens, done when)
+# 6 stages since 2 Nov 2026; the MVP since 11 Nov 2026 is 01, 02, 04, 06 — Play and Game are phase 2 ("Coming soon" on the admin side).
 JOURNEY_MAP = [
-    ('01', 'Attract', [('P1-Landing', 'P1', 'Landing'), ('K1-Attract', 'K1', 'LED')], [('J2-AttractSetup', 'J2', 'Landing & LED')], 'Landing opened'),
-    ('02', 'Register', [('P2-Register', 'P2', 'Register'), ('P3-Pass', 'P3', 'Move Pass')], [('R1-FormBuilder', 'R1', 'Form'), ('R2-RegistrationSettings', 'R2', 'Pass & SMS')], 'Move Pass issued'),
-    ('03', 'Play', [('T5a-Quiz-Intro', 'T5', 'Play'), ('T5c-Quiz-Result', 'T5c', 'Scan')], [('J3-PlaySetup', 'J3', 'Games & quiz'), ('B7-PlayBoothStaff', 'B7', 'Staff phone')], 'Staff QR scanned'),
-    ('04', 'Capture', [('P6-Moments', 'P6', 'Captures booth')], [('J4-CaptureSetup', 'J4', 'Booth & steps'), ('B3-OperatorConsole', 'B3', 'Console')], 'First photo ready'),
-    ('05', 'AI', [('T2a-AI-Detail', 'T2', 'AI'), ('T2c-AI-Confirm', 'T2c', 'Result')], [('J5-AISetup', 'J5', 'Custom AI page')], 'AI image saved'),
-    ('06', 'Live Gallery', [('P6-Moments', 'P6', 'Captures tab')], [('B6-LiveGallery', 'B6', 'Choose & export')], 'Photo sent with consent'),
-    ('07', 'Game', [('T6a-Game-Intro', 'T6', 'Games'), ('K4-Game', 'K4', 'Booth')], [('J6-GameSetup', 'J6', 'Games')], 'One game played'),
-    ('08', 'Profile', [('P7-Rewards', 'P7', 'Profile')], [('J7-ProfileSetup', 'J7', 'Profile')], 'Profile opened'),
+    ('01', 'Attract', [('P1-Landing', 'P1', 'Landing'), ('K1-Attract', 'K1', 'LED')], [('J2-AttractSetup', 'J2', 'Landing page')], 'Landing opened'),
+    ('02', 'Register', [('P2-Register', 'P2', 'Register'), ('P3-Pass', 'P3', 'Move Pass')], [('R1-FormBuilder', 'R1', 'Registration'), ('E4-EventSettings', 'E4', 'Pass & consent')], 'Move Pass issued'),
+    ('03', 'Play · phase 2', [('T5a-Quiz-Intro', 'T5', 'Play'), ('T5c-Quiz-Result', 'T5c', 'Scan')], [('J3-PlaySetup', 'J3', 'Games & quiz'), ('B7-PlayBoothStaff', 'B7', 'Staff phone')], 'Coming soon'),
+    ('04', 'Capture', [('P6-Moments', 'P6', 'Captures booth')], [('J4-CaptureSetup', 'J4', 'Capture setup'), ('B5-CaptureSessions', 'B5', 'Booth sessions')], 'First photo ready'),
+    ('05', 'Game · phase 2', [('T6a-Game-Intro', 'T6', 'Games'), ('K4-Game', 'K4', 'Booth')], [('J6-GameSetup', 'J6', 'Games')], 'Coming soon'),
+    ('06', 'Profile', [('P7-Rewards', 'P7', 'Profile'), ('C1-Points', 'C1', 'Points')], [('R3-Participants', 'R3', 'Profiles'), ('W1-PointRules', 'W1', 'Points')], 'Profile opened'),
 ]
 
 def journey_col(code, stage, guest, admin, done):
@@ -389,21 +396,20 @@ def journey_col(code, stage, guest, admin, done):
             f'<span style="margin-top: auto; padding-top: 8px; border-top: 1px solid {LINE}; font-size: 12px; color: {MUTED}">Done when<br><b style="color: {INK}">{done}</b></span></div></div>')
 
 MAIN = (
-    doc_head('{{productName}} · back office · cover', 'One Move Pass, eight stages.',
+    doc_head('{{productName}} · back office · cover', 'One Move Pass, four stages in the MVP.',
              'The admin side mirrors the customer journey: every stage a guest walks has a setup screen here, a staff screen where needed, and shows up in results. '
              'No rewards or prize draws — stages give play data and, when the event turns them on, points per event that guests spend on coupon codes (W1–W3). Sample event: Nike Move Bangkok, Sat 24 Oct 2026, Siam Square.') +
     h2('The journey, stage by stage', 'guest screen ↔ admin setup · click any code') +
-    '<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px">' + ''.join(journey_col(*j) for j in JOURNEY_MAP) + '</div>' +
+    '<div style="display: grid; grid-template-columns: repeat(%d, minmax(0, 1fr)); gap: 10px">' % len(JOURNEY_MAP) + ''.join(journey_col(*j) for j in JOURNEY_MAP) + '</div>' +
     h2('Where things live') +
     '<div style="display: grid; grid-template-columns: 1fr 1.4fr 1.2fr 1.2fr; gap: 14px">' +
-    box('Organization rail', lines(['Events — all events, create (E1, E2)', 'Booths — device registry (B1)', 'Members — CAPTURES ID profiles, CAPTURES staff only (A1)', 'Settings — team, consent, integrations (S1–S3)'])) +
+    box('Organization rail', lines(['Event hub — every event: create, edit, delete (E1, E2)', 'Users — guests (A1) and the team, CAPTURES staff only'])) +
     box('Event workspace (sidebar)', '<div style="display: flex; flex-wrap: wrap; gap: 6px">' + ''.join(link_chip(s, c, l) for s, c, l in [
-        ('E3-EventOverview', 'E3', 'Overview'), ('R1-FormBuilder', 'R1', 'Registration'), ('J1-Journey', 'J1', 'Journey'), ('B2-BoothAssignment', 'B2', 'Booths & Media'),
-        ('W1-PointRules', 'W1', 'Points & coupons'), ('R3-Participants', 'R3', 'Participants'), ('D1-EventDashboard', 'D1', 'Reports'), ('E4-EventSettings', 'E4', 'Event settings')]) + '</div>'
-        + lines(['Journey replaces the old Quests list: the 8 stages, each with its setup.'])) +
+        ('E3-EventOverview', 'E3', 'Overview'), ('E4-EventSettings', 'E4', 'Set up'), ('B5-CaptureSessions', 'B5', 'Event day'), ('R3-Participants', 'R3', 'Results')]) + '</div>'
+        + lines(['By what you are doing: Set up (settings & theme, landing, registration, Captures, points), Event day (booth sessions, coupon check), Results (profiles, reports, media, export). Phase 2 waits under Coming soon.'])) +
     box('Staff screens', '<div style="display: flex; flex-wrap: wrap; gap: 6px">' + ''.join(link_chip(s, c, l, True) for s, c, l in [
-        ('B7-PlayBoothStaff', 'B7', 'Play Booth phone'), ('B3-OperatorConsole', 'B3', 'Capture console'), ('B6-LiveGallery', 'B6', 'Live Gallery review')]) + '</div>'
-        + lines(['Booth screens guests see: K1 LED, K4 Game. AI runs on the phone (no AI booth).'])) +
+        ('B5-CaptureSessions', 'B5', 'Booth sessions'), ('W3-Redemptions', 'W3', 'Coupon check'), ('B7-PlayBoothStaff', 'B7', 'Play Booth phone · phase 2'), ('B6-LiveGallery', 'B6', 'Live Gallery · phase 2')]) + '</div>'
+        + lines(['Booth screens guests see: K1 LED (MVP), K4 Game (phase 2). The CAPTURES booth will make the AI image in phase 2.'])) +
     box('Archived 22 Oct (not in the design any more)', lines(['Old rewards boards · Quest Studio Q1–Q10 · old design-system boards',
                                                     'Guest: old capture flow T1 + K2, Explore T3/T4, P10 old CRM flow, P11 LINE message',
                                                     'All kept in archive/2026-10-22-cleanup']), extra='border-style: dashed') +
@@ -412,8 +418,8 @@ MAIN = (
     '<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">' +
     box('One person, one Member ID', lines(['Member ID (CAP-XXXX-XXXX) per person; Event Participation per event.', 'Move Pass QR = signed, event-bound token, no personal data. Duplicate phone resends the same pass.'])) +
     box('Two consent layers', lines(['CAPTURES ID privacy v1.0 (platform, once) · per event: share with Nike v3.0 (required) · marketing v2.1 (optional, news by SMS / LINE) · Live Gallery display v1.0 (per photo).', 'Versioned, withdrawable from the privacy page; exports check consent and are logged.'])) +
-    box('Stages, then points', lines(['A stage is done or not (definitions above). Every stage writes the same Stage Activity record.', 'Points belong to one event and come only from Captures booth photos (once per session ID), Play and Game, on success. They are spent on one-time coupon codes. No prize draws.'])) +
-    box('Booths are safe to retry', lines(['Booth and staff-QR callbacks are idempotent on session ID.', 'Failed capture or AI never blocks the guest; retry is free.'])) +
+    box('Stages, then points', lines(['A stage is done or not (definitions above). Every stage writes the same Stage Activity record.', 'Points belong to one event and come only from Captures booth photos (once per session ID) in the MVP; Play and Game add points in phase 2. They are spent on one-time coupon codes. No prize draws.'])) +
+    box('Booths are safe to retry', lines(['Booth and staff-QR callbacks are idempotent on session ID.', 'A failed capture never blocks the guest; retry is free.'])) +
     '</div>'
 )
 
@@ -439,12 +445,12 @@ IA = (
             for i, c in enumerate([
                 column('1 · Set up', 'organizer, before the event', [
                     flow_step('E2 · E4', 'Event, brand, languages', 'Nike Move Bangkok · TH/EN · brand layer', 'E4-EventSettings'),
-                    flow_step('J1', 'Journey', '8 stages · order · on/off', 'J1-Journey', True),
-                    flow_step('J2–J7', 'Stage setups', 'Landing & LED · games & quiz · frames · AI worlds · games · profile', 'J3-PlaySetup'),
-                    flow_step('R1 · R2 · S2', 'Registration & consents', 'Nickname, phone, distance → group & zone · 3 consents', 'R1-FormBuilder')]),
+                    flow_step('J4', 'Capture setup', 'Frames · the CAPTURES booth · points per session', 'J4-CaptureSetup', True),
+                    flow_step('J2', 'Landing page', 'Headline · LED portal', 'J2-AttractSetup'),
+                    flow_step('R1 · E4', 'Registration & consents', 'Nickname, phone, distance → group & zone · 3 consents', 'R1-FormBuilder')]),
                 column('2 · Guest', 'on the day, one Move Pass', [
                     flow_step('02', 'Register → Move Pass', 'Member ID + signed pass QR (no personal data) by SMS', 'P2-Register', True),
-                    flow_step('03–07', 'Play · Capture · AI · Live Gallery · Game', 'Any order. Booths scan the pass; Play saves via the staff QR', 'P4-Quests'),
+                    flow_step('04', 'Captures booth', 'The booth scans the pass; photos land in the Captures booth tab (Play, Game: phase 2)', 'P6-Moments'),
                     flow_step('08', 'Profile page', 'Summary, quiz answers, interests, LINE follow, offers', 'P7-Rewards'),
                     flow_step('P5', 'Privacy', 'Withdraw marketing or display consent any time', 'P5-Privacy')]),
                 column('3 · Stored', 'one record type per stage', [
@@ -631,8 +637,8 @@ def frame_card(key, label, kind, bg, fg):
             f'<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><b style="font-size: 13px">{label}</b>{toggle(key)}</div></div>')
 
 J4_MAIN = (
-    title_block('04 Capture — booth, guest steps & Live Gallery', 'Guests use the Captures booth tab: they show their QR, the CAPTURES booth scans it, takes the photos, '
-                'and the photos come back to the phone to download. The same tab lets them send a photo to Live Gallery (06).') +
+    title_block('04 Capture — booth photos', 'Guests use the Captures booth tab: they show their QR, the CAPTURES booth scans it, takes the photos, '
+                'and the photos come back to the phone to download. AI photos and the Live Gallery are coming in phase 2.') +
     section('Steps the guest sees (Captures booth tab)', 'A 5-step tracker at the top of the tab. Each step moves on by itself when the booth software reports it.',
             ''.join(setting(a, b, chip(c, 'ink')) for a, b, c in [
                 ('1 · Show QR', 'Guest opens the Captures QR on the phone and shows it at the booth', 'Guest'),
@@ -669,11 +675,10 @@ J4_MAIN = (
             setting('Not claimed in 7 days', 'Photos deleted, points dropped', chip('Deleted', 'muted')) +
             setting('Same number', 'At most 3 booth sessions a day, like the points cap', chip('3 a day', 'ink')) +
             note('Typing someone else’s number never shows them the photos or moves points — only the phone’s owner can claim. One SMS per session (cost to confirm).'), 5) +
-    section('Live Gallery from the same tab (06)', 'Under the photos guests can pick one, tick display consent and send it. Staff then choose again in the back office.',
-            toggle_row('lg', 'Let guests send a photo to Live Gallery', 'Display consent v1.0 is asked per photo (wording in Consent & privacy)') +
-            setting('Photos per guest', 'Guests can send more than one', chip('Up to 3', 'ink')) +
-            setting('Who decides what is shown', 'Staff approve, hide and export for the event screen', chip('Staff · B6', 'ink')) +
-            btn('Open Live Gallery review (B6)', 'secondary', href='B6-LiveGallery.dc.html', icon='ext'), 6)
+    section('AI photos <span style="font-size: 11px; font-weight: 600; color: #5A5654; background: #F5F4EF; border-radius: 999px; padding: 2px 8px; margin-left: 6px">Coming soon</span>',
+            'Phase 2: the booth makes an AI image + 6-second video in the same session, and they land with the guest’s photos.', '', 6, extra='opacity: .75') +
+    section('Live Gallery <span style="font-size: 11px; font-weight: 600; color: #5A5654; background: #F5F4EF; border-radius: 999px; padding: 2px 8px; margin-left: 6px">Coming soon</span>',
+            'Phase 2: guests pick a photo, tick display consent and send it; staff choose what goes on the big screen.', '', 7, extra='opacity: .75')
 )
 booth_mock = (
     '<div style="display: flex; flex-direction: column; gap: 8px">' + caps('At the booth (CAPTURES booth software)') +
@@ -758,7 +763,7 @@ GAMES = [('gm_tap', 'Tap challenge', 'bolt', 'Speed', 'ความเร็ว'
          ('gm_spin', 'Spin wheel', 'game', 'Fun', 'เล่นสนุก', 'Slices', '8 slices', 'No score', '—')]
 
 J6_MAIN = (
-    title_block('07 Game — 4 game types, free play', 'Online mini-games on the guest’s phone, plus the Game Booth (K4). There are 4 game types, one game each. '
+    title_block('05 Game — 4 game types, free play (phase 2)', 'Online mini-games on the guest’s phone, plus the Game Booth (K4). There are 4 game types, one game each. '
                 'Free play: no chances, no prizes. Guests see their result after every game, and the best of each game is kept in their profile.', chip('4 types', 'ink')) +
     section('Games in this event', 'Each game is custom-built for this event by CAPTURES on one of the platform game types below. Turn a game off to remove it from the guest’s list.',
             f'<div style="display: grid; grid-template-columns: 40px 34px 1.1fr 1fr 1fr 1.2fr 70px; gap: 10px; {CAPS}; font-size: 10px; color: {MUTED}">'
@@ -777,11 +782,11 @@ J6_MAIN = (
     section('Results guests see', '',
             setting('After each game', 'Result screen: this score, best score so far, play again', chip('Result screen', 'ink')) +
             setting('My results (T6c)', 'One line per game type with the best result', chip('All 4 types', 'ink')) +
-            setting('In Profile (08)', 'Best per game, under 07 Game', chip('Best per game', 'ink')) +
+            setting('In Profile (06)', 'Best per game, under 05 Game', chip('Best per game', 'ink')) +
             setting('Spin wheel', 'Shows what the wheel landed on; nothing is scored or kept', chip('Fun only', 'muted')), 3) +
     section('Play rules', '',
             setting('Plays per guest', 'Play as often as they like', chip('Unlimited', 'ink')) +
-            setting('Counts as done', '07 Game is done after one game', chip('One game played', 'ink')) +
+            setting('Counts as done', '05 Game is done after one game', chip('One game played', 'ink')) +
             toggle_row('lb', 'Leaderboard', 'On for Nike Move Bangkok: top 10 per game, nickname + first letter only, no prizes') +
             note('Scores are timed on the server; impossible scores are rejected.'), 4) +
     section('Game Booth (K4)', '',
@@ -789,7 +794,7 @@ J6_MAIN = (
             toggle_row('k4score', 'Show the guest’s best and last score', 'After they scan their Move Pass'), 5)
 )
 J6_ASIDE = (
-    phone('<span style="font-size: 11px; color: #5A5654">07 Game · 4 ประเภท</span><b style="font-size: 18px; font-weight: 500">เลือกเกมที่อยากเล่น</b>' +
+    phone('<span style="font-size: 11px; color: #5A5654">05 Game · 4 ประเภท</span><b style="font-size: 18px; font-weight: 500">เลือกเกมที่อยากเล่น</b>' +
           ''.join(f'<div style="display: {H("vis." + k)}; align-items: center; gap: 8px; background: #FFFFFF; border-radius: 14px; padding: 8px 10px">'
                   f'<span style="width: 30px; height: 30px; border-radius: 10px; background: #F2F8D9; display: flex; align-items: center; justify-content: center; flex: none">{svg(ic, 15)}</span>'
                   f'<span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 12px; font-weight: 600">{n}</b><span style="font-size: 10px; color: #5A5654">ประเภท: {th}</span></span>'
@@ -846,16 +851,16 @@ J7_STATE = {'on': {'q03': True, 'q04': True, 'q05': True, 'q06': True, 'q07': Tr
 SETUPS = [
     ('J2-AttractSetup', '01 Attract setup — static page', '01', J2_MAIN, J2_ASIDE, J2_STATE, J2_JS, 'plainHero', 'P1-Landing', 1920),
     ('J3-PlaySetup', '03 Play setup — game list, quiz, result QR', '03', J3_MAIN, J3_ASIDE, J3_STATE, J3_JS, 'mtLabel, mtStyle, mtNext', 'T5a-Quiz-Intro', 2480),
-    ('J4-CaptureSetup', '04 Capture setup — booth, guest steps & Live Gallery', '04', J4_MAIN, J4_ASIDE, J4_STATE, '', '', 'P6-Moments', 2640),
+    ('J4-CaptureSetup', '04 Capture setup — booth photos (AI, Live Gallery coming soon)', '04', J4_MAIN, J4_ASIDE, J4_STATE, '', '', 'P6-Moments', 2640),
     ('J5-AISetup', '05 AI setup — custom AI page', '05', J5_MAIN, J5_ASIDE, J5_STATE, '', '', 'T2a-AI-Detail', 1810),
-    ('J6-GameSetup', '07 Game setup — 4 game types', '07', J6_MAIN, J6_ASIDE, J6_STATE, '', '', 'T6a-Game-Intro', 2170),
+    ('J6-GameSetup', '05 Game setup — 4 game types (phase 2)', '05', J6_MAIN, J6_ASIDE, J6_STATE, '', '', 'T6a-Game-Intro', 2170),
     ('J7-ProfileSetup', '08 Profile setup — registration details + results', '08', J7_MAIN, J7_ASIDE, J7_STATE, '', '', 'P7-Rewards', 1680),
 ]
 
 def build_setups():
     for stem, title, code, main, aside, state, js, ret, preview, h in SETUPS:
         label = title.split(' setup')[0][3:]
-        write(stem, title, 'Journey', crumb(('Journey', 'J1-Journey'), label), main, aside, h=h, state=state, js=js, ret=ret, tabs=code, right=save_bar(preview))
+        write(stem, title, 'Journey', crumb(NAV_OF.get(stem) or label), main, aside, h=h, state=state, js=js, ret=ret, tabs=code, right=save_bar(preview))   # the crumb is the menu item
 
 # =================================================================== R1 Registration — form & runner groups
 def step_row(n, title, what, chips_html, extra=''):

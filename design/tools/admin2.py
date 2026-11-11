@@ -6,7 +6,7 @@ from lib import QUIZ
 
 # ------------------------------------------------------------------ shared sample data (keep consistent)
 REG, CAP = 2418, 3000
-FUNNEL = [(c, {'Share': 'Live Gallery', 'CRM': 'Profile'}.get(s, s), n) for c, s, _n, _d, _w, n, *_r in JSTAGES]          # (code, stage, count)
+FUNNEL = [(c, s, n) for c, s, _n, _d, _w, n, *_r in JSTAGES if c not in ('03', '05')]          # (code, stage, count) — the MVP stages; 03 Play and 05 Game are phase 2
 GROUPS = [('Marathon', 290, 12), ('Half', 919, 38), ('Fun run', 1209, 50)]
 MOVE_TYPES = [('Speed', 41), ('Power', 33), ('Energy', 26)]
 REPORT_TABS = [('Dashboard', 'D1-EventDashboard'), ('Media gallery', 'D2-MediaGallery'), ('Export center', 'D3-ExportCenter')]
@@ -67,12 +67,12 @@ HALF = ('#DEFF4C', '#111111', 'HALF 21K')
 D1_MAIN = (
     title_block('Event dashboard', 'Nike Move Bangkok · live since 11:00 · numbers refresh every minute. Stages give play data, not prizes — this is the whole journey at a glance.',
                 btn('Export', 'secondary', href='D3-ExportCenter.dc.html', icon='up')) +
-    kpis([('Registered', '2,418', 'of 3,000 · 81%'), ('Finished all 8 stages', '486', '20% of registered'), ('Photos & videos', '10,584', '6,600 photos · 1,214 AI · 1,120 videos'),
-          ('Live Gallery', '480', 'on the list · 612 sent'), ('Coupons redeemed', '918', '604 used')]) +
+    kpis([('Registered', '2,418', 'of 3,000 · 81%'), ('Finished all 4 stages', '986', '41% of registered'), ('Photos & GIFs', '8,250', '6,600 photos · 1,650 GIFs'),
+          ('Coupons redeemed', '918', '604 used')]) +
     section('Stage funnel', 'Guests who finished each stage. 01 counts landing-page opens; the rest count Move Pass holders.',
             ''.join(hbar(f'{c} {s}', f'{n:,}', round(min(n, REG) / REG * 100), c != '01', 'landing opens' if c == '01' else f'{round(n / REG * 100)}% of registered')
                     for c, s, n in FUNNEL) +
-            f'<a href="J1-Journey.dc.html" style="font-size: 13px; font-weight: 600">Open Journey (J1) →</a>') +
+            note('03 Play and 05 Game are coming in phase 2.')) +
     '<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">' +
     section('Registrations per hour', 'Sat 24 Oct',
             '<div style="display: flex; align-items: flex-end; gap: 10px; height: 140px; padding-top: 6px">' +
@@ -100,8 +100,8 @@ D1_ASIDE = (
     section('Live now', '14:52', ''.join(setting(n, s, status(st)) for n, s, st in [
         ('K1 LED portal', 'Entrance', 'Online'), ('B-06 Play Booth', '2 staff phones', 'Online'), ('B-04 Captures booth', 'Queue 4 min', 'Online'),
         ('AI page (phones)', '3 in queue · avg 7.8 s', 'Busy'), ('K4 Game Booth', 'Tap challenge', 'Online')]) +
-            btn('Booths & Media', 'secondary', href='B2-BoothAssignment.dc.html', icon='booth')) +
-    section('Definitions', '', note('Registered = Move Passes issued for this event. A stage is done as defined in Journey (J1). Guests can do 03–08 in any order, so stages don’t add up like a classic funnel. '
+            btn('Booth sessions', 'secondary', href='B5-CaptureSessions.dc.html', icon='booth')) +
+    section('Definitions', '', note('Registered = Move Passes issued for this event. A stage is done as shown on Overview. In the MVP the stages are 01, 02, 04 and 06 (Play and Game come in phase 2). '
                                    'Numbers are illustrative.'))
 )
 
@@ -129,7 +129,7 @@ D2_ASIDE = (
     ''.join(setting(a, b, c) for a, b, c in [
         ('Guest', 'Member ID CAP-7K2M-Q9X4', f'<a href="R4-Participant360.dc.html" style="font-weight: 700">Best</a>'),
         ('Stage · booth', 'Session CS-20261024-03842-1', chip('04 · B-04')), ('Frame', 'Picked on the phone (suggested from Half)', chip('Half 21K')),
-        ('Used for', '05 AI source photo · Live Gallery photo', chip('AI · Live Gallery', 'blue')),
+        ('Used for', 'Download from the Captures booth tab · print', chip('Captures booth', 'blue')),
         ('Live Gallery', 'Display consent v1.0 · 14:24 · approved 14:28', status('On screen')), ('Printed', '1 copy · 14:16', chip('1', 'muted')),
         ('Deleted on', 'Event retention (S2)', chip('24 Jan 2027', 'ink'))]) +
     '<div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px">' + btn('Download (logged)', 'primary', icon='up') + btn('Resend to guest', 'secondary') + btn('Hide', 'secondary') + '</div></div></section>'
@@ -220,7 +220,7 @@ R4_MAIN = (
     f'<span style="width: 56px; height: 56px; border-radius: 50%; background: {VOLT}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; flex: none">B</span>'
     f'<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><div style="display: flex; align-items: baseline; gap: 10px"><h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em">Best</h1>'
     f'<span style="{MONO}; font-size: 13px; color: {MUTED}">CAP-7K2M-Q9X4 · #NMV-03842</span></div>'
-    f'<div style="display: flex; gap: 6px; flex-wrap: wrap">{chip("Half · zone B")}{chip("Speed", "ink")}{chip("8 of 8 stages")}{chip("Marketing: yes", "ok")}{chip("Live Gallery: on screen", "ok")}</div></div>'
+    f'<div style="display: flex; gap: 6px; flex-wrap: wrap">{chip("Half · zone B")}{chip("4 of 4 stages")}{chip("Marketing: yes", "ok")}</div></div>'
     + btn('Resend pass', 'secondary', icon='chat') + btn('Re-issue pass', 'secondary') + '</section>' +
     section('Journey', 'Sat 24 Oct · every stage writes one Stage Activity record',
             ''.join(f'<div style="display: grid; grid-template-columns: 34px 110px 54px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid {LINE}; {"opacity: 0.5" if t == "—" else ""}">'
@@ -327,7 +327,7 @@ SESSIONS = [('CS-20261024-04811', 'Ton', '04', 'B-04', 'Half 21K', '4 photos · 
             ('CS-20261024-03842', 'Best', '04', 'B-04', 'Half 21K', '4 photos · GIF', 'Ready', '14:15')]
 B5_MAIN = (
     title_block('Capture sessions', 'One session per guest per booth visit. Calls from booths carry the session ID, so a repeat never makes a second session.') +
-    kpis([('Sessions today', '2,864', '04 Capture 1,650 · 05 AI 1,214'), ('Processing now', '7', 'avg 7.8 s for AI'), ('Retried', '23', 'AI time-outs, all saved'), ('Failed', '0', 'nothing waiting for staff')]) +
+    kpis([('Sessions today', '1,650', 'Captures booth B-04'), ('Processing now', '3', 'avg 6 s to the first photo'), ('Retried', '4', 'uploads retried, all saved'), ('Failed', '0', 'nothing waiting for staff')]) +
     '<div style="display: flex; flex-wrap: wrap; gap: 8px">' + ''.join(
         f'<span style="height: 36px; padding: 0 12px; background: #FFFFFF; border: 1px solid {BORDER}; display: inline-flex; align-items: center; gap: 8px; font-size: 13px"><span style="color: {MUTED}">{k}</span><b>{v}</b></span>'
         for k, v in [('Stage', '04 + 05'), ('Booth', 'All'), ('Status', 'All'), ('Guest', 'Any')]) + '</div>' +
@@ -434,15 +434,15 @@ def build_booths():
     write('B1-BoothRegistry', 'Booths — registry', '', crumb('Booths'), B1_MAIN, B1_ASIDE, h=1120, nav='org-booths')
     write('B2-BoothAssignment', 'Booths & Media — booths by stage', 'Booths & Media', crumb(('Booths & Media', 'B2-BoothAssignment'), 'Booths by stage'), B2_MAIN, B2_ASIDE,
           h=1340, state=B2_STATE, subtabs=(BOOTH_TABS, 'B2-BoothAssignment'))
-    write('B5-CaptureSessions', 'Booths & Media — capture sessions', 'Booths & Media', crumb(('Booths & Media', 'B2-BoothAssignment'), 'Capture sessions'), B5_MAIN, B5_ASIDE,
+    write('B5-CaptureSessions', 'Booth sessions — Captures booth', 'Booth sessions', crumb('Booth sessions'), B5_MAIN, B5_ASIDE,
           h=1000, subtabs=(BOOTH_TABS, 'B5-CaptureSessions'))
     write_device('B3-OperatorConsole', 'Captures booth console', console_shell(B3_INNER), 1180, 820, {'view': 'scan'}, B3_JS)
     doc('B4-OperatorStates', 'Captures booth console — states', B4, h=1000)
 
 # =================================================================== E1 Events overview (organization)
-EVENTS = [('Nike Move Bangkok', 'Live', 'Sat 24 Oct 2026 · 11:00–21:00', 'Siam Square', '2,418 registered', '8 stages · 5 booths'),
+EVENTS = [('Nike Move Bangkok', 'Live', 'Sat 24 Oct 2026 · 11:00–21:00', 'Siam Square', '2,418 registered', '4 stages · 1 booth'),
           ('Nike Run Club Night — Lumpini', 'Published', 'Fri 7 Nov 2026 · 18:00–21:00', 'Lumpini Park', '412 pre-registered', '6 stages · 3 booths'),
-          ('Nike Pop-up — Chiang Mai', 'Draft', 'Sat 28 Nov 2026', 'Nimman, Chiang Mai', 'Setup 3 of 6', '8 stages · not assigned'),
+          ('Nike Pop-up — Chiang Mai', 'Draft', 'Sat 28 Nov 2026', 'Nimman, Chiang Mai', 'Setup 3 of 6', '4 stages · no booth yet'),
           ('Nike Move — test run', 'Completed', 'Sun 18 Oct 2026', 'CAPTURES studio', '86 registered', 'Data kept until 18 Apr 2027')]
 E1_MAIN = (
     title_block('Events', 'Nike Thailand · 4 events', btn('Create event', 'primary', href='E2-CreateEventWizard.dc.html', icon='plus')) +
@@ -463,7 +463,7 @@ E1_MAIN = (
 )
 E1_ASIDE = (
     section('Start from a template', '', ''.join(setting(a, b, chip(c, 'ink')) for a, b, c in [
-        ('Nike Move — 8 stages', 'Attract → Register → Play → Capture → AI → Live Gallery → Game → Profile', '8'),
+        ('Nike Move — MVP', 'Attract → Register → Capture → Profile (Play and Game: phase 2)', '4'),
         ('Run club night', 'Register, Capture, Live Gallery, Profile', '4'), ('Pop-up store', 'Register, Capture, AI, Profile', '4')]) +
             btn('Create from template', 'secondary', href='E2-CreateEventWizard.dc.html')) +
     section('Across events', '', note('Each event stands alone: a guest who attends two events keeps one Member ID but has two separate event records. Cross-event matching is off (S2).', 'lock'))
@@ -484,7 +484,7 @@ E2_MAIN = (
              + '<div style="display: flex; gap: 10px">' + field('Date', 'Sat 28 Nov 2026') + field('Time', '11:00 – 20:00') + field('Venue', 'Nimman, Chiang Mai') + '</div>') +
     wiz_step(2, '<h2 style="margin: 0; font-size: 20px; font-weight: 800">Brand & landing</h2>' + '<div style="display: flex; gap: 10px">' + field('Campaign line', 'Unlock your move') + select('Brand layer', 'Nike (black / white / Volt)') + '</div>'
              + '<div style="display: flex; gap: 10px">' + select('Language', 'Thai first · English optional') + field('Short link', 'nike.mv/cnx', True) + '</div>' + note('Landing copy and the LED portal are finished later in Journey → 01 Attract (J2).')) +
-    wiz_step(3, '<h2 style="margin: 0; font-size: 20px; font-weight: 800">Journey</h2><span style="font-size: 13px; color: #5C5C66">Template: Nike Move — 8 stages. Turn off what this event doesn’t need.</span>' +
+    wiz_step(3, '<h2 style="margin: 0; font-size: 20px; font-weight: 800">Journey</h2><span style="font-size: 13px; color: #5C5C66">Template: Nike Move — MVP (Attract, Register, Capture, Profile). Play and Game come in phase 2.</span>' +
              ''.join(f'<div style="padding: 9px 0; border-top: 1px solid {LINE}; display: flex; align-items: center; gap: 12px; {"" if k is None else H("dim." + k)}">'
                      f'<span style="width: 30px; height: 30px; background: {INK}; color: {VOLT}; display: flex; align-items: center; justify-content: center; {MONO}; font-size: 12px; font-weight: 700; flex: none">{c}</span>'
                      f'<span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 14px">{n}</b><span style="font-size: 12px; color: {MUTED}">{s}</span></span>'
@@ -498,7 +498,7 @@ E2_MAIN = (
         ('Consents', 'CAPTURES ID v1.0 · share with Nike v3.0 · marketing v2.1 · Live Gallery v1.0', 'From S2'), ('Same phone again', 'Resend the existing pass', 'No duplicates')])) +
     wiz_step(5, '<h2 style="margin: 0; font-size: 20px; font-weight: 800">Booths</h2>' + ''.join(setting(a, b, status(c)) for a, b, c in [
         ('B-04 Captures booth', '04 Capture', 'Online'), ('B-02 Spare kiosk', 'Not used', 'Spare'), ('B-03 Roamer', 'Spare — needs a check before 28 Nov', 'Offline')]) +
-             note('Booths can be paired and assigned later in Booths & Media.')) +
+             note('Booth sessions show up as soon as the CAPTURES booth reports one.')) +
     wiz_step(6, '<h2 style="margin: 0; font-size: 20px; font-weight: 800">Review & publish</h2>' + ''.join(setting(a, b, chip(c, k)) for a, b, c, k in [
         ('Basics', 'Sat 28 Nov · Nimman · 1,500', 'Done', 'ok'), ('Brand & landing', 'Nike layer · TH', 'Done', 'ok'), ('Journey', 'Stages chosen', 'Done', 'ok'),
         ('Registration', 'Copied form · 3 consents', 'Done', 'ok'), ('Booths', '2 of 3 ready', 'Check', 'warn')]) +
@@ -517,31 +517,30 @@ E2_JS = (f"    const S = st.step, ON = 'height: 40px; padding: 0 10px; display: 
          "    for (let i = 1; i <= 6; i++) { wiz['w' + i] = S === i; wiz['ws' + i] = S === i ? ON : OFF; wiz['go' + i] = ((n) => () => this.setState({ step: n }))(i); }\n")
 
 # =================================================================== E3 Event overview (workspace home)
-CHECK = [('ok', 'Landing & LED portal', 'J2-AttractSetup'), ('ok', 'Registration form & runner groups', 'R1-FormBuilder'), ('ok', 'Move Pass SMS', 'R2-RegistrationSettings'),
-         ('ok', 'Stage setups 03–08', 'J1-Journey'), ('ok', 'Three consents', 'S2-ConsentPrivacy'), ('ok', 'Team & shift codes', 'S1-TeamRoles'),
-         ('warn', 'LINE OA not connected — follow switch hidden', 'S3-Integrations'), ('warn', 'AI provider not chosen — sample output', 'J5-AISetup')]
-FEED = [('14:52', 'Ton played Tap challenge · 6,980', '07 Game'), ('14:51', '4 Live Gallery photos waiting for review', '06 Live Gallery'),
-        ('14:47', 'Jane got a Move Pass by email', '02 Register'), ('14:44', 'AI queue is 3 · about 4 min', '05 AI'),
-        ('14:40', 'Art withdrew display consent · photo removed from the list', '06 Live Gallery'), ('14:38', 'Best tapped “Nike Pegasus 41”', '08 Profile'),
-        ('14:36', 'Pond opened their profile · finished all 8 stages', '08 Profile')]
+# the same checklist as the app's Overview (11 Nov 2026)
+CHECK = [('ok', 'Event look & cover picture set', 'E4-EventSettings'), ('ok', 'Listed on the CAPTURES ID events hub', 'E4-EventSettings'),
+         ('ok', 'Points on · 1 earn rule', 'W1-PointRules'), ('ok', '4 coupons showing to guests', 'W2-Coupons'), ('warn', 'No delete date for event data', 'E4-EventSettings')]
+FEED = [('14:52', 'Ton redeemed ถุงผ้า Nike Move · code 3H8DKT', 'Coupons'), ('14:50', 'Best · Captures booth B-04 · photos ready', '04 Capture'),
+        ('14:47', 'Jane got a Move Pass', '02 Register'), ('14:44', 'Fah J. marked code 5R2VWA used', 'Coupons'),
+        ('14:40', 'Art · Captures booth B-04 · photos ready', '04 Capture'), ('14:38', 'Best opened their profile', '06 Profile'),
+        ('14:36', 'Pond opened their profile · finished all 4 stages', '06 Profile')]
 E3_MAIN = (
-    title_block('Overview', 'Nike Move Bangkok · Live · Sat 24 Oct 2026 · 11:00–21:00 · Siam Square', btn('Open dashboard', 'secondary', href='D1-EventDashboard.dc.html') + btn('Journey', 'primary', href='J1-Journey.dc.html')) +
-    kpis([('Registered', '2,418', 'of 3,000'), ('Finished all stages', '486', '20%'), ('Booths', '5 / 5', '1 busy'), ('Live Gallery', '4', 'waiting for review'), ('Coupons redeemed', '918', 'today')]) +
+    title_block('Overview', 'Nike Move Bangkok · Live · Sat 24 Oct 2026 · 11:00–21:00 · Siam Square', btn('Open dashboard', 'secondary', href='D1-EventDashboard.dc.html')) +
+    kpis([('Registered', '2,418', 'of 3,000'), ('Finished all stages', '986', '41%'), ('Booth sessions', '1,650', '12 waiting to be claimed'), ('Coupons redeemed', '918', 'today')]) +
     section('Stages today', 'Click a stage to open its setup', ''.join(
         f'<a href="{f}.dc.html" style="display: grid; grid-template-columns: 34px 140px minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid {LINE}; text-decoration: none; color: {INK}">'
         f'<span style="width: 30px; height: 30px; background: {INK}; color: {VOLT}; display: flex; align-items: center; justify-content: center; {MONO}; font-size: 12px; font-weight: 700">{c}</span>'
         f'<b style="font-size: 14px">{s}</b><span style="height: 10px; background: {G3}; display: flex"><span style="width: {round(min(n, REG) / REG * 100)}%; background: {INK if c != "01" else MUTED2}"></span></span>'
         f'<span style="{MONO}; font-size: 13px; text-align: right">{n:,}</span></a>'
-        for (c, s, n), f in zip(FUNNEL, ['J2-AttractSetup', 'R1-FormBuilder', 'J3-PlaySetup', 'J4-CaptureSetup', 'J5-AISetup', 'B6-LiveGallery', 'J6-GameSetup', 'J7-ProfileSetup']))) +
+        for (c, s, n), f in zip(FUNNEL, ['J2-AttractSetup', 'R1-FormBuilder', 'J4-CaptureSetup', 'R3-Participants'])) + note('03 Play and 05 Game are coming in phase 2.')) +
     section('Activity', 'Latest first', ''.join(setting(f'<span style="{MONO}; font-size: 12px; color: {MUTED}; margin-right: 8px">{t}</span>{d}', '', chip(s, 'muted')) for t, d, s in FEED))
 )
 E3_ASIDE = (
-    section('Setup checklist', '6 of 8 ready', ''.join(
+    section('Setup checklist', '4 of 5 ready', ''.join(
         f'<a href="{f}.dc.html" style="display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid {LINE}; text-decoration: none; color: {INK}; font-size: 13px">'
         f'<span style="width: 22px; height: 22px; background: {VTINT if k == "ok" else "#FFF1D6"}; color: {VTEXT if k == "ok" else "#9A5B00"}; display: flex; align-items: center; justify-content: center; flex: none">{svg("check" if k == "ok" else "info", 13, 2.6)}</span>'
         f'<span style="flex: 1">{t}</span>{svg("chev", 14)}</a>' for k, t, f in CHECK)) +
-    section('Booths', '', ''.join(setting(n, s, status(st)) for n, s, st in [('K1 LED portal', '01 Attract', 'Online'), ('B-06 Play Booth', '03 Play', 'Online'),
-                                                                            ('B-04 Captures booth', '04 Capture', 'Online'), ('AI page (phones)', '05 AI · 3 in queue', 'Busy'), ('K4 Game Booth', '07 Game', 'Online')]))
+    section('Booths', '', ''.join(setting(n, s, status(st)) for n, s, st in [('K1 LED portal', '01 Attract', 'Online'), ('B-04 Captures booth', '04 Capture', 'Online')]))
 )
 
 # =================================================================== E4 Event settings
@@ -564,7 +563,7 @@ E4_MAIN = (
 )
 E4_ASIDE = section('Change log', 'This event', ''.join(setting(t, d, chip(w, 'muted')) for t, d, w in [
     ('14:20', 'AI page: time-out 8 s → 10 s', 'Krit C.'), ('13:05', 'Live Gallery: export settings', 'Fah J.'), ('12:40', 'Coupon “Nike Run Club tee” stock 100 → 120', 'Ploy A.'),
-    ('11:00', 'Status → Live', 'System'), ('Thu 22 Oct', 'Journey: 8 stages, order saved', 'Ploy A.')]))
+    ('11:00', 'Status → Live', 'System'), ('Thu 22 Oct', 'Stages: MVP — 01, 02, 04, 06', 'Ploy A.')]))
 E4_STATE = {'on': {'dl': True, 'wm': True}}
 
 # =================================================================== E6 Event look & link (24 Oct 2026) — each event has its own look and direct link

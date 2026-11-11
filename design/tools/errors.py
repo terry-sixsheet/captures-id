@@ -41,8 +41,8 @@ S_CLOSED = ('<div style="background: #2E3B2A; color: #F2EAD3; margin: -72px -24p
 # ------------------------------------------------------------------ points + coupons + booth claim
 S_SHORT = (state_icon('star', 'warn') +
            f'<h2 style="{H2S}">แต้มยังไม่พอ</h2>'
-           f'<p style="{PS}">เสื้อ Nike Run Club ใช้ 150 แต้ม · คุณมี 70 · <b style="color: var(--fg)">ขาดอีก 80 แต้ม</b></p>' +
-           card('<b style="font-size: 15px; font-weight: 600">ได้แต้มเพิ่มจาก</b>' + line('ถ่ายรูปที่ตู้ CAPTURES อีก 1 รอบ', '+20') + line('เล่นเกม (เหลือสิทธิ์ 2 เกม)', '+10'), gap=0, pad='12px 16px 6px') +
+           f'<p style="{PS}">เสื้อ Nike Run Club ใช้ 150 แต้ม · คุณมี 40 · <b style="color: var(--fg)">ขาดอีก 110 แต้ม</b></p>' +
+           card('<b style="font-size: 15px; font-weight: 600">ได้แต้มเพิ่มจาก</b>' + line('ถ่ายรูปที่ตู้ CAPTURES อีก 1 รอบ', '+20'), gap=0, pad='12px 16px 6px') +
            actions(btn('points', 'ดูคูปองที่แลกได้ตอนนี้', 'secondary')))
 S_OUT = (state_icon('x', 'bad') +
          f'<h2 style="{H2S}">คูปองนี้หมดแล้ว</h2>'
@@ -52,7 +52,7 @@ S_OUT = (state_icon('x', 'bad') +
 S_USED = (f'<span style="{EB}">คูปองของฉัน</span>'
           f'<h2 style="{H2S}">โค้ดนี้ใช้แล้ว</h2>' +
           '<section style="background: var(--surface); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0.85">'
-          f'<span style="font-family: {FONT_HEAD}; font-size: 24px; font-weight: 600; letter-spacing: 0.04em; text-decoration: line-through; color: var(--fg-2)">NMV-TOTE-3H8D</span>'
+          f'<span style="font-family: {FONT_HEAD}; font-size: 24px; font-weight: 600; letter-spacing: 0.04em; text-decoration: line-through; color: var(--fg-2)">3H8DKT</span>'
           + chip('ใช้แล้ว · 14:49 · Register Booth', 'info') + '</section>' +
           card(line('คูปอง', 'ถุงผ้า Nike Move') + line('แลกเมื่อ', '14:49 · 50 แต้ม') + line('ใช้โดย', 'ทีมงาน Fah J.'), gap=0, pad='6px 16px') +
           note('info', 'โค้ดหมดอายุจะขึ้นแบบเดียวกัน: “หมดอายุ 30 พ.ย. 2569” · แต้มที่ใช้ไปแล้วคืนไม่ได้', 'var(--muted)', 13) +
