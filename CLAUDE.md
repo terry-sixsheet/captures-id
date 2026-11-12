@@ -14,6 +14,8 @@ CAPTURES ID is CAPTURES' web-based, event-first Engagement Relationship Manageme
 - Say clearly when something is a guess or unverified.
 - Make forward-compatible decisions up front instead of patching later — but **ask before choosing the tech stack, adding a framework, or adding screens/features** that aren't in the designs.
 - When a product decision is made, record it in `docs/decisions.md`.
+- **Home on GitHub (12 Nov 2026):** private repo https://github.com/terry-sixsheet/captures-id (`origin`, branch `main`) is the one home of this project. Krit keeps building here on the local PC and will later hand the repo to a dev team. Commit as usual; **push only when Krit asks**. Never commit `web/.env` or a database dump (guest data stays off GitHub — PDPA).
+- **Focus: the MVP first (Krit, 12 Nov 2026).** New work goes to the MVP (events hub, register & pass, Captures booth, points & coupons, profile, the admin side for these, booth API). Leave phase 2 (`PHASE2=on`) as it is unless Krit asks. Keep the repo hand-over-ready: `web/BUILD-NOTES.md`, `web/.env.example` and `docs/decisions.md` current.
 
 ## Where things are
 
