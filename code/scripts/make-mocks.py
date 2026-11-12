@@ -5,7 +5,7 @@ import os, re
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PREV = os.path.join(HERE, '..', '..', 'design', 'previews')
+PREV = os.path.join(HERE, '..', '..', 'docs', 'design', 'previews')
 OUT = os.path.join(HERE, '..', 'public', 'mocks')
 os.makedirs(OUT, exist_ok=True)
 

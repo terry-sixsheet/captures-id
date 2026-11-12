@@ -1,21 +1,21 @@
 # dependencies and builds
 node_modules/
-web/.next/
-web/.next-build/
-web/next-env.d.ts
+code/.next/
+code/.next-build/
+code/next-env.d.ts
 *.tsbuildinfo
 
-# local secrets and database files (web/.env.example is the template)
-web/.env
-web/.env.*.local
+# local secrets and database files (code/.env.example is the template)
+code/.env
+code/.env.*.local
 
 # scratch output from the design tools
-design/previews/_scratch/
-design/previews/_mobile/
+docs/design/previews/_scratch/
+docs/design/previews/_mobile/
 __pycache__/
 *.pyc
 
 # OS
 Thumbs.db
 .DS_Store
-web/.mobile-shots/
+code/.mobile-shots/

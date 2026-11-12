@@ -72,7 +72,7 @@ def build():
             '| Thai | English |', '|---|---|']
     for k in sorted(COPY):
         rows.append('| %s | %s |' % (k.replace('|', '\\|'), COPY[k].replace('|', '\\|')))
-    open(os.path.join(HERE, '..', '..', 'docs', 'copy-deck-en.md'), 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
+    open(os.path.join(HERE, '..', '..', 'copy-deck-en.md'), 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
     print('english: %d twins, %d copy lines, %d untranslated' % (len(stems), len(COPY), len(missing)))
     if missing:
         json.dump(sorted(missing), open(os.path.join(HERE, 'copy_en_missing.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)

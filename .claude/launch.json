@@ -5,7 +5,7 @@
       "name": "design-viewer",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "design/tools/play.js",
+        "docs/design/tools/play.js",
         "4173"
       ],
       "port": 4173
@@ -15,7 +15,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "web",
+        "code",
         "run",
         "dev"
       ],
@@ -25,9 +25,9 @@
       "name": "web-3100",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "web/node_modules/next/dist/bin/next",
+        "code/node_modules/next/dist/bin/next",
         "dev",
-        "web",
+        "code",
         "-p",
         "3100"
       ],
@@ -38,7 +38,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "web",
+        "code",
         "run",
         "start"
       ],
@@ -48,9 +48,9 @@
       "name": "web-prod-3100",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "web/node_modules/next/dist/bin/next",
+        "code/node_modules/next/dist/bin/next",
         "start",
-        "web",
+        "code",
         "-p",
         "3100"
       ],
@@ -60,9 +60,9 @@
       "name": "web-prod-3100-phase2",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "web/node_modules/next/dist/bin/next",
+        "code/node_modules/next/dist/bin/next",
         "start",
-        "web",
+        "code",
         "-p",
         "3100"
       ],

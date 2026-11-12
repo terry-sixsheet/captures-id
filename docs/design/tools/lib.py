@@ -497,7 +497,7 @@ def stage_tag(n):
 
 
 # Event cover pictures (27 Oct 2026, Krit): one per event, the same SVGs the app uses (web/public/covers), inlined so a board stays one file.
-_COVER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'web', 'public', 'covers')
+_COVER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'code', 'public', 'covers')
 COVER_FILES = {'nike': 'nike-move-bkk.svg', 'kinetic': 'kinetic-night-run.svg', 'trail': 'trailhead-2026.svg'}
 
 def cover_bg(key):
