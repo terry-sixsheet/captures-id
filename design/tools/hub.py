@@ -258,7 +258,11 @@ H5_BODY = (
          f'<h1 style="{H1}; font-size: 30px">ข้อมูลที่จะแชร์ให้งานนี้</h1>'
          '<span style="font-size: 15px; color: var(--muted)">จาก CAPTURES ID ของคุณ — ไม่ต้องกรอกใหม่ งานเป็นคนเลือกว่าขอช่องไหน</span>' +
          card(share_row('ชื่อเล่น', 'Best', True).replace('border-top: 1px solid var(--line); ', '') + share_row('เบอร์มือถือ', '081-•••-4821', True) +
-              share_row('อีเมล', 'best.k@example.com', True) + share_row('ปีเกิด', '2541', False) + share_row('เพศ', 'ไม่ระบุ', False), gap=0, pad='6px 16px 8px') +
+              share_row('อีเมล', 'best.k@example.com', True) + share_row('ปีเกิด', '2541', False) + share_row('เพศ', 'ไม่ระบุ', True), gap=0, pad='6px 16px 8px') +
+         card('<div style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px; font-weight: 600">งานนี้ขอข้อมูลเพิ่ม</b>'
+              '<span style="font-size: 14px; color: var(--fg-2)">Kinetic Apparel ขอ เพศ — กรอกครั้งเดียว เก็บใน CAPTURES ID ของคุณ งานถัดไปไม่ต้องกรอกอีก</span></div>'
+              '<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; color: var(--fg-2)">เพศ</span>' + choice_row(['หญิง', 'ชาย', 'ไม่ระบุ'], 'หญิง') + '</div>',
+              gap=12, pad='14px 16px') +
          f'<a href="{to("edit")}" style="font-size: 14px; color: var(--fg-2); min-height: 44px; display: inline-flex; align-items: center; gap: 4px">แก้ข้อมูลกลาง{ic("chev", 14, 2)}</a>' +
          step_buttons('ถัดไป', back=False)) +
     step(2,
@@ -276,7 +280,7 @@ H5_BODY = (
          step_buttons('ถัดไป')) +
     step(3,
          f'<h1 style="{H1}; font-size: 30px">ความยินยอมของงานนี้</h1>' +
-         consent_row('แชร์ข้อมูลของฉันให้ Kinetic Apparel สำหรับงานนี้', 'ชื่อเล่น เบอร์ อีเมล คำตอบ และผลการเล่นในงานนี้เท่านั้น · v2.0', True) +
+         consent_row('แชร์ข้อมูลของฉันให้ Kinetic Apparel สำหรับงานนี้', 'ชื่อเล่น เบอร์ อีเมล เพศ คำตอบ และผลการเล่นในงานนี้เท่านั้น · v2.0', True) +
          consent_row('รับข่าวสารจาก Kinetic Apparel', 'ทาง SMS / อีเมล · ยกเลิกได้ใน CAPTURES ID ของฉัน · v1.2', False) +
          card(f'<div style="display: flex; align-items: center; gap: 10px">{ic("pass", 20, 2)}<span style="font-size: 14px; color: var(--fg-2)">กดเข้าร่วมแล้ว จะได้บัตรของงานนี้ทาง SMS · งานนี้เพิ่มใน “งานของฉัน”</span></div>', pad='12px 16px') +
          step_buttons('เข้าร่วมงาน', to('hub'))) +
@@ -322,7 +326,7 @@ H7_BODY = (
     f'<div style="background: {cover_bg("nike")}; color: #FFFFFF; border-radius: 24px; padding: 16px; min-height: 150px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 8px">{NIKE_MARK}'
     '<b style="font-size: 22px; font-weight: 600">Nike Move Bangkok</b><span style="font-size: 13px; color: #D4D4D4">เข้าร่วม 24 ต.ค. 2569 · Move Pass #NMV-03842</span></div>' +
     card('<b style="font-size: 17px; font-weight: 600">Nike เห็นอะไร</b>' +
-         share_row('ชื่อเล่น · เบอร์มือถือ', 'จาก CAPTURES ID', True) + share_row('อีเมล · ปีเกิด', 'จาก CAPTURES ID', True) + share_row('เพศ', 'Nike ไม่ได้ขอ', False) +
+         share_row('ชื่อเล่น · เบอร์มือถือ', 'จาก CAPTURES ID', True) + share_row('อีเมล', 'จาก CAPTURES ID', True) + share_row('ปีเกิด', 'จาก CAPTURES ID', True) + share_row('เพศ', 'Nike ไม่ได้ขอ', False) +
          share_row('คำตอบ · ผลการเล่น · รูป', 'ของงานนี้เท่านั้น', True), gap=0, pad='14px 16px 8px') +
     card(setting_row('รับข่าวสารจาก Nike', 'v2.1 · SMS / LINE · ปิดได้ทุกเมื่อ', switch(True), True) +
          setting_row('รูปขึ้นจอ Live Gallery', '1 รูป · ถอนแล้วทีมงานเอาออกจากรายการทันที', switch(True)), gap=0, pad='4px 16px') +
@@ -438,7 +442,7 @@ def build():
     write_screen('H2-SignIn', 'CAPTURES ID — sign in / create (phone + SMS code)', H2_BODY, h=900, state={'step': 1}, js=H2_JS, ret='...reg')
     write_screen('H3-MyCapturesID', 'CAPTURES ID — my common profile, events and consents', H3_BODY, h=1360)
     write_screen('H4-EventPage', 'CAPTURES ID — event page before joining (Trailhead Expo)', H4_BODY, h=900)
-    write_screen('H5-QuickJoin', 'CAPTURES ID — quick join for a signed-in member', H5_BODY, h=844, state={'step': 1}, js=steps_js(3), ret='...reg')
+    write_screen('H5-QuickJoin', 'CAPTURES ID — quick join for a signed-in member', H5_BODY, h=900, state={'step': 1}, js=steps_js(3), ret='...reg')
     write_screen('H6-EditProfile', 'CAPTURES ID — edit common profile / change phone', H6_BODY, h=920, state={'mode': 'form'}, js=H6_JS, ret='...ed')
     write_screen('H7-ManageEvent', 'CAPTURES ID — manage or leave an event', H7_BODY, h=1100, state={'ask': False}, js=H7_JS, ret='...lv')
     write_screen('H8-DeleteID', 'CAPTURES ID — delete my CAPTURES ID', H8_BODY, h=844, state={'step': 1}, js=steps_js(3), ret='...reg')

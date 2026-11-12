@@ -19,7 +19,7 @@ Every artboard on the design canvas, in **two parts**. Generated from `design/pr
 | H2 CAPTURES ID — sign in / create (phone + SMS code) | `H2-SignIn.dc.html` | 390 × 900 | tools | interactive |
 | H3 CAPTURES ID — my common profile, events, consents | `H3-MyCapturesID.dc.html` | 390 × 1360 | tools | interactive |
 | H4 Event page before joining | `H4-EventPage.dc.html` | 390 × 900 | tools | interactive |
-| H5 Quick join (signed in) | `H5-QuickJoin.dc.html` | 390 × 844 | tools | interactive |
+| H5 Quick join (signed in) | `H5-QuickJoin.dc.html` | 390 × 900 | tools | interactive |
 | H6 Edit profile / change phone | `H6-EditProfile.dc.html` | 390 × 920 | tools | interactive |
 | H7 Manage / leave an event | `H7-ManageEvent.dc.html` | 390 × 1100 | tools | interactive |
 | H8 Delete CAPTURES ID | `H8-DeleteID.dc.html` | 390 × 844 | tools | interactive |
@@ -42,7 +42,7 @@ Every artboard on the design canvas, in **two parts**. Generated from `design/pr
 | H2 CAPTURES ID — sign in / create (phone + SMS code) · EN | `H2-SignIn-EN.dc.html` | 390 × 900 | tools | interactive |
 | H3 CAPTURES ID — my common profile, events, consents · EN | `H3-MyCapturesID-EN.dc.html` | 390 × 1400 | tools | interactive |
 | H4 Event page before joining · EN | `H4-EventPage-EN.dc.html` | 390 × 960 | tools | interactive |
-| H5 Quick join (signed in) · EN | `H5-QuickJoin-EN.dc.html` | 390 × 844 | tools | interactive |
+| H5 Quick join (signed in) · EN | `H5-QuickJoin-EN.dc.html` | 390 × 960 | tools | interactive |
 | H6 Edit profile / change phone · EN | `H6-EditProfile-EN.dc.html` | 390 × 920 | tools | interactive |
 | H7 Manage / leave an event · EN | `H7-ManageEvent-EN.dc.html` | 390 × 1100 | tools | interactive |
 | H8 Delete CAPTURES ID · EN | `H8-DeleteID-EN.dc.html` | 390 × 844 | tools | interactive |
@@ -97,7 +97,7 @@ Every artboard on the design canvas, in **two parts**. Generated from `design/pr
 | A1 Members — CAPTURES ID (platform, CAPTURES staff only) | `A1-Members.dc.html` | 1440 × 1300 | hand |  |
 | E4 Event settings | `E4-EventSettings.dc.html` | 1440 × 1710 | tools | interactive |
 | J2 01 Attract setup — landing & LED | `J2-AttractSetup.dc.html` | 1440 × 2230 | tools | interactive |
-| R1 Registration — form & runner groups | `R1-FormBuilder.dc.html` | 1440 × 3110 | tools | interactive |
+| R1 Registration — form & runner groups | `R1-FormBuilder.dc.html` | 1440 × 3200 | tools | interactive |
 | J4 04 Capture setup — frames & booth | `J4-CaptureSetup.dc.html` | 1440 × 3610 | tools | interactive |
 | W1 Points — earn rules per event (booth via API) | `W1-PointRules.dc.html` | 1440 × 2060 | tools |  |
 | W2 Coupons — cost, stock, codes | `W2-Coupons.dc.html` | 1440 × 1730 | tools |  |
@@ -105,7 +105,7 @@ Every artboard on the design canvas, in **two parts**. Generated from `design/pr
 | B5 Capture sessions & processing | `B5-CaptureSessions.dc.html` | 1440 × 1040 | tools |  |
 | W3 Redemptions & code check | `W3-Redemptions.dc.html` | 1440 × 1400 | tools |  |
 | R3 Participants — group, Move Type, stages, consent | `R3-Participants.dc.html` | 1440 × 1340 | tools | interactive |
-| R4 Participant 360 — Best | `R4-Participant360.dc.html` | 1440 × 1590 | tools |  |
+| R4 Participant 360 — Best | `R4-Participant360.dc.html` | 1440 × 1720 | tools |  |
 | D1 Event dashboard — stage funnel, groups, Move Types, quiz | `D1-EventDashboard.dc.html` | 1440 × 2140 | tools |  |
 | D2 Media gallery — frames, AI worlds, Live Gallery | `D2-MediaGallery.dc.html` | 1440 × 1150 | tools |  |
 | D3 Export center — purpose, consent, fields | `D3-ExportCenter.dc.html` | 1440 × 1200 | tools | interactive |

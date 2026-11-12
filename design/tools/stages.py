@@ -900,14 +900,15 @@ R1_MAIN = (
                      qtype('Consent checkbox') + chip('Share with Nike v3.0 · required', 'ink') + chip('Nike marketing v2.1 · optional') +
                      f'<a href="S2-ConsentPrivacy.dc.html" style="font-size: 12px; font-weight: 600; align-self: center">Edit wording →</a>') +
             btn('Add an event question', 'secondary', icon='plus'), 1) +
-    section('Common profile — from CAPTURES ID', 'Asked once per person by CAPTURES ID, never by this form. Choose which common fields Nike receives when a guest agrees to share.',
-            f'<div style="display: grid; grid-template-columns: 1.1fr 1fr 0.8fr 1.4fr; gap: 10px; {CAPS}; font-size: 10px; color: {MUTED}"><span>Field</span><span>Type</span><span>Asked</span><span>Nike receives it</span></div>' +
+    section('Standard profile — CAPTURES ID', 'The guest’s common profile: filled once per person and reused at every event. Nickname and phone are always there. Switch on what Nike also needs — a guest whose CAPTURES ID already has it is not asked again, and Nike’s team sees only the fields switched on here.',
+            f'<div style="display: grid; grid-template-columns: 1.1fr 1fr 0.8fr 1.4fr; gap: 10px; {CAPS}; font-size: 10px; color: {MUTED}"><span>Field</span><span>Type</span><span>When on</span><span>Ask for it · Nike sees it</span></div>' +
             ''.join(f'<div style="display: grid; grid-template-columns: 1.1fr 1fr 0.8fr 1.4fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid {LINE}">'
                     f'<b style="font-size: 14px; display: flex; align-items: center; gap: 6px"><span style="color: {MUTED2}">{svg("lock", 13)}</span>{f}</b><span>{qtype(t)}</span>'
                     f'<span style="font-size: 13px; color: {MUTED}">{req}</span><span style="display: flex; align-items: center; gap: 8px">{share}</span></div>'
-                    for f, t, req, share in [('Nickname', 'Short text', 'Required', chip('Always', 'ink')), ('Phone', 'Phone + SMS code', 'Required', chip('Always · masked for most roles', 'ink')),
-                                             ('Email', 'Email', 'Optional', toggle('c_email')), ('Birth year', 'Number', 'Optional', toggle('c_birth')), ('Gender', 'Single choice', 'Optional', toggle('c_gender'))]) +
-            note('Guests edit common fields in My CAPTURES ID (H3); the change reaches every event they shared with. Event answers below stay fixed.'), 2) +
+                    for f, t, req, share in [('Nickname', 'Short text', 'Always', chip('Always', 'ink')), ('Phone', 'Phone + SMS code', 'Always · sign-in', chip('Always · masked for most roles', 'ink')),
+                                             ('Email', 'Email', 'Must be filled to join', toggle('c_email')), ('Birth year', 'Number', 'Must be filled to join', toggle('c_birth')),
+                                             ('Gender', 'Single choice', '“Prefer not to say” is an answer', toggle('c_gender'))]) +
+            note('These answers live on the CAPTURES ID, not in this event’s questions — add an event question above only for something that belongs to this event alone. Guests who joined before a switch was turned on are not asked again; switching a field off hides it from Nike’s team again.'), 2) +
     section('Question types you can use', 'Pick a type when you add or edit a question. Choice types keep a fixed list of answers, so they can be counted and used for targeting.',
             f'<div style="display: grid; grid-template-columns: 1fr 1.3fr 1.2fr; gap: 10px; {CAPS}; font-size: 10px; color: {MUTED}"><span>Type</span><span>Guest sees</span><span>Used here for</span></div>' +
             ''.join(f'<div style="display: grid; grid-template-columns: 1fr 1.3fr 1.2fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid {LINE}">'

@@ -79,7 +79,7 @@
       "x": 3040,
       "y": 4040,
       "w": 1440,
-      "h": 3110,
+      "h": 3200,
       "title": "R1 Registration — form & runner groups",
       "page": "admin",
       "expand": "fill",
@@ -99,7 +99,7 @@
       "x": 1520,
       "y": 10390,
       "w": 1440,
-      "h": 1590,
+      "h": 1720,
       "title": "R4 Participant 360 — Best",
       "page": "admin",
       "expand": "fill"
@@ -291,7 +291,7 @@
       "x": 470,
       "y": 5120,
       "w": 390,
-      "h": 844,
+      "h": 900,
       "title": "H5 Quick join (signed in)",
       "page": "participant",
       "is_interactive": true
@@ -498,7 +498,7 @@
       "x": 1880,
       "y": 20564,
       "w": 390,
-      "h": 844,
+      "h": 960,
       "title": "H5 Quick join (signed in) · EN",
       "page": "participant",
       "is_interactive": true

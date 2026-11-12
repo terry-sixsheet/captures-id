@@ -237,7 +237,9 @@ R4_MAIN = (
 )
 R4_ASIDE = (
     section('Common profile · CAPTURES ID', 'Shared with Nike (v3.0) · masked for your role', setting('CAPTURES ID', 'Also in 1 other event — details stay in that event', f'<span style="{MONO}; font-size: 13px">CAP-7K2M-Q9X4</span>') +
-            setting('Phone', 'Verified with an SMS code', f'<span style="{MONO}; font-size: 13px">081-•••-4821</span>') + setting('Email · birth year', 'Shared as set in R1', '<span style="font-size: 13px">best.k@example.com · 2541</span>') +
+            setting('Phone', 'Verified with an SMS code', f'<span style="{MONO}; font-size: 13px">081-•••-4821</span>') + setting('Email', 'Asked by this event in Registration', '<span style="font-size: 13px">best.k@example.com</span>') +
+            setting('Birth year', 'Asked by this event in Registration', '<span style="font-size: 13px">2541</span>') +
+            setting('Gender', 'This event does not ask for it — switch it on in Registration', chip('Not asked', 'muted')) +
             btn('Show full number (logged)', 'secondary', icon='eye')) +
     section('Consents', '', ''.join(setting(a, b, chip(c, k)) for a, b, c, k in [
         ('CAPTURES ID privacy v1.0', 'Platform · accepted 17 Oct 2026', 'Given', 'ok'), ('Share with Nike v3.0', 'Given 14:02 at registration', 'Given', 'ok'), ('Marketing v2.1', 'Given 14:02 · SMS / LINE', 'Given', 'ok'),

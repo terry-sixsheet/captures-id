@@ -188,8 +188,8 @@ P2 = (
                       for i, (k, v) in enumerate([('ชื่อเล่น', 'Best'), ('เบอร์มือถือ', '081-•••-4821'), ('อีเมล', 'best.k@example.com'), ('ปีเกิด', '2541')])) +
               f'<a href="{to("me")}" style="font-size: 14px; color: var(--fg-2); min-height: 44px; display: inline-flex; align-items: center; gap: 4px">แก้ไขใน CAPTURES ID ของฉัน{ic("chev", 14, 2)}</a>',
               gap=0, pad='12px 16px') +
-         note('lock', 'Nike จะเห็นข้อมูลนี้ก็ต่อเมื่อคุณกดยินยอมแชร์ในขั้นสุดท้าย', 'var(--muted)', 14) +
-         note('info', 'ยังไม่มี CAPTURES ID: ขั้นนี้จะถามชื่อเล่น (อีเมล ปีเกิด เพศ ไม่บังคับ) และให้ยอมรับนโยบาย CAPTURES ID ครั้งเดียว', 'var(--muted)', 13) +
+         note('lock', 'Nike จะได้รับเฉพาะ ชื่อเล่น เบอร์ อีเมล ปีเกิด และเมื่อคุณกดยินยอมแชร์ในขั้นสุดท้ายเท่านั้น', 'var(--muted)', 14) +
+         note('info', 'ยังไม่มี CAPTURES ID: ขั้นนี้จะถามชื่อเล่น อีเมลและปีเกิดที่งานนี้ขอ (เพศ ไม่บังคับ) และให้ยอมรับนโยบาย CAPTURES ID ครั้งเดียว', 'var(--muted)', 13) +
          nav_btns('ใช่ ข้อมูลถูกต้อง')) +
     step(4,
          part_tag(False) +
@@ -213,7 +213,7 @@ P2 = (
          part_tag(False) +
          f'<h1 style="{BIG}; font-size: 34px">One last step</h1>'
          '<span style="font-size: 15px; color: var(--muted)">ความยินยอมของงานนี้ 2 ข้อแยกกัน ข้อที่สองไม่บังคับ</span>' +
-         consent_row(f'แชร์ข้อมูลของฉันให้ Nike สำหรับงานนี้ (<a href="{to("privacy")}" style="text-decoration: underline">นโยบายของ Nike</a>)', 'ชื่อเล่น เบอร์ คำตอบ และผลการเล่นในงานนี้เท่านั้น — Nike ไม่เห็นงานอื่นของคุณ · v3.0', True) +
+         consent_row(f'แชร์ข้อมูลของฉันให้ Nike สำหรับงานนี้ (<a href="{to("privacy")}" style="text-decoration: underline">นโยบายของ Nike</a>)', 'ชื่อเล่น เบอร์ อีเมล ปีเกิด คำตอบ และผลการเล่นในงานนี้เท่านั้น — Nike ไม่เห็นงานอื่นของคุณ · v3.0', True) +
          consent_row('รับข่าวสารและข้อเสนอจาก Nike', 'ทาง SMS / LINE · ยกเลิกได้ทุกเมื่อใน CAPTURES ID ของฉัน · v2.1', False) +
          '<div style="margin-top: auto; display: flex; gap: 10px">'
          '<button type="button" onClick="{{back}}" style="height: 56px; padding: 0 20px; background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; font-weight: 500; font-size: 15px; cursor: pointer">ย้อนกลับ</button>'

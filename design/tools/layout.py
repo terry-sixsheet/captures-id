@@ -28,7 +28,7 @@ TITLES = {
     'T6d-Game-Reaction': 'T6d 05 Game — reaction', 'T6e-Game-Memory': 'T6e 05 Game — memory', 'T6f-Game-Spin': 'T6f 05 Game — spin wheel (fun only)',
     
 }
-SIZE = {'P5-Privacy': (390, 880), 'T5a-Quiz-Intro': (390, 900), 'P9-States': (1880, 900), 'H11-States': (1880, 1760), 'P7-Rewards': (390, 1500), 'H1-EventsHub': (390, 1420), 'C1-Points': (390, 1460), 'C3-CouponCode': (390, 900), 'H4-EventPage': (390, 900), 'H6-EditProfile': (390, 920), 'H7-ManageEvent': (390, 1100), 'H9-PastEvent': (390, 1000), 'T6c-Game-Score': (390, 1240), 'H2-SignIn': (390, 900), 'H3-MyCapturesID': (390, 1360), 'P6-Moments': (390, 1500),
+SIZE = {'P5-Privacy': (390, 880), 'H5-QuickJoin': (390, 900), 'T5a-Quiz-Intro': (390, 900), 'P9-States': (1880, 900), 'H11-States': (1880, 1760), 'P7-Rewards': (390, 1500), 'H1-EventsHub': (390, 1420), 'C1-Points': (390, 1460), 'C3-CouponCode': (390, 900), 'H4-EventPage': (390, 900), 'H6-EditProfile': (390, 920), 'H7-ManageEvent': (390, 1100), 'H9-PastEvent': (390, 1000), 'T6c-Game-Score': (390, 1240), 'H2-SignIn': (390, 900), 'H3-MyCapturesID': (390, 1360), 'P6-Moments': (390, 1500),
         'K1-Attract': (720, 1280), 'K2-Capture': (720, 1280), 'K3-AIWorld': (720, 1280), 'K4-Game': (720, 1280)}
 
 # Customer menu = the journey, in the order a guest walks it. Each stage lists its screens (phone first, booth screen last).

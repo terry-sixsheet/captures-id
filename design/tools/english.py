@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TH = re.compile(r'[฀-๿]')
 COPY = json.load(open(os.path.join(HERE, 'copy_en.json'), encoding='utf-8'))
 # English runs longer than Thai on a few boards: their twins get a taller frame (measured 26 Oct 2026)
-EN_H = {'C1-Points': 1620, 'P5-Privacy': 1020, 'H3-MyCapturesID': 1400, 'H1-EventsHub': 1480, 'T5a-Quiz-Intro': 960, 'H4-EventPage': 960, 'P6-Moments': 1540}
+EN_H = {'C1-Points': 1620, 'P5-Privacy': 1020, 'H3-MyCapturesID': 1400, 'H1-EventsHub': 1480, 'T5a-Quiz-Intro': 960, 'H4-EventPage': 960, 'P6-Moments': 1540, 'H5-QuickJoin': 960}
 
 def guest_stems():
     return sorted(f[:-8] for f in os.listdir(ROOT)
