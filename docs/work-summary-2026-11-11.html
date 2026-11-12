@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CAPTURES ID — สรุปงานที่ทำแล้ว</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #F7F6F2; --card: #FFFFFF; --ink: #161616; --ink-2: #55534E; --muted: #8A877F; --line: #E4E1D9; --lime: #D7F25C; --soft: #EFEDE6; }
+  @page { size: A4; margin: 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 13px/1.6 'IBM Plex Sans Thai Looped', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 30px; font-weight: 600; line-height: 1.25; margin: 0; }
+  h2 { font-size: 19px; font-weight: 600; margin: 0 0 10px; }
+  h3 { font-size: 14.5px; font-weight: 600; margin: 0 0 4px; }
+  p { margin: 0 0 6px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  section { margin: 0 0 18px; }
+  .page { break-after: page; }
+  .eyebrow { font-size: 12px; color: var(--ink-2); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; break-inside: avoid; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .big { font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .small { font-size: 11.5px; color: var(--ink-2); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 500; border-radius: 999px; padding: 1px 9px; background: var(--soft); color: var(--ink-2); white-space: nowrap; }
+  .tag.lime { background: var(--lime); color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.5; }
+  th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--ink-2); padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  td.date { white-space: nowrap; font-weight: 500; width: 92px; }
+  code { font-family: Consolas, monospace; font-size: 11.5px; background: var(--soft); border-radius: 6px; padding: 0 4px; }
+  .cover { background: var(--ink); color: #fff; border-radius: 24px; padding: 28px 26px; margin-bottom: 16px; }
+  .cover .eyebrow { color: #BDBAB2; }
+  .cover h1 { color: #fff; margin: 6px 0 8px; }
+  .cover p { color: #DAD7CF; font-size: 14px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  .flow span.s { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+  .flow span.off { color: var(--muted); border-style: dashed; }
+  .note { font-size: 11.5px; color: var(--ink-2); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ======================= PAGE 1 ======================= -->
+<div class="page">
+  <div class="cover">
+    <div class="eyebrow">CAPTURES ID · สรุปงาน 15 ต.ค. – 11 พ.ย. 2569</div>
+    <h1>สรุปทุกอย่างที่ทำไปแล้ว</h1>
+    <p>ระบบ Engagement Relationship Management ที่เริ่มจากงานอีเวนต์: ลงทะเบียน → บัตร QR → ถ่ายรูปที่ตู้ CAPTURES → รูปเข้ามือถือ → แต้มและคูปอง → ผลลัพธ์ให้แบรนด์</p>
+    <p class="small" style="color:#BDBAB2">เอกสารนี้สรุปสิ่งที่ทำเสร็จแล้วเท่านั้น ไม่มีของใหม่ · เจ้าของงาน: Krit (ทีม CAPTURES)</p>
+  </div>
+
+  <section>
+    <h2>สถานะวันนี้ (11 พ.ย. 2569)</h2>
+    <div class="grid3">
+      <div class="card"><div class="big">95</div><div class="small">design boards (หน้าแขก + หน้าทีมงาน) อยู่บน design canvas <b>version 61</b></div></div>
+      <div class="card"><div class="big">80</div><div class="small">หน้าจอที่สร้างเป็นแอปจริงในเครื่อง (Next.js + TypeScript)</div></div>
+      <div class="card"><div class="big">MVP</div><div class="small">แอปเปิดเป็น MVP โดยค่าเริ่มต้น · Phase 2 เปิดได้ด้วยสวิตช์ <code>PHASE2=on</code></div></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div class="card">
+        <h3>ทำเสร็จแล้ว</h3>
+        <ul>
+          <li>ออกแบบ UX/UI ครบทั้งฝั่งแขกและฝั่งทีมงาน</li>
+          <li>แอปในเครื่องใช้ฐานข้อมูลจริง (PostgreSQL 18 + Prisma)</li>
+          <li>แขกเข้าระบบด้วยเบอร์โทร + รหัส · ทีมงานเข้าด้วยอีเมลงาน + รหัส</li>
+          <li>หน้าทีมงานทุกปุ่มอ่าน/เขียนฐานข้อมูลจริง</li>
+          <li>Booth API สำหรับตู้ CAPTURES (<code>/api/booth/*</code>)</li>
+          <li>ชุดตรวจอัตโนมัติ (API + กดผ่าน browser + มือถือ 4 ขนาด)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ยังเป็นของทดลองในเครื่อง</h3>
+        <ul>
+          <li>ยังไม่ขึ้น online (ยังไม่เลือก hosting)</li>
+          <li>ยังไม่ส่ง SMS จริง — รหัสทดสอบคือ 123456</li>
+          <li>ยังไม่ต่อกับซอฟต์แวร์ตู้ CAPTURES ตัวจริง</li>
+          <li>ยังไม่มีที่เก็บไฟล์รูปจริง</li>
+        </ul>
+        <p class="note">รายละเอียดอยู่หน้าสุดท้าย “ยังไม่ได้ทำ / รอตัดสินใจ”</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>เส้นทางของแขก (6 สเตจ)</h2>
+    <div class="flow">
+      <span class="s">01 Attract</span>→<span class="s">02 Register</span>→<span class="s off">03 Play</span>→<span class="s">04 Capture</span>→<span class="s off">05 Game</span>→<span class="s">06 Profile</span>
+      <span class="tag lime" style="margin-left:6px">MVP</span><span class="tag">เส้นประ = Phase 2</span>
+    </div>
+    <p class="note">เดิมเป็น 9 สเตจตาม PDF ของลูกค้า → 8 สเตจ → 6 สเตจ (2 พ.ย.: รวม AI และ Live Gallery เข้าไปใน 04 Capture) · แต้มและคูปองอยู่ใน MVP ด้วย</p>
+  </section>
+
+  <section>
+    <h2>ใช้ตัวอย่างงานอะไร</h2>
+    <p><b>Nike · Move Bangkok</b> (จาก PDF ของลูกค้า) เป็นงานหลัก · แขกตัวอย่างชื่อ <b>Best</b> · มีงานตัวอย่างอีก 2 งาน (Kinetic Apparel “Trailhead 2026” และงานที่จบแล้ว) เพื่อแสดงว่า CAPTURES ID เดียวใช้ได้หลายงาน</p>
+  </section>
+</div>
+
+<!-- ======================= PAGE 2: TIMELINE ======================= -->
+<div class="page">
+  <section>
+    <h2>ไทม์ไลน์: ทำอะไรไปเมื่อไร</h2>
+    <table>
+      <tr><th>วันที่</th><th>สิ่งที่ทำ</th></tr>
+      <tr><td class="date">15–16 ต.ค.</td><td><b>เริ่มออกแบบ</b> · โครงสร้างแบบ event-first · Member ID หนึ่งคนหนึ่งบัญชี · มือถือเป็นเว็บ ไม่ต้องลงแอป · ภาษาไทยเป็นหลัก · เส้นทาง 9 สเตจตาม PDF ของลูกค้า · ใช้ตัวอย่าง Nike · หน้าตาแบบ CAPTURES soft UI (สีกระดาษ + หมึก, เขียวมะนาวไม่เกิน 5%)</td></tr>
+      <tr><td class="date">22 ต.ค.</td><td><b>เปลี่ยนชื่อ CAPTURES LOOP → CAPTURES ID</b> · ฝั่งทีมงานจัดตามสเตจ (ขั้น A–E เสร็จ) · หน้าโปรไฟล์ = CRM ของแบรนด์ · ตัดหน้าจอที่ไม่ใช้ 29 หน้าไปเก็บใน archive (ไม่ได้ลบ)</td></tr>
+      <tr><td class="date">23 ต.ค.</td><td>ปรับรายละเอียดทีละสเตจตามที่ Krit ชี้ ทั้งหน้าแขกและหน้าทีมงาน</td></tr>
+      <tr><td class="date">24–25 ต.ค.</td><td><b>CAPTURES ID เป็นแพลตฟอร์ม: หนึ่งโปรไฟล์ หลายงาน</b> · เข้าด้วยเบอร์โทร + รหัส SMS · โครงสร้างข้อมูล (โปรไฟล์กลาง vs ข้อมูลของงาน) · ออกแบบหน้าที่ขาด H4–H10 · หน้าทีมงานเปลี่ยนเป็น soft UI · ได้คำตอบจากลูกค้า Nike</td></tr>
+      <tr><td class="date">26 ต.ค.</td><td><b>อนุมัติขอบเขต Phase 1</b> (phase1-map) · <b>แต้ม + คูปองกลับมา</b> (ต่องาน, ปิดไว้เป็นค่าเริ่มต้น) · มีหน้าภาษาอังกฤษคู่ทุกหน้า · <b>เริ่มสร้างแอปจริงใน <code>web/</code></b> (Next.js 15 + TypeScript) ครบ 80 หน้า · ตรวจรอบแรกแก้ 11 จุด</td></tr>
+      <tr><td class="date">27 ต.ค.</td><td><b>แอปใช้ฐานข้อมูลจริงในเครื่อง</b> (PostgreSQL 18 + Prisma) · ทุกการกดของแขกบันทึกที่ server · Booth API · แต้มได้จากรูปที่ตู้ / Play / Game เท่านั้น · ฟอนต์เดียวทุกหน้า · ปกของแต่ละงาน · ระงับหน้าโปรโมชัน (M1/M2) ไว้ก่อน · เกมเล่นได้จริง</td></tr>
+      <tr><td class="date">28 ต.ค.</td><td><b>ฝั่งทีมงานอ่าน/เขียนฐานข้อมูลจริง</b> และทำให้ <b>lean</b>: ทุกปุ่มที่เหลือใช้งานได้จริง ปุ่มหรือหน้าที่ไม่จำเป็นถูกเอาออก</td></tr>
+      <tr><td class="date">29 ต.ค.</td><td><b>ทีมงานต้องเข้าระบบ (A2)</b> ด้วยอีเมลงาน + รหัส · ทีมของแบรนด์เห็นเฉพาะงานของตัวเอง · แก้คำถามลงทะเบียนได้ต่องาน · รีวิว UX ฝั่งทีมงานแล้วทำให้ทุกหน้าตั้งค่าแก้ไขได้</td></tr>
+      <tr><td class="date">2 พ.ย.</td><td><b>เหลือ 6 สเตจ</b> (AI + Live Gallery รวมเข้า Capture; ตู้เป็นคนสร้างรูป AI) · ฝั่งทีมงานจัดตามส่วนใหญ่ของงาน: Event hub (สร้าง/แก้/ลบงาน) และ Users (แขก A1, ทีมงาน A3) · ตรวจซ้ำแล้วแก้: ความเป็นส่วนตัวของหน้าเช็กคูปอง, หน้าที่ให้เฉพาะ staff</td></tr>
+      <tr><td class="date">11 พ.ย.</td><td>
+        <ul>
+          <li><b>แอปเป็น MVP โดยค่าเริ่มต้น</b>: Events hub, ลงทะเบียน + บัตร, ตู้ Captures, แต้ม + คูปอง, โปรไฟล์ · ที่เหลือเป็น Phase 2 (ฝั่งทีมงานขึ้น “Coming soon”, แขกไม่เห็น)</li>
+          <li>โค้ดคูปองสุ่ม 6 ตัวอักษร (ไม่มีตัวที่หน้าตาคล้ายกัน เช่น 0/O, 1/I)</li>
+          <li>เมนูในงานจัดตามหน้าที่: Overview · Set up · Event day · Results · Coming soon · มีธีมของแต่ละงาน</li>
+          <li>Design boards ตาม MVP และ publish canvas version 60</li>
+          <li>หน้าแรกของแอปแบ่ง 4 แท็บ: ภาพรวม · Features ตาม phase · Market analysis · Journeys &amp; screens</li>
+          <li>หน้าที่แขกยังไม่ได้เข้าร่วมงาน บอกชัดว่ายังไม่ได้เข้าร่วม และพาไปลงทะเบียน</li>
+          <li>งานขอข้อมูลโปรไฟล์มาตรฐานเพิ่มได้ (อีเมล / ปีเกิด / เพศ) และถามเฉพาะคนที่ยังไม่มี</li>
+          <li>Events hub ดึงงานจากฐานข้อมูล (แก้ปัญหางาน Nike หายหลังเข้าระบบ)</li>
+          <li><b>ทีมงานเห็นเฉพาะข้อมูลที่งานขอ</b> · อัปเดต design boards และ publish canvas <b>version 61</b></li>
+        </ul>
+      </td></tr>
+    </table>
+  </section>
+</div>
+
+<!-- ======================= PAGE 3: WHAT THE APP DOES ======================= -->
+<div class="page">
+  <section>
+    <h2>ในแอปตอนนี้มีอะไรบ้าง</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>ฝั่งแขก (มือถือ) <span class="tag lime">MVP</span></h3>
+        <ul>
+          <li><b>CAPTURES ID</b> — บัญชีเดียวทุกงาน สมัครด้วยเบอร์โทร + รหัส · แก้โปรไฟล์ เปลี่ยนเบอร์ ลบบัญชีได้</li>
+          <li><b>Events hub</b> — “งานของฉัน” และ “งานที่เปิดให้เข้าร่วม”</li>
+          <li><b>ลงทะเบียน + บัตร (Move Pass)</b> — หน้า landing → คำถามของงาน → ยินยอม → ได้บัตร QR · สมาชิกเดิมเข้าร่วมงานใหม่ได้เร็ว (quick join)</li>
+          <li><b>ตู้ Captures</b> — ยื่น QR ให้กล้องตู้ → ถ่าย → รูปเข้ามือถือ · ไม่มีบัตรก็พิมพ์เบอร์ที่ตู้แล้วรับรูปภายหลังได้</li>
+          <li><b>แต้ม + คูปอง</b> — ได้แต้มจากการถ่ายที่ตู้ → แลกคูปอง → ได้โค้ด 6 ตัวอักษร</li>
+          <li><b>โปรไฟล์</b> — ข้อมูลที่ลงทะเบียน รูป แต้ม · จัดการแต่ละงาน (เห็นว่าแบรนด์ได้ข้อมูลอะไร, ปิดข่าวสาร, ออกจากงาน)</li>
+          <li>ไทย | English ทุกหน้า</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ฝั่งทีมงาน (admin) <span class="tag lime">MVP</span></h3>
+        <ul>
+          <li><b>เข้าระบบ</b> ด้วยอีเมลงาน + รหัส · staff ของ CAPTURES เห็นทุกงาน · ทีมแบรนด์เห็นเฉพาะงานตัวเอง</li>
+          <li><b>Event hub</b> — สร้าง / แก้ / ลบงาน</li>
+          <li><b>Users</b> — แขกทั้งหมด (A1) และทีมงาน (A3) · เฉพาะ staff CAPTURES</li>
+          <li><b>Set up</b> — ตั้งค่างานและธีม, หน้า landing, คำถามลงทะเบียน + ข้อมูลโปรไฟล์ที่ขอ, ตั้งค่า Capture, แต้มและคูปอง</li>
+          <li><b>Event day</b> — รอบถ่ายที่ตู้, เช็กโค้ดคูปอง</li>
+          <li><b>Results</b> — โปรไฟล์แขก, รายงาน, รูปทั้งหมด, export รายชื่อ</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ตู้ CAPTURES (Booth API)</h3>
+        <ul>
+          <li>ตู้เรียก 3 ขั้น: ระบุตัวแขก → ส่งรูป → จบรอบ</li>
+          <li>ส่งซ้ำไม่เกิดรูปซ้ำหรือแต้มซ้ำ (ยึด session ID)</li>
+          <li>แต้มเข้าครั้งเดียวต่อรอบถ่าย</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Phase 2 <span class="tag">Coming soon</span></h3>
+        <ul>
+          <li>03 Play — เกมออฟไลน์ที่บูธ + quiz + สแกน QR ของ staff</li>
+          <li>05 Game — มินิเกม 4 แบบบนมือถือ + อันดับ + จอใหญ่</li>
+          <li>AI photo + video จากตู้</li>
+          <li>Live Gallery — แขกส่งรูปขึ้นจอ ทีมงานคัดก่อน</li>
+        </ul>
+        <p class="note">สร้างไว้แล้วในโค้ด เปิดด้วย <code>PHASE2=on</code> ใน <code>web/.env</code> · ไม่ได้ลบอะไรทิ้ง</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>กฎสำคัญที่แอปทำตามแล้ว</h2>
+    <div class="card">
+      <ul>
+        <li>คนหนึ่งมี CAPTURES ID เดียว โปรไฟล์กลางใช้ร่วมกันทุกงาน · ข้อมูลของแต่ละงานไม่ข้ามไปงานอื่น</li>
+        <li>แบรนด์เห็นข้อมูลแขกเฉพาะคนที่ยินยอมแชร์ และ <b>เห็นเฉพาะช่องที่งานนั้นขอ</b> (ชื่อเล่น + เบอร์เสมอ, อีเมล / ปีเกิด / เพศ ถ้างานขอ)</li>
+        <li>QR ของบัตรไม่มีข้อมูลส่วนตัว · ลงทะเบียนซ้ำได้บัตรใบเดิม</li>
+        <li>การยอมรับนโยบายความเป็นส่วนตัวกับการรับข่าวสาร แยกกันและมีเวอร์ชัน</li>
+        <li>แต้มและคูปองเป็นของแต่ละงาน ไม่ข้ามงาน · แลกแล้วหักแต้มและได้โค้ดใช้ครั้งเดียวในขั้นเดียว</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= PAGE 4: HOW TO + WHERE + OPEN ======================= -->
+<div>
+  <section>
+    <h2>เปิดและทดสอบอย่างไร</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>เปิดแอป</h3>
+        <ul>
+          <li>ดับเบิลคลิก <code>Open Web App.bat</code> (ครั้งแรกรัน <code>web/db/Create Database.bat</code> ก่อนหนึ่งครั้ง)</li>
+          <li>เปิด http://localhost:3000 · หน้าแรกมีปุ่ม Reset demo และ Start fresh</li>
+          <li>แขก: เบอร์ใดก็ได้ + รหัส 123456</li>
+          <li>ทีมงาน: <code>/admin/sign-in</code> · <code>krit@captures.co</code> (staff CAPTURES) หรือ <code>fah.j@nike.example</code> (ทีม Nike) + รหัส 123456</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ชุดตรวจอัตโนมัติ</h3>
+        <ul>
+          <li><code>test-mvp.py</code> — กฎและหน้าจอของ MVP</li>
+          <li><code>check-routes.py</code> — ทุกหน้า: error และล้นจอด้านข้าง</li>
+          <li><code>mobile-check.py</code> — ทุกหน้าแขกบนมือถือ 4 ขนาด</li>
+          <li><code>walk-new-guest.py</code> — สมัครใหม่ → บัตร → แต้ม</li>
+          <li><code>test-all.py</code>, <code>test-games.py</code> — Phase 2 (ต้องเปิด <code>PHASE2=on</code>)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>เอกสารและ design อยู่ที่ไหน</h2>
+    <table>
+      <tr><td style="width:38%"><b>Design canvas</b> (ต้นฉบับหน้าตา)</td><td>claude.ai/artifact/CRdz26hJ5m61CE7ZSWkgXQ · version 61</td></tr>
+      <tr><td><code>docs/product.md</code></td><td>ภาพรวมสินค้า กฎ และข้อมูลตัวอย่าง</td></tr>
+      <tr><td><code>docs/data-model.md</code></td><td>โครงสร้างข้อมูล: โปรไฟล์กลาง vs ข้อมูลของงาน และใครเห็นอะไร</td></tr>
+      <tr><td><code>docs/decisions.md</code></td><td>ทุกเรื่องที่ตัดสินใจแล้ว พร้อมวันที่</td></tr>
+      <tr><td><code>docs/screens.md</code></td><td>รายการ design boards ทั้งหมด</td></tr>
+      <tr><td><code>docs/market-positioning-draft.md</code></td><td>ร่าง market analysis (ยังเป็นร่าง)</td></tr>
+      <tr><td><code>docs/test-report-2026-10-27.md</code></td><td>รายงานการทดสอบรอบใหญ่</td></tr>
+      <tr><td><code>web/</code></td><td>ตัวแอป · วิธีสร้างหน้าจออยู่ใน <code>web/BUILD-NOTES.md</code></td></tr>
+      <tr><td><code>archive/</code></td><td>หน้าจอและเอกสารที่เลิกใช้ เก็บไว้ ไม่ได้ลบ</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>ยังไม่ได้ทำ / รอตัดสินใจ</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>ต้องมีก่อนใช้กับงานจริง</h3>
+        <ul>
+          <li>เลือก hosting และเอาแอป + ฐานข้อมูลขึ้น online (ข้อมูลแขกต้องเก็บในไทย)</li>
+          <li>ผู้ให้บริการ SMS ในไทยสำหรับรหัสเข้าระบบ</li>
+          <li>ต่อซอฟต์แวร์ตู้ CAPTURES ตัวจริงเข้า Booth API</li>
+          <li>ที่เก็บไฟล์รูปจากตู้</li>
+          <li>ส่งอีเมลเชิญทีมงาน</li>
+          <li>ส่งข้อมูลเข้า CRM / LINE OA ของแบรนด์</li>
+          <li>ตรวจทางกฎหมาย: นโยบายความเป็นส่วนตัวและการแชร์ข้อมูลให้แบรนด์ · การเก็บและลบข้อมูล</li>
+          <li>โดเมน <code>captures.id</code> (ยังไม่ได้เช็ก)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>เรื่องเล็กที่ค้างอยู่</h3>
+        <ul>
+          <li>Board R4 ยังแสดงเส้นทางแบบ Phase 2 และคำตอบ quiz</li>
+          <li>ยังไม่มี design board ของหน้า “ยังไม่ได้เข้าร่วมงาน” และหน้า A3 Team</li>
+          <li>PDF สำหรับลูกค้า (client-brief, phase1-map, features-summary) ยังเป็นเส้นทางแบบเก่า</li>
+          <li>ฐานข้อมูลตัวอย่างมีข้อมูลที่เหลือจากการทดสอบ</li>
+          <li>ยืนยันว่าตู้เป็นคนสร้างรูป AI (Phase 2) · เลือกผู้ให้บริการ AI</li>
+          <li>ให้ staff ลบแขกได้หรือไม่</li>
+          <li>หน้าโปรโมชัน (M1/M2) ยังระงับไว้ รอ Krit ตัดสินใจ</li>
+          <li>งาน design boards วันที่ 11 พ.ย. (canvas v61) ยังไม่ได้ commit</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>
