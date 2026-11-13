@@ -125,7 +125,7 @@ export default function Cover() {
           <div style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left' }}><Poster /></div>
         </div>
       </div>
-      <span style={{ fontSize: 13, color: '#5A5654' }}>Cover · 1600 × 900 · scaled to fit · <Link href="/" style={{ color: '#231F20' }}>All screens</Link></span>
+      <span style={{ fontSize: 13, color: '#5A5654' }}>Cover · 1600 × 900 · scaled to fit · <Link href="/admin/project" style={{ color: '#231F20' }}>All screens</Link></span>
     </main>
   );
 }

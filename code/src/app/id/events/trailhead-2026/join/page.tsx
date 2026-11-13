@@ -44,7 +44,6 @@ export default function QuickJoin() {
         {step === 1 && (
           <StepBody>
             <Title>{t('ข้อมูลที่จะแชร์ให้งานนี้')}</Title>
-            <Lead muted>{t('จาก CAPTURES ID ของคุณ — ไม่ต้องกรอกใหม่ งานเป็นคนเลือกว่าขอช่องไหน')}</Lead>
             <Panel pad="6px 16px 8px" gap={0}>
               <GrantRow first label={t('ชื่อเล่น')} sub={m.nickname || '—'} yes />
               <GrantRow label={t('เบอร์มือถือ')} sub={maskPhone(m.phone)} yes />

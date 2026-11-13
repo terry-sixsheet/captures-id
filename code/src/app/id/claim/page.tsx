@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Btn, ConsentRow, Icon, Main, Media, Note, Phone } from '@/components/guest/ui';
 import { fill } from '@/data/id-screens';
+import { CodeProblem, ResendCode, resendAt } from '@/components/guest/CodeHelp';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -31,13 +32,19 @@ export default function ClaimPhotos() {
   const [mkt, setMkt] = useState(false);
   const [already, setAlready] = useState(false);
   const [devCode, setDevCode] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState(''); // '' | code | locked | too_many
+  const [nextAt, setNextAt] = useState(0);
 
   // the SMS code proves the number; the server then moves the held photos + points into that CAPTURES ID (or asks to create one)
-  const sendCode = async () => { setCode(''); const r = await act({ type: 'auth.request', phone: BOOTH_PHONE, purpose: 'claim' }); setDevCode(r.devCode ?? ''); setStep(2); };
+  const sendCode = async () => {
+    setCode('');
+    const r = await act({ type: 'auth.request', phone: BOOTH_PHONE, purpose: 'claim' });
+    if (!r.ok) { setWrong(r.error ?? 'code'); return; }
+    setWrong(''); setDevCode(r.devCode ?? ''); setNextAt(resendAt(r.resendIn)); setStep(2);
+  };
   const verify = async () => {
     const r = await act({ type: 'claim.verify', phone: BOOTH_PHONE, code });
-    if (!r.ok) { setWrong(true); return; }
+    if (!r.ok) { setWrong(r.error ?? 'code'); return; }
     if (r.exists) { setAlready(!!r.already); setStep(4); } else setStep(3);
   };
   const finishNew = async () => {
@@ -71,10 +78,10 @@ export default function ClaimPhotos() {
         {step === 2 && (
           <StepBody>
             <Title>{t('ใส่รหัสจาก SMS')}</Title>
-            <Lead muted>{t('ส่งไปที่ 081-•••-4821 · ส่งใหม่ได้ใน 0:42')}</Lead>
-            <OtpInput code={code} onChange={(v) => { setCode(v); setWrong(false); }} />
+            <Lead muted>{t('ส่งไปที่ 081-•••-4821', 'Sent to 081-•••-4821')} · <ResendCode at={wrong === 'locked' ? 0 : nextAt} onResend={sendCode} /></Lead>
+            <OtpInput code={code} onChange={(v) => { setCode(v); if (wrong === 'code') setWrong(''); }} />
             {devCode && <Note icon="chat">{t(`รหัสทดสอบ: ${devCode} (ยังไม่ส่ง SMS จริง)`, `Test code: ${devCode} (no real SMS yet)`)}</Note>}
-            {wrong && <Note icon="warn">{t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again')}</Note>}
+            <CodeProblem error={wrong} />
             <Panel pad="12px 16px" gap={6}>
               <span style={sx('font-size: 14px; color: var(--muted)')}>{t('เบอร์นี้มี CAPTURES ID แล้ว → รูปและแต้มเข้าบัญชีเลย (ข้ามขั้น 3)')}</span>
               <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ยังไม่มี → ขั้นถัดไปสร้างบัญชีสั้นๆ')}</span>

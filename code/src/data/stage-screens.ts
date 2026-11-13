@@ -101,7 +101,7 @@ export const SHOES = ['Pegasus', 'Vomero', 'Metcon', 'Air Max', 'Dunk', 'Air For
 export const COUPON_EXTRA: Record<string, { descTh: string; descEn: string; limitTh: string; limitEn: string; perPerson: number }> = {
   c20: { descTh: 'ใช้ที่ร้าน Nike Store สยาม หรือใส่โค้ดตอนสั่งบน nike.com/th', descEn: 'Use it at Nike Store Siam, or enter the code when you order on nike.com/th', limitTh: '1 โค้ดต่อคน · สินค้าราคาเต็ม', limitEn: '1 code per person · Full-price items', perPerson: 1 },
   tote: { descTh: 'แสดงโค้ดให้ทีมงานที่ Register Booth เพื่อรับถุงผ้า', descEn: 'Show the code to staff at the Register Booth to collect your tote', limitTh: '1 โค้ดต่อคน · ของมีจำนวนจำกัด', limitEn: '1 code per person · While stocks last', perPerson: 1 },
-  drink: { descTh: 'แสดงโค้ดให้ทีมงานที่ Play Booth เพื่อรับเครื่องดื่ม', descEn: 'Show the code to staff at the Play Booth to collect your drink', limitTh: 'แลกได้หลายครั้ง · ของมีจำนวนจำกัด', limitEn: 'Redeem more than once · While stocks last', perPerson: 99 },
+  drink: { descTh: 'แสดงโค้ดให้ทีมงานที่ Register Booth เพื่อรับเครื่องดื่ม', descEn: 'Show the code to staff at the Register Booth to collect your drink', limitTh: 'แลกได้หลายครั้ง · ของมีจำนวนจำกัด', limitEn: 'Redeem more than once · While stocks last', perPerson: 99 },
   tee: { descTh: 'แสดงโค้ดให้ทีมงานที่ Register Booth เพื่อรับเสื้อ เลือกไซซ์ได้ที่บูธ', descEn: 'Show the code to staff at the Register Booth to collect your tee — pick your size there', limitTh: '1 โค้ดต่อคน · ของมีจำนวนจำกัด', limitEn: '1 code per person · While stocks last', perPerson: 1 },
 };
 export const COUPON_VALID_TH = '30 พ.ย. 2569';

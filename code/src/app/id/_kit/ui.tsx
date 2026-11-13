@@ -94,11 +94,11 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
 }
 
 /** A field a brand receives / does not receive (H5 step 1, H7). */
-export function GrantRow({ label, sub, yes, first }: { label: ReactNode; sub: ReactNode; yes: boolean; first?: boolean }) {
+export function GrantRow({ label, sub, yes, first }: { label: ReactNode; sub?: ReactNode; yes: boolean; first?: boolean }) {
   const { t } = useLang();
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: first ? undefined : '1px solid var(--line)', fontSize: 15 }}>
-      <span style={sx('display: flex; flex-direction: column; min-width: 0')}><span>{label}</span><span style={sx('font-size: 13px; color: var(--muted)')}>{sub}</span></span>
+      <span style={sx('display: flex; flex-direction: column; min-width: 0')}><span>{label}</span>{sub && <span style={sx('font-size: 13px; color: var(--muted)')}>{sub}</span>}</span>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: yes ? 'var(--fg)' : 'var(--muted)', whiteSpace: 'nowrap' }}>
         <Icon name={yes ? 'check' : 'x'} size={14} sw={2.4} />{yes ? t('ได้รับ') : t('ไม่ได้รับ')}
       </span>

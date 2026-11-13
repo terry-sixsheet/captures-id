@@ -58,7 +58,8 @@ export default function Profile() {
   const form = formOf(demo.journey[slug], slug);
   const answers = (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {};
   const done = stagesDone(demo, slug);
-  const count = Object.values(done).filter(Boolean).length;
+  const onStages = STAGES.filter((st) => stageOn(demo, slug, st.code)); // the MVP has 4 stages on
+  const count = onStages.filter((st) => (done as Record<string, boolean>)[st.key]).length;
   const quiz = quizOf(demo.journey[slug]);
   const mt = moveTypeOf(demo, quiz);
   const pts = demo.points[slug] ?? 0;
@@ -102,16 +103,12 @@ export default function Profile() {
           right={<Link href="/id/me/edit" style={sx('display: inline-flex; align-items: center; gap: 4px; color: var(--fg-2); min-height: 44px; min-width: 44px; justify-content: flex-end')}>{t('แก้ไข')}<Icon name="chev" size={13} /></Link>}>
           <Line k={t('ชื่อเล่น')} v={demo.member.nickname} />
           <Line k={t('เบอร์มือถือ')} v={maskPhone(demo.member.phone)} />
-          <span style={sx('font-size: 13px; color: var(--muted); padding-top: 6px')}>
-            {j.shareWithBrand ? t('ใช้กับทุกงาน · Nike เห็นเพราะคุณยินยอมแชร์ (v3.0)') : t('ใช้กับทุกงาน · Nike ไม่เห็น เพราะคุณไม่ได้ยินยอมแชร์', 'Used at every event · Nike can’t see it because you didn’t agree to share')}
-          </span>
         </Box>
 
         <Box title={t('ข้อมูลงานนี้')} right={<span style={sx('display: inline-flex; align-items: center; gap: 4px')}><Icon name="lock" size={13} />{t('แก้ไขไม่ได้')}</span>}>
           <Line k="Move Pass" v={j.passNo} />
           {form.map((q) => <Line key={q.id} k={lang === 'en' ? q.en || q.th : q.th} v={answerText(q, answers[q.id], lang === 'en')} />)}
           {reg.distance && <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`)} />}
-          <span style={sx('font-size: 13px; color: var(--muted); padding-top: 6px')}>{t('ข้อมูลผิด? แจ้งทีมงานที่ Register Booth')}</span>
         </Box>
 
         <Link href={ev('/points', slug)} className="nike" style={sx('background: var(--bg); color: var(--fg); border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none')}>
@@ -122,7 +119,7 @@ export default function Profile() {
           <span style={sx('min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500')}>{t('แลกคูปอง')}<Icon name="chev" size={14} /></span>
         </Link>
 
-        <Box title={t('ผลจากแต่ละ Quest')} right={t(`${count} จาก ${STAGES.length} สเตจ`, `${count} of ${STAGES.length} stages`)} pad="12px 16px 6px">
+        <Box title={t('ผลจากแต่ละ Quest')} right={t(`${count} จาก ${onStages.length} สเตจ`, `${count} of ${onStages.length} stages`)} pad="12px 16px 6px">
           {stageOn(demo, slug, '03') && <Result code="03" name="Play" done={done.play}
             value={done.play ? <><Hl>{mt.type}</Hl> {mt.pct}%</> : notYet}
             detail={done.play ? t(`Touch Reaction 32 ครั้ง · Quiz 4 ข้อ: ${quizBits} …`, `Touch Reaction 32 taps · 4-question quiz: ${quizBits} …`) : t('Play Booth · Quiz 4 ข้อ')}

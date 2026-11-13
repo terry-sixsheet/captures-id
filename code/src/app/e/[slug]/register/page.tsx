@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { CapturesLogo, Chip, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
+import { CapturesLogo, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
 import { DISTANCES, maskPhone, nowHM } from '@/data/event-screens';
 import { formOf, missingAnswers, type Answers, type FormQuestion, profileAskOf, validBirthYear, validEmail } from '@/data/form';
 import { eventBySlug } from '@/data/sample';
 import { draftOk, draftPatch, ProfileAsk, profileNeed, sharedFields, useProfileDraft } from '@/components/guest/ProfileAsk';
+import { CodeProblem, mmss, resendAt, useSecondsLeft } from '@/components/guest/CodeHelp';
 import { useDemo, type DemoState } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -139,7 +140,9 @@ export default function Register() {
   const [phone, setPhone] = useState(demo.signedIn ? demo.member.phone : '');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState(''); // '' | code | locked | too_many
+  const [nextAt, setNextAt] = useState(0); // when a new code may be sent
+  const wait = useSecondsLeft(wrong === 'locked' ? 0 : nextAt);
   const [mode, setMode] = useState<'welcome' | 'create'>('welcome');
   const [nick, setNick] = useState('');
   const [email, setEmail] = useState('');
@@ -175,11 +178,15 @@ export default function Register() {
   const back = () => setStep((s) => Math.max(1, s - 1));
 
   // already signed in → straight to "welcome back"; otherwise the SMS code decides: known number signs in, new number creates a CAPTURES ID
-  const sendCode = async () => { const r = await act({ type: 'auth.request', phone }); setDevCode(r.devCode ?? ''); };
+  const sendCode = async () => {
+    const r = await act({ type: 'auth.request', phone });
+    if (!r.ok) { setWrong(r.error ?? 'code'); return; }
+    setWrong(''); setCode(''); setDevCode(r.devCode ?? ''); setNextAt(resendAt(r.resendIn));
+  };
   const afterSignIn = async () => {
     if (demo.signedIn) { setMode('welcome'); next(); return; }
     const r = await act({ type: 'auth.verify', phone, code });
-    if (!r.ok) { setWrong(true); return; }
+    if (!r.ok) { setWrong(r.error ?? 'code'); return; }
     setMode(r.exists ? 'welcome' : 'create');
     next();
   };
@@ -215,7 +222,6 @@ export default function Register() {
         {step === 1 && (
           <Step>
             <Title>Let’s get <Hl>moving.</Hl></Title>
-            <p style={sx('margin: 0; font-size: 16px; color: var(--fg-2)')}>{t('เข้าร่วมด้วย CAPTURES ID — มีบัญชีแล้ว ข้อมูลกลางกรอกให้เลย ตอบแค่คำถามของงานนี้')}</p>
             <div style={sx('display: flex; justify-content: center; padding: 6px 0 4px')}>
               <div className="nike" style={sx('width: 230px; background: var(--bg); color: var(--fg); border-radius: 24px; padding: 16px; transform: rotate(-4deg); box-shadow: var(--lift); display: flex; flex-direction: column; gap: 10px')}>
                 <div style={sx('display: flex; justify-content: space-between; align-items: center')}><NikeLogo size={25} /><span style={sx('font-size: 13px; color: var(--muted)')}>Move Pass</span></div>
@@ -231,11 +237,8 @@ export default function Register() {
                 </div>
               </div>
             </div>
-            <div style={sx('display: flex; flex-wrap: wrap; gap: 6px; justify-content: center')}>
-              <Chip>{t('ไม่ถึง 1 นาที')}</Chip><Chip>{t('QR ไม่มีข้อมูลส่วนตัว')}</Chip>
-            </div>
             {already && (
-              <Note icon="pass">{t(`คุณเข้าร่วมงานนี้แล้ว (${already.passNo}) — ทำต่อจะได้ Move Pass ใบเดิม ไม่มีการสร้างบัตรใบที่สอง`, `You've already joined (${already.passNo}) — carrying on keeps the same Move Pass; no second pass is made`)}</Note>
+              <Note icon="pass">{t(`คุณเข้าร่วมงานนี้แล้ว (${already.passNo}) — ได้ Move Pass ใบเดิม`, `You've already joined (${already.passNo}) — same Move Pass`)}</Note>
             )}
             <Nav onNext={next} next="Let’s go" />
           </Step>
@@ -256,12 +259,12 @@ export default function Register() {
                 <div style={sx('display: flex; flex-direction: column; gap: 6px')}>
                   <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 8px')}>
                     <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('รหัส 6 หลักจาก SMS')}</span>
-                    <button type="button" onClick={sendCode} disabled={!phoneOk} style={sx('min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer')}>{devCode ? t('ส่งรหัสอีกครั้ง', 'Send again') : t('ส่งรหัส')}</button>
+                    <button type="button" onClick={sendCode} disabled={!phoneOk || (!!devCode && wait > 0)} style={sx('min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer')}>{!devCode ? t('ส่งรหัส') : wait > 0 ? t(`ส่งใหม่ได้ใน ${mmss(wait)}`, `Resend in ${mmss(wait)}`) : t('ส่งรหัสอีกครั้ง', 'Send again')}</button>
                   </div>
-                  <OtpField value={code} onChange={(v) => { setCode(v); setWrong(false); }} label={t('รหัส 6 หลักจาก SMS')} />
+                  <OtpField value={code} onChange={(v) => { setCode(v); if (wrong === 'code') setWrong(''); }} label={t('รหัส 6 หลักจาก SMS')} />
                 </div>
                 {devCode && <Note icon="chat">{t(`รหัสทดสอบ: ${devCode} (ยังไม่ส่ง SMS จริง)`, `Test code: ${devCode} (no real SMS yet)`)}</Note>}
-                {wrong && <Note icon="warn">{t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again')}</Note>}
+                <CodeProblem error={wrong} />
               </>
             )}
             <Note>{t('เบอร์เดียว ใช้ได้ทุกงานที่ใช้ CAPTURES ID · ยังไม่มีบัญชี? ระบบสร้างให้ในขั้นถัดไป')}</Note>

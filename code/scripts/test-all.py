@@ -6,6 +6,7 @@ Part B (browser): the same flows by clicking the real screens at phone width, pl
 Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-all.py [--api | --ui]"""
 import os, re, sys, time, json
 from playwright.sync_api import sync_playwright
+from thai import thai_first  # the app opens in English; these checks read the Thai copy
 
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')
 E = '/e/nike-move-bkk'
@@ -572,8 +573,8 @@ def wait_acts(pg, fn, n):
 def goto(pg, path):
     pg.goto(BASE + path, wait_until='networkidle'); pg.locator('main').first.wait_for(timeout=10000)
 def reset(pg, fresh=False):
+    pg.context.request.post(BASE + '/api/act', data={'type': 'reset', 'mode': 'fresh' if fresh else 'best'})   # the buttons on /admin/project do the same
     pg.goto(BASE + '/', wait_until='networkidle')
-    wait_act(pg, lambda: pg.get_by_role('button', name='Start fresh (new guest)' if fresh else 'Reset demo (Best)').click())
 def otp(pg, code=CODE):
     pg.locator('input[autocomplete=one-time-code]').first.fill(code)
 
@@ -586,7 +587,7 @@ def staff_page(b, email='krit@captures.co'):
 
 def ui_tests(p):
     print('B · screens in a browser (390×844)')
-    b = p.chromium.launch()
+    b = thai_first(p.chromium.launch())
     ctx = b.new_context(viewport={'width': 390, 'height': 844})
     pg = ctx.new_page(); pg.set_default_navigation_timeout(60000)
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
@@ -774,9 +775,11 @@ def ui_tests(p):
     section('C1 / C2 / C3 / W3 coupons', coupons)
 
     def lang():
-        goto(pg, E + '/pass')
+        goto(pg, '/id/me')   # the switch lives only on My CAPTURES ID since 13 Nov 2026
         pg.get_by_role('button', name='EN').first.click(); pg.wait_for_timeout(300)
-        check('You’re in' in body() or 'Move Pass' in body(), 'ไทย | EN switch changes the copy')
+        goto(pg, E + '/pass')
+        check('You’re in' in body() or 'Move Pass' in body(), 'ไทย | EN switch on My CAPTURES ID changes the copy everywhere')
+        goto(pg, '/id/me')
         pg.get_by_role('button', name='ไทย').first.click(); pg.wait_for_timeout(200)
     section('Thai | EN', lang)
 

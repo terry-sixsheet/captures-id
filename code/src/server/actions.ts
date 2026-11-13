@@ -20,6 +20,14 @@ import { phase2On } from './phase';
 import { extraIsOn, stageIsOn } from '@/lib/phase';
 
 const DEV_CODE = process.env.DEV_OTP_CODE ?? '123456';
+// Sign-in codes, guests (SMS) and team (email) alike (13 Nov 2026): a code lives 10 minutes; asking again within a minute gives back the
+// same code (nothing new is sent); at most CODE_SENDS_PER_HOUR new codes per phone / email per hour; 5 wrong tries kill a code.
+const CODE_TTL_MS = 10 * 60 * 1000;
+const RESEND_S = 60;
+const MAX_TRIES = 5;
+const sendsPerHour = () => Math.max(1, Number(process.env.CODE_SENDS_PER_HOUR) || 5);
+const resendIn = (createdAt: Date) => Math.max(0, RESEND_S - Math.floor((Date.now() - createdAt.getTime()) / 1000));
+const ago = (ms: number) => new Date(Date.now() - ms);
 const digits = (s: string) => s.replace(/\D/g, '');
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const ok = (extra: Partial<ActionResult> = {}): ActionResult => ({ ok: true, ...extra });
@@ -113,16 +121,26 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'auth.request': {
       const phone = digits(a.phone);
       if (phone.length < 9) return fail('phone');
-      await db.otpCode.create({ data: { phone, code: DEV_CODE, purpose: a.purpose ?? 'sign_in', expiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
-      return ok({ devCode: DEV_CODE }); // no SMS is sent yet — the code is shown on screen in dev
+      const purpose = a.purpose ?? 'sign_in';
+      await db.otpCode.deleteMany({ where: { expiresAt: { lt: ago(24 * 3600 * 1000) } } }); // old codes are kept one day, then dropped
+      const fresh = await db.otpCode.findFirst({ where: { phone, purpose, usedAt: null, tries: { lt: MAX_TRIES }, createdAt: { gt: ago(RESEND_S * 1000) } }, orderBy: { createdAt: 'desc' } });
+      if (fresh) return ok({ devCode: fresh.code, resendIn: resendIn(fresh.createdAt) }); // asked again too soon: the same code, no new SMS
+      if (await db.otpCode.count({ where: { phone, createdAt: { gt: ago(3600 * 1000) } } }) >= sendsPerHour()) return fail('too_many');
+      await db.otpCode.create({ data: { phone, code: DEV_CODE, purpose, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
+      return ok({ devCode: DEV_CODE, resendIn: RESEND_S }); // no SMS is sent yet — the code is shown on screen in dev
     }
     case 'auth.verify': {
       const phone = digits(a.phone);
       const purpose = a.purpose ?? 'sign_in';
       let otp = await db.otpCode.findFirst({ where: { phone, purpose, usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
       // dev: the fixed code works even without a request first; a real SMS sender will require the request
-      if (!otp && a.code === DEV_CODE) otp = await db.otpCode.create({ data: { phone, code: DEV_CODE, purpose, expiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
-      if (!otp || otp.code !== a.code) return fail('code');
+      if (!otp && a.code === DEV_CODE) otp = await db.otpCode.create({ data: { phone, code: DEV_CODE, purpose, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
+      if (!otp) return fail('code');
+      if (otp.tries >= MAX_TRIES) return fail('locked'); // too many wrong tries: ask for a new code
+      if (otp.code !== a.code) {
+        const t = await db.otpCode.update({ where: { id: otp.id }, data: { tries: { increment: 1 } } });
+        return fail(t.tries >= MAX_TRIES ? 'locked' : 'code');
+      }
       await db.otpCode.update({ where: { id: otp.id }, data: { usedAt: new Date() } });
       await setTicket(otp.id);
       const member = await db.member.findUnique({ where: { phone } });
@@ -309,13 +327,22 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'staff.request': {
       const email = a.email.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('email');
-      await db.staffCode.create({ data: { email, code: DEV_CODE, expiresAt: new Date(Date.now() + 10 * 60 * 1000) } });
-      return ok({ devCode: DEV_CODE }); // no email is sent yet — the code is shown on screen in dev (same answer for unknown emails)
+      await db.staffCode.deleteMany({ where: { expiresAt: { lt: ago(24 * 3600 * 1000) } } });
+      const fresh = await db.staffCode.findFirst({ where: { email, usedAt: null, tries: { lt: MAX_TRIES }, createdAt: { gt: ago(RESEND_S * 1000) } }, orderBy: { createdAt: 'desc' } });
+      if (fresh) return ok({ devCode: fresh.code, resendIn: resendIn(fresh.createdAt) });
+      if (await db.staffCode.count({ where: { email, createdAt: { gt: ago(3600 * 1000) } } }) >= sendsPerHour()) return fail('too_many');
+      await db.staffCode.create({ data: { email, code: DEV_CODE, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
+      return ok({ devCode: DEV_CODE, resendIn: RESEND_S }); // no email is sent yet — the code is shown on screen in dev (same answer for unknown emails)
     }
     case 'staff.verify': {
       const email = a.email.trim().toLowerCase();
       const c = await db.staffCode.findFirst({ where: { email, usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
-      if (!c || c.code !== a.code) return fail('code');
+      if (!c) return fail('code');
+      if (c.tries >= MAX_TRIES) return fail('locked');
+      if (c.code !== a.code) {
+        const t = await db.staffCode.update({ where: { id: c.id }, data: { tries: { increment: 1 } } });
+        return fail(t.tries >= MAX_TRIES ? 'locked' : 'code');
+      }
       await db.staffCode.update({ where: { id: c.id }, data: { usedAt: new Date() } });
       const s = await db.staff.findUnique({ where: { email } });
       if (!s) return fail('not on the team'); // only people CAPTURES added can sign in

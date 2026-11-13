@@ -65,6 +65,9 @@ model OtpCode {
   createdAt DateTime  @default(now())
   expiresAt DateTime
   usedAt    DateTime?
+  tries     Int       @default(0) // wrong codes typed; the code is dead after 5
+
+  @@index([phone, createdAt])
 }
 
 // ------------------------------------------------------------------ events
@@ -305,4 +308,7 @@ model StaffCode {
   createdAt DateTime  @default(now())
   expiresAt DateTime
   usedAt    DateTime?
+  tries     Int       @default(0) // wrong codes typed; the code is dead after 5
+
+  @@index([email, createdAt])
 }

@@ -7,7 +7,8 @@ import { DocPage, Note } from '@/components/admin/ui';
 const FIELD = 'height: 44px; border: 1px solid #E4E1DA; border-radius: 12px; background: #FFFFFF; padding: 0 14px; font: inherit; font-size: 15px; width: 100%; box-sizing: border-box';
 const BTN = 'height: 44px; border-radius: 999px; background: #231F20; color: #FFFFFF; border: 1px solid #231F20; font-size: 14px; font-weight: 500; cursor: pointer';
 const post = (body: object) => fetch('/api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
-const ERR: Record<string, string> = { email: 'That does not look like an email address.', code: 'That code is not right — check it, or send a new one.', 'not on the team': 'This email is not on a CAPTURES ID team yet. Ask CAPTURES to add you.' };
+const ERR: Record<string, string> = { email: 'That does not look like an email address.', code: 'That code is not right — check it, or send a new one.', 'not on the team': 'This email is not on a CAPTURES ID team yet. Ask CAPTURES to add you.',
+  locked: 'Too many wrong tries — send a new code.', too_many: 'Too many codes for this email — try again within the hour.' };
 
 export default function TeamSignIn() {
   const [email, setEmail] = useState('');

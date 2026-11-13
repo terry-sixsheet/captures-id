@@ -85,7 +85,7 @@ function Rail({ current, me }: { current: string; me: StaffMe | null }) {
           {me.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
         </button>
       )}
-      <Link href="/" aria-label="Home — every screen" title="Home" style={sx('width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; border: 1px solid #E4E1DA; color: #231F20; display: flex; align-items: center; justify-content: center; text-decoration: none')}><Icon name="map" size={16} /></Link>
+      <Link href="/admin/project" aria-label="Project overview — features, journeys, every screen" title="Project overview" style={sx('width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; border: 1px solid #E4E1DA; color: #231F20; display: flex; align-items: center; justify-content: center; text-decoration: none')}><Icon name="map" size={16} /></Link>
     </nav>
   );
 }

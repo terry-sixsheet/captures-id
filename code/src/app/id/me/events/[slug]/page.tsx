@@ -72,18 +72,18 @@ export default function ManageEvent() {
         </div>
 
         <Panel title={b(t('Nike เห็นอะไร'))} pad="14px 16px 8px" gap={0}>
-          <GrantRow label={t('ชื่อเล่น · เบอร์มือถือ')} sub={t('จาก CAPTURES ID')} yes={j.shareWithBrand} />
+          <GrantRow first label={t('ชื่อเล่น · เบอร์มือถือ')} yes={j.shareWithBrand} />
           {PROFILE_FIELDS.map((f) => {
             const asked = asks.includes(f.key); // only what this event asks for in Registration is passed on
-            return <GrantRow key={f.key} label={lang === 'en' ? f.en : f.th} sub={asked ? t('จาก CAPTURES ID') : b(t('Nike ไม่ได้ขอ'))} yes={asked && j.shareWithBrand} />;
+            return <GrantRow key={f.key} label={lang === 'en' ? f.en : f.th} yes={asked && j.shareWithBrand} />;
           })}
-          <GrantRow label={t('คำตอบ · ผลการเล่น · รูป')} sub={t('ของงานนี้เท่านั้น')} yes={j.shareWithBrand} />
+          <GrantRow label={t('คำตอบ · ผลการเล่น · รูป')} yes={j.shareWithBrand} />
         </Panel>
 
         <Panel pad="4px 16px" gap={0}>
           <SwitchRow first title={b(t('รับข่าวสารจาก Nike'))} on={j.marketing} onChange={setMarketing}
-            sub={nike ? t('v2.1 · SMS / LINE · ปิดได้ทุกเมื่อ') : t(`${meta.mktVer} · SMS / อีเมล · ปิดได้ทุกเมื่อ`, `${meta.mktVer} · SMS / email · Turn off any time`)} />
-          {meta.liveGallery && (
+            sub={nike ? t('SMS / LINE', 'SMS / LINE') : t('SMS / อีเมล', 'SMS / email')} />
+          {meta.liveGallery && demo.phase2 && ( /* Live Gallery is phase 2 */
             <SwitchRow title={t('รูปขึ้นจอ Live Gallery')} on={lgOn} onChange={setGallery}
               sub={lgOn ? t('1 รูป · ถอนแล้วทีมงานเอาออกจากรายการทันที') : t('ไม่มีรูปในรายการ · เปิดอีกครั้งแล้วเลือกรูปใหม่ในแท็บ Captures booth', 'No photo in the list · Turn on again and pick a photo in the Captures booth tab')} />
           )}

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { BackHeader, Btn, Icon, Main, Note, Phone } from '@/components/guest/ui';
 import { fill, maskPhone } from '@/data/id-screens';
 import { eventBySlug } from '@/data/sample';
+import { CodeProblem, ResendCode, resendAt } from '@/components/guest/CodeHelp';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
@@ -24,7 +25,8 @@ export default function DeleteId() {
   const [code, setCode] = useState('');
   const [copySent, setCopySent] = useState(false);
   const [devCode, setDevCode] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState(''); // '' | code | locked | too_many
+  const [nextAt, setNextAt] = useState(0);
 
   const names = Object.keys(demo.joined).map((s) => eventBySlug(s).name).join(', ');
   const eventsLine = names === 'Nike Move Bangkok, Kinetic Night Run'
@@ -32,13 +34,18 @@ export default function DeleteId() {
     : t(`ออกจากทุกงาน: ${names || '—'} — บัตร รูป และผลการเล่นถูกลบ`, `Leaves every event: ${names || '—'} — passes, photos and results are deleted`);
   const masked = maskPhone(demo.member.phone);
 
-  const sendCode = async () => { setCode(''); const r = await act({ type: 'auth.request', phone: demo.member.phone, purpose: 'delete' }); setDevCode(r.devCode ?? ''); setStep(2); };
+  const sendCode = async () => {
+    setCode('');
+    const r = await act({ type: 'auth.request', phone: demo.member.phone, purpose: 'delete' });
+    if (!r.ok) { setWrong(r.error ?? 'code'); return; }
+    setWrong(''); setDevCode(r.devCode ?? ''); setNextAt(resendAt(r.resendIn)); setStep(2);
+  };
   // the common profile and every event participation go; the consent record stays without personal data (server)
   const remove = async () => {
     const v = await act({ type: 'auth.verify', phone: demo.member.phone, code, purpose: 'delete' });
-    if (!v.ok) { setWrong(true); return; }
+    if (!v.ok) { setWrong(v.error ?? 'code'); return; }
     const r = await act({ type: 'member.delete' });
-    if (r.ok) setStep(3); else setWrong(true);
+    if (r.ok) setStep(3); else setWrong('code');
   };
 
   return (
@@ -48,7 +55,7 @@ export default function DeleteId() {
         {step === 1 && (
           <StepBody>
             <Title>{t('ลบ CAPTURES ID ของคุณ')}</Title>
-            <Lead muted>{t('ย้อนกลับไม่ได้ — อ่านก่อนว่าอะไรจะหายไป')}</Lead>
+            <Lead muted>{t('ย้อนกลับไม่ได้', 'This cannot be undone')}</Lead>
             <Panel pad="8px 16px" gap={0}>
               <Line first icon="x">{t('ข้อมูลกลาง: ชื่อเล่น เบอร์ อีเมล ปีเกิด เพศ')}</Line>
               <Line icon="x">{eventsLine}</Line>
@@ -59,6 +66,7 @@ export default function DeleteId() {
               <Icon name="download" size={16} />{t('ขอสำเนาข้อมูลก่อนลบ')}
             </button>
             {copySent && <Done>{t('ส่งคำขอแล้ว · สำเนาข้อมูลจะส่งไปที่อีเมลของคุณภายใน 7 วัน', 'Request sent · A copy of your data will be emailed to you within 7 days')}</Done>}
+            {step === 1 && <CodeProblem error={wrong} />}
             <StepActions><Btn onClick={sendCode}>{t('ต่อไป')}</Btn></StepActions>
           </StepBody>
         )}
@@ -66,10 +74,10 @@ export default function DeleteId() {
         {step === 2 && (
           <StepBody>
             <Title>{t('ยืนยันด้วยรหัส SMS')}</Title>
-            <Lead muted>{masked === '081-•••-4821' ? t('ส่งไปที่ 081-•••-4821') : t(`ส่งไปที่ ${masked}`, `Sent to ${masked}`)}</Lead>
-            <OtpInput code={code} onChange={(v) => { setCode(v); setWrong(false); }} />
+            <Lead muted>{t(`ส่งไปที่ ${masked}`, `Sent to ${masked}`)} · <ResendCode at={wrong === 'locked' ? 0 : nextAt} onResend={sendCode} /></Lead>
+            <OtpInput code={code} onChange={(v) => { setCode(v); if (wrong === 'code') setWrong(''); }} />
             {devCode && <Note icon="chat">{t(`รหัสทดสอบ: ${devCode} (ยังไม่ส่ง SMS จริง)`, `Test code: ${devCode} (no real SMS yet)`)}</Note>}
-            {wrong && <Note icon="warn">{t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again')}</Note>}
+            <CodeProblem error={wrong} />
             <StepActions onBack={() => setStep(1)}><Btn onClick={remove} disabled={code.length < 6}>{t('ลบ CAPTURES ID')}</Btn></StepActions>
           </StepBody>
         )}

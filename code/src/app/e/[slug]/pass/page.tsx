@@ -78,7 +78,6 @@ export default function MovePass() {
         <Main pad="12px 20px 16px" gap={14}>
           <Card gap={12}>
             <b style={{ fontSize: 18, fontWeight: 600 }}>{t('ยังไม่มี Move Pass ของงานนี้', 'No Move Pass for this event yet')}</b>
-            <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เข้าร่วมด้วย CAPTURES ID ไม่ถึง 1 นาที แล้วบัตรจะขึ้นที่หน้านี้', 'Join with your CAPTURES ID in under a minute and your pass shows up here')}</span>
             <Btn href={ev('/register', slug)} icon="arrow">Start your move</Btn>
           </Card>
         </Main>

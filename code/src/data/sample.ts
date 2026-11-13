@@ -49,7 +49,7 @@ export const QUIZ: { q: string; a: string; options: { th: string; type: 'Speed' 
 export const COUPONS = [
   { id: 'c20', th: 'ลด 20% Nike Store สยาม', en: '20% off at Nike Store Siam', whereTh: 'ใช้ที่ร้าน หรือ nike.com/th', whereEn: 'In store or on nike.com/th', cost: 80, left: 312, icon: 'bag', prefix: 'NMV20' },
   { id: 'tote', th: 'ถุงผ้า Nike Move', en: 'Nike Move tote bag', whereTh: 'รับที่ Register Booth', whereEn: 'Collect at the Register Booth', cost: 50, left: 120, icon: 'gift', prefix: 'NMV-TOTE' },
-  { id: 'drink', th: 'Gatorade 1 ขวด', en: '1 bottle of Gatorade', whereTh: 'รับที่ Play Booth', whereEn: 'Collect at the Play Booth', cost: 30, left: 410, icon: 'star', prefix: 'NMV-GTRD' },
+  { id: 'drink', th: 'Gatorade 1 ขวด', en: '1 bottle of Gatorade', whereTh: 'รับที่ Register Booth', whereEn: 'Collect at the Register Booth', cost: 30, left: 410, icon: 'star', prefix: 'NMV-GTRD' },
   { id: 'tee', th: 'เสื้อ Nike Run Club', en: 'Nike Run Club tee', whereTh: 'รับที่ Register Booth', whereEn: 'Collect at the Register Booth', cost: 150, left: 40, icon: 'tee', prefix: 'NMV-TEE' },
 ];
 

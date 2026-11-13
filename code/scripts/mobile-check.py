@@ -4,6 +4,7 @@ Writes screenshots of every screen at 360×640 to web/.mobile-shots/ (ignored by
 Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/mobile-check.py [--shots]"""
 import os, re, sys
 from playwright.sync_api import sync_playwright
+from thai import thai_first  # the app opens in English; these checks read the Thai copy
 
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,11 +66,9 @@ AUDIT = r"""
 
 issues_total = 0
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = thai_first(p.chromium.launch())
     ctx = b.new_context()
-    home = ctx.new_page(); home.goto(BASE + '/', wait_until='networkidle')
-    with home.expect_response(lambda r: '/api/act' in r.url): home.get_by_role('button', name='Reset demo (Best)').click()
-    home.close()
+    ctx.request.post(BASE + '/api/act', data={'type': 'reset', 'mode': 'best'})   # same as "Reset demo (Best)" on /admin/project
     if '--shots' in sys.argv: os.makedirs(SHOTS, exist_ok=True)
     for code, r in routes:
         found = {}

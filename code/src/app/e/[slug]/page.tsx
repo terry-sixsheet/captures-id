@@ -1,7 +1,7 @@
 'use client';
 /** P1 — 01 Attract: campaign landing (Nike hero, stage ring, how it works). Design: design/project/P1-Landing.dc.html */
 import Link from 'next/link';
-import { Btn, EB, H1, Hl, Icon, LangSwitch, NikeLogo, Phone, ev } from '@/components/guest/ui';
+import { Btn, EB, H1, Hl, Icon, NikeLogo, Phone, ev } from '@/components/guest/ui';
 import { STAGES, eventBySlug } from '@/data/sample';
 import { stageOn } from '@/data/event-screens';
 import { attractOf } from '@/data/stage-screens';
@@ -55,17 +55,16 @@ export default function Landing() {
   const e = eventBySlug(slug);
   const { demo } = useDemo();
   const head = attractOf(demo.journey[slug]);   // the headline the event team set (J2)
-  const steps: [string, string, string][] = [
-    ['pass', t('รับ Move Pass'), t('ไม่ถึง 1 นาที')],
-    ['camera', t('เล่น · ถ่าย · AI'), t('บูธในงาน + มือถือ')],
-    ['users', t('โปรไฟล์ของคุณ'), t('สรุปที่เล่น + แต้ม')],
+  const steps: [string, string][] = [
+    ['pass', t('รับ Move Pass')],
+    ['camera', demo.phase2 ? t('เล่น · ถ่าย · AI') : t('ถ่ายรูปที่ตู้', 'Photos at the booth')],
+    ['users', t('โปรไฟล์ของคุณ')],
   ];
   return (
     <Phone noLang>
       <div className="nike" style={sx('background: var(--bg); color: var(--fg); border-radius: 0 0 32px 32px; padding: 52px 20px 26px; display: flex; flex-direction: column; gap: 14px; flex: none; position: relative; overflow: hidden')}>
         <header style={sx('display: flex; justify-content: space-between; align-items: center')}>
           <NikeLogo size={47} />
-          <LangSwitch inline />
         </header>
         <div style={sx('position: relative; display: flex; justify-content: center; padding: 2px 0 0')}>
           <StageRing slug={slug} />
@@ -80,11 +79,10 @@ export default function Landing() {
       <main style={sx('flex: 1; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px')}>
         <span style={sx(EB)}>{t('เล่นยังไง')}</span>
         <div style={sx('display: flex; gap: 8px')}>
-          {steps.map(([icon, title, sub]) => (
+          {steps.map(([icon, title]) => (
             <div key={icon} style={sx('flex: 1; min-width: 0; background: var(--surface); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px')}>
               <span style={sx('width: 34px; height: 34px; border-radius: 999px; background: var(--accent); display: flex; align-items: center; justify-content: center')}><Icon name={icon} size={17} sw={2.2} /></span>
               <span style={sx('font-size: 14px; font-weight: 600; line-height: 1.3')}>{title}</span>
-              <span style={sx('font-size: 13px; color: var(--muted); line-height: 1.35')}>{sub}</span>
             </div>
           ))}
         </div>

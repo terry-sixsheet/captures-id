@@ -143,12 +143,11 @@ export function LangSwitch({ inline }: { inline?: boolean }) {
   );
 }
 
-/** A guest screen: phone-width column; brand = Nike theme; noLang hides the floating ไทย | EN pill (when the header has one). */
-export function Phone({ children, brand, noLang, style }: { children: ReactNode; brand?: boolean; noLang?: boolean; style?: CSSProperties }) {
+/** A guest screen: phone-width column; brand = Nike theme. No language pill here any more: ไทย | EN is only on My CAPTURES ID (13 Nov 2026); noLang is kept so old calls still compile. */
+export function Phone({ children, brand, style }: { children: ReactNode; brand?: boolean; noLang?: boolean; style?: CSSProperties }) {
   return (
     <div className="desk-bg">
       <div className={'phone' + (brand ? ' nike' : '')} style={style}>
-        {!noLang && <LangSwitch />}
         {children}
       </div>
     </div>

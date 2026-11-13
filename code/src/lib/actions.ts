@@ -93,6 +93,8 @@ export type ActionResult = {
   error?: string;
   /** auth.request: the code to type (dev only — no SMS is sent) */
   devCode?: string;
+  /** auth.request / staff.request: seconds before a new code can be sent (asking sooner gives back the same code) */
+  resendIn?: number;
   /** auth.verify / claim.verify: does a CAPTURES ID exist for that phone */
   exists?: boolean;
   /** claim.*: were these photos already claimed before */

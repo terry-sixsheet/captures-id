@@ -1,9 +1,10 @@
 """Open every screen route of the local app and report page errors, console errors and sideways overflow.
 Guest + booth routes at 390×844, admin + docs at 1280×900. Needs the dev server on http://localhost:3000 and Python Playwright.
-usage: python web/scripts/check-routes.py [--fresh]   (--fresh: click "Start fresh" first, so every page is seen by a signed-out new guest)"""
+usage: python code/scripts/check-routes.py [--fresh]   (--fresh: sign the guest out first, so every page is seen by a signed-out visitor)"""
 import re, os, sys
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')  # set APP_URL if the app runs on another port
 from playwright.sync_api import sync_playwright
+from thai import thai_first  # the app opens in English; these checks read the Thai copy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, '..', 'src', 'data', 'screens.ts'), encoding='utf-8').read()
@@ -17,22 +18,17 @@ for side_block in re.split(r"\{ name: '", src)[1:]:
         if r == 'E': r = E
         if r == 'A': r = A
         routes.append((code, side, r))
-extra = [('C2q', 'guest', E + '/points/redeem?c=c20'), ('C3q', 'guest', E + '/points/code?code=NMV20-7K2M-Q9'), ('home', 'docs', '/')]
+extra = [('C2q', 'guest', E + '/points/redeem?c=c20'), ('C3q', 'guest', E + '/points/code?code=NMV20-7K2M-Q9'), ('home', 'guest', '/'), ('project', 'docs', '/admin/project')]
 routes += extra
 bad = 0
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = thai_first(p.chromium.launch())
     ctx = b.new_context()
     code = os.environ.get('DEV_OTP_CODE', '123456')               # admin pages are seen signed in as CAPTURES staff (A2)
     ctx.request.post(BASE + '/api/act', data={'type': 'staff.request', 'email': 'krit@captures.co'})
     ctx.request.post(BASE + '/api/act', data={'type': 'staff.verify', 'email': 'krit@captures.co', 'code': code})
     if '--fresh' in sys.argv:
-        home = ctx.new_page()
-        home.goto(BASE + '/', wait_until='networkidle')
-        with home.expect_response(lambda r: '/api/act' in r.url):   # the reset runs on the server; wait for it
-            home.get_by_role('button', name='Start fresh (new guest)').click()
-        home.wait_for_timeout(300)
-        home.close()
+        ctx.request.post(BASE + '/api/act', data={'type': 'auth.signOut'})   # seen as a signed-out visitor; other guests in the database are left alone
     for code, side, r in routes:
         w, h = (390, 844) if side in ('guest', 'booth') else (1280, 900)
         pg = ctx.new_page()

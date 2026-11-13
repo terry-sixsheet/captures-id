@@ -1,8 +1,9 @@
 """The MVP cut (11 Nov 2026, src/lib/phase.ts): with phase 2 off, guests never see or use Play, Game, AI or Live Gallery, the server refuses them,
 and the admin side shows them as "Coming soon". Run it against the app started WITHOUT PHASE2=on; test-all.py and test-games.py need PHASE2=on.
-Needs the app (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python web/scripts/test-mvp.py"""
+Needs the app (APP_URL, default http://localhost:3000) and Python Playwright.   usage: python code/scripts/test-mvp.py"""
 import os, sys, time
 from playwright.sync_api import sync_playwright
+from thai import thai_first  # the app opens in English; these checks read the Thai copy
 
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')
 NIKE = 'nike-move-bkk'
@@ -47,6 +48,22 @@ with sync_playwright() as p:
     rules1 = {r['stage']: r for r in guest.get('/api/state').json()['pointRules'][NIKE]}
     check(r['ok'] and rules1.get('03') == rules0.get('03') and rules1.get('05') == rules0.get('05'), 'Point rules: saving Captures leaves the phase 2 rules as they were')
 
+    # ---- sign-in codes (13 Nov 2026): asking again within a minute gives back the same code; 5 wrong tries kill a code
+    print('A2 · sign-in codes')
+    cp = '06' + str(int(time.time()))[-8:]
+    c1 = p.request.new_context(base_url=BASE)
+    r1 = act(c1, type='auth.request', phone=cp); r2 = act(c1, type='auth.request', phone=cp)
+    check(r1['ok'] and r1.get('resendIn') == 60 and r2['ok'] and 0 < r2.get('resendIn', 0) <= 60, 'Code: asking again within a minute gives the same code and says when a new one can be sent')
+    errs = [act(c1, type='auth.verify', phone=cp, code='000000').get('error') for _ in range(5)]
+    check(errs == ['code'] * 4 + ['locked'], f'Code: 4 wrong tries say "wrong", the 5th locks the code ({errs})')
+    check(act(c1, type='auth.verify', phone=cp, code=CODE).get('error') == 'locked', 'Code: a locked code is refused even when it is right')
+    r3 = act(c1, type='auth.request', phone=cp)
+    check(r3['ok'] and r3.get('resendIn') == 60 and act(c1, type='auth.verify', phone=cp, code=CODE)['ok'], 'Code: a new code can be asked for at once after a lock, and it works')
+    se = f'nobody{cp}@example.com'
+    act(c1, type='staff.request', email=se)
+    serrs = [act(c1, type='staff.verify', email=se, code='000000').get('error') for _ in range(5)]
+    check(serrs[-1] == 'locked', 'Team sign-in: 5 wrong tries lock the code too')
+
     # ---- R1: the standard profile fields an event asks for (nickname + phone are always there)
     r = act(staff, type='admin.profileAsk.save', slug=NIKE, fields=['birthYear', 'email', 'nonsense'])
     check(r['ok'] and guest.get('/api/state').json()['journey'][NIKE].get('profileAsk') == ['email', 'birthYear'], 'R1: the event asks for email + birth year (an unknown field is dropped)')
@@ -84,7 +101,7 @@ with sync_playwright() as p:
     check('birth_year' not in staff.get(f'/api/admin/export?event={NIKE}&kind=guests').text().splitlines()[0], 'R1: switched off again — back to nickname + phone only')
     act(new, type='auth.request', phone=ph, purpose='delete'); act(new, type='auth.verify', phone=ph, code=CODE, purpose='delete'); act(new, type='member.delete')
 
-    b = p.chromium.launch()
+    b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')
     pg = b.new_page(viewport={'width': 390, 'height': 844})
     pg.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in guest.storage_state()['cookies']])
@@ -182,6 +199,17 @@ with sync_playwright() as p:
     ad.wait_for_timeout(300)
     check(guest.get('/api/state').json()['journey'][NIKE].get('profileAsk') == [], 'R1: switched back off')
     act(old, type='auth.request', phone=ph3, purpose='delete'); act(old, type='auth.verify', phone=ph3, code=CODE, purpose='delete'); act(old, type='member.delete')
+    print('F · language')
+    en = p.chromium.launch().new_page(viewport={'width': 390, 'height': 844})   # a plain browser: no Thai set by the test helper
+    en.goto(BASE + '/', wait_until='networkidle'); en.wait_for_timeout(400)
+    check('Events' in en.locator('h1').first.inner_text() and en.get_by_role('button', name='EN').count() == 0, 'The app opens in English; the hub has no language switch')
+    en.goto(BASE + '/id/me', wait_until='networkidle'); en.wait_for_timeout(400)
+    check(en.get_by_role('button', name='ไทย').count() == 1, 'My CAPTURES ID has the ไทย | EN switch')
+    en.get_by_role('button', name='ไทย').click(); en.wait_for_timeout(300)
+    en.goto(BASE + '/', wait_until='networkidle'); en.wait_for_timeout(400)
+    check('งานทั้งหมด' in en.locator('h1').first.inner_text() or 'สวัสดี' in en.locator('h1').first.inner_text(), 'Picking ไทย there changes the hub too')
+    en.context.browser.close()
+
     print('E · events hub: which events show')
     def hub_links(page):
         page.goto(BASE + '/id', wait_until='networkidle'); page.wait_for_timeout(400)

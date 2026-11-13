@@ -94,7 +94,7 @@ export default function CapturesBooth() {
           <span style={sx('flex: 1; display: flex; flex-direction: column')}>
             <span style={sx('font-size: 13px; color: var(--muted)')}>{t('แต้มของงานนี้', 'Your points at this event')}</span>
             <span style={sx('font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15')}>{pts} <span style={sx('font-size: 15px; font-weight: 500')}>{t('แต้ม')}</span></span>
-            <span style={sx('font-size: 13px; color: var(--fg-2)')}>{t(`+${rule.points} แต้มทุกรอบที่ถ่าย · ถ่ายแล้ว ${sessions} จาก ${rule.max} รอบ`, `+${rule.points} points every session · ${sessions} of ${rule.max} sessions done`)}</span>
+            <span style={sx('font-size: 13px; color: var(--fg-2)')}>{t(`ถ่ายแล้ว ${sessions}/${rule.max} รอบ`, `${sessions}/${rule.max} sessions`)}</span>
           </span>
           <Icon name="chev" size={16} />
         </Link>
@@ -102,7 +102,6 @@ export default function CapturesBooth() {
         <section aria-label={t('ใช้ตู้ยังไง', 'How the booth works')} style={sx('background: var(--surface); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px')}>
           <BoothArt />
           <b style={sx('font-size: 18px; font-weight: 600; text-align: center')}>{t('ยื่น QR ให้กล้องตู้สแกน', 'Show your QR to the booth camera')}</b>
-          <span style={sx('font-size: 14px; color: var(--fg-2); text-align: center')}>{t('ตู้จำคุณได้เอง ถ่ายเสร็จ รูปส่งมาที่หน้านี้ ไม่ต้องกรอกอะไร', 'The booth knows it’s you. Your photos land on this page — nothing to type')}</span>
           <div style={sx('display: flex; align-items: center; gap: 14px; background: var(--bg); border-radius: 20px; padding: 12px')}>
             <QR size={96} pad={4} label={t('QR สำหรับตู้ถ่ายรูป (ตัวอย่าง)')} />
             <span style={sx('display: flex; flex-direction: column; gap: 4px; min-width: 0')}>

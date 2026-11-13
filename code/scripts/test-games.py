@@ -4,6 +4,7 @@ results page leaderboards · K4 booth game · points: +5 per game, max 25 per ev
 Needs the dev server (APP_URL, default http://localhost:3000) and Python Playwright.  usage: python web/scripts/test-games.py"""
 import os, sys, json, time
 from playwright.sync_api import sync_playwright
+from thai import thai_first  # the app opens in English; these checks read the Thai copy
 
 BASE = os.environ.get('APP_URL', 'http://localhost:3000')
 E = BASE + '/e/nike-move-bkk'
@@ -25,9 +26,8 @@ def store(pg):
     return pg.evaluate("fetch('/api/state').then((r) => r.json())")
 
 def reset(pg, fresh=False):
+    pg.context.request.post(BASE + '/api/act', data={'type': 'reset', 'mode': 'fresh' if fresh else 'best'})   # the buttons on /admin/project do the same
     pg.goto(BASE + '/', wait_until='networkidle')
-    with pg.expect_response(lambda r: '/api/act' in r.url):   # the reset runs on the server; wait for it
-        pg.get_by_role('button', name='Start fresh (new guest)' if fresh else 'Reset demo (Best)').click()
     pg.wait_for_timeout(200)
 
 def play_tap(pg, taps):
@@ -97,7 +97,7 @@ def play_memory(pg):
     return pg.locator('main').inner_text()
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = thai_first(p.chromium.launch())
     ctx = b.new_context(viewport={'width': 390, 'height': 844})
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
