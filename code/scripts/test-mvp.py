@@ -149,10 +149,11 @@ with sync_playwright() as p:
     ad.goto(BASE + A, wait_until='networkidle'); ad.get_by_text('Coming soon · phase 2').first.wait_for(timeout=15000)
     side = ad.locator('nav[aria-label="Event workspace"]')
     soon = side.get_by_role('group', name='Coming soon')
-    check([side.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results', 'Coming soon')] == [1, 1, 1, 1], 'Sidebar by function: Set up · Event day · Results, then Coming soon')
+    check([side.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results', 'Coming soon')] == [1, 0, 1, 1], 'Sidebar by function: Set up · Results, then Coming soon (no Event day group in the MVP)')
     check(soon.inner_text().split('\n')[1:] == ['Play (offline)', 'Online game', 'Live Gallery', 'Play Booth staff'] and soon.get_by_role('link').count() == 0 and all(side.get_by_role('link', name=n, exact=True).count() == 0 for n in ['Play setup', 'Play Booth staff', 'Live Gallery', 'Game setup']),
           'Coming soon: Play, Online game, Live Gallery, Play Booth staff — greyed, not links')
-    check(side.get_by_role('link', name='Event settings & theme', exact=True).count() == 1 and side.get_by_role('link', name='Coupon check', exact=True).count() == 1, 'Sidebar: the theme is in "Event settings & theme"; Coupon check is its own item')
+    check(side.get_by_role('link', name='Event settings & theme', exact=True).count() == 1 and side.get_by_role('link', name='Coupon check', exact=True).count() == 0 and side.get_by_role('link', name='Booth sessions', exact=True).count() == 0, 'Sidebar: the theme is in "Event settings & theme"; Booth sessions and Coupon check are gone')
+    check(ad.request.get(BASE + A + '/booths/sessions').status == 404 and ad.request.get(BASE + A + '/points/redemptions').status == 404, 'Booth sessions and Coupon check pages are removed')
     check(side.get_by_role('link', name='Capture setup', exact=True).count() == 1 and side.get_by_role('link', name='Points & coupons', exact=True).count() == 1, 'Sidebar: Captures and Points & coupons work')
     check(ad.locator('main').get_by_text('Coming soon · phase 2').count() == 2, 'Overview: Play and Game stages say "Coming soon"')
     check(ad.get_by_text('Points on · 1 earn rule', exact=True).count() == 1, 'Overview checklist counts only the Captures point rule')

@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting } from '@/components/admin/ui';
-import { MiniMedia, StageNum, useSlug } from '@/app/admin/events/_kit';
+import { StageNum, useSlug } from '@/app/admin/events/_kit';
+import { FrameThumb } from '@/components/FrameMock';
 import { answerText, missingAnswers, type Answers, type FormQuestion } from '@/data/form';
 
 type Consent = { kind: string; version: string; given: boolean; at: string | null };
@@ -13,11 +14,10 @@ type Detail = {
   id: string; shared: boolean; nick: string; contact: string; passNo: string; joinedAt: string; source: string; group: string; zone: string; type: string; done: number; gallery: string; marketing: boolean; last: string;
   points: number; earned: number; spent: number; memberCode: string; email: string; birthYear: string; gender: string; profileAsk: string[]; otherEvents: number;
   platformConsent: { version: string; at: string } | null; consents: Consent[]; answers: { distance: string; freq: string; interests: string[] }; form: FormQuestion[]; raw: Answers; line: boolean;
-  timeline: [string, string, string, string][]; quiz: { q: string; a: string }[]; media: { id: string; kind: string; index: number; gallery: string; frame: string; booth: string }[];
+  timeline: [string, string, string, string][]; quiz: { q: string; a: string }[]; media: { id: string; kind: string; index: number; gallery: string; frame: string; frameKey: string; booth: string }[];
   stages: number; retentionUntil: string | null; pointEntries: { at: string; what: string; points: number }[]; redemptions: { at: string; coupon: string; code: string; used: boolean; cost: number }[];
 };
 const CONSENT_LABEL: Record<string, string> = { share_with_brand: 'Share with the brand', brand_marketing: 'Marketing', display: 'Live Gallery display' };
-const BAND: Record<string, [string, string, string]> = { 'Half 21K': ['#DEFF4C', '#111111', 'HALF 21K'], Speed: ['#111111', '#DEFF4C', 'SPEED'], 'Nike Move': ['#FFFFFF', '#111111', 'NIKE MOVE'] };
 const KIND_LABEL: Record<string, string> = { photo: 'Photo', gif: 'GIF', ai: 'AI', video: 'Video' };
 
 const FIELD = 'height: 36px; border: 1px solid #E4E1DA; border-radius: 10px; background: #FFFFFF; padding: 0 10px; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box';
@@ -176,7 +176,7 @@ export default function Participant360() {
         <Section title="Media" sub={`${p.media.length} asset${p.media.length === 1 ? '' : 's'}${p.retentionUntil ? ` · deleted on ${p.retentionUntil}` : ''}`}>
           {p.media.length ? (
             <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px')}>
-              {p.media.map((m) => <MiniMedia key={m.id} label={`${KIND_LABEL[m.kind] ?? m.kind}${m.gallery === 'approved' ? ' · on screen' : m.gallery === 'sent' ? ' · sent' : ''}`} bg={m.kind === 'photo' ? '#F2F8D9' : m.kind === 'gif' ? '#3D3D44' : '#1F2A44'} band={BAND[m.frame]} ai={m.kind === 'ai' || m.kind === 'video'} />)}
+              {p.media.map((m) => <FrameThumb key={m.id} frameKey={m.frameKey} index={m.index} kind={m.kind} label={`${KIND_LABEL[m.kind] ?? m.kind}${m.gallery === 'approved' ? ' · on screen' : m.gallery === 'sent' ? ' · sent' : ''}`} />)}
             </div>
           ) : <Note>No photos yet — they appear here after a Captures booth session.</Note>}
           <Btn href={ae('/reports/media', slug)}>Open in media gallery</Btn>

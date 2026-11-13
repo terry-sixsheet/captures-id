@@ -61,12 +61,12 @@ export default function AttractSetup() {
         sub="What guests see before they join, and the link to share. Colours and cover are set in Event settings." />
       <HeadlineEditor slug={slug} />
       <Section title="Pages to check" num={2}>
-        {([['Landing (P1)', 'Campaign line · how it works · join / sign-in buttons', `/e/${slug}`], ['LED portal (K1)', 'Headline · register QR', '/booth/attract'], ['Pass card (P3)', 'Logo · group · zone · QR', `/e/${slug}/pass`], ['Help (P8)', 'FAQ · recover my pass', `/e/${slug}/help`]] as [string, string, string][]).map(([t, s, href]) => (
+        {([['Landing (P1)', 'Cover · logo · headline · what’s on · join button', `/e/${slug}`], ['Pass (P3)', 'Logo · pass name · QR · the guest’s answers', `/e/${slug}/pass`], ['Captures booth (P6)', 'Booth event · frames · QR · photos', `/e/${slug}/captures`], ['Help (P8)', 'FAQ · find my pass', `/e/${slug}/help`]] as [string, string, string][]).map(([t, s, href]) => (
           <Setting key={t} label={t} sub={s}><Btn href={href} icon="ext">Open</Btn></Setting>
         ))}
         <Btn href={a('/settings')} icon="ext">Colours & cover — Event settings</Btn>
       </Section>
-      <Section title="Share the landing" sub="The event’s direct link. Put the QR on posters and the LED portal." num={3}>
+      <Section title="Share the landing" sub="The event’s direct link. Put the QR on posters and screens at the venue." num={3}>
         <div style={sx('display: flex; gap: 14px; align-items: center; flex-wrap: wrap')}>
           {svg ? <span style={{ width: 96, height: 96, background: '#FFFFFF', borderRadius: 12, padding: 4, flex: 'none' }} dangerouslySetInnerHTML={{ __html: svg }} /> : <span style={{ width: 96, height: 96, background: '#F5F4EF', borderRadius: 12 }} />}
           <div style={sx('display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 240px')}>

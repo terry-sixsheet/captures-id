@@ -70,14 +70,12 @@ export const GROUPS: Group[] = [
     { code: 'J6', title: '05 Game setup — 4 game types', route: `${A}/journey/game`, design: 'J6-GameSetup' },
   ] },
   { name: 'Admin — booths', side: 'admin', screens: [
-    { code: 'B5', title: 'Capture sessions', route: `${A}/booths/sessions`, design: 'B5-CaptureSessions' },
     { code: 'B6', title: 'Live Gallery review', route: `${A}/booths/live-gallery`, design: 'B6-LiveGallery' },
     { code: 'B7', title: 'Play Booth staff phone', route: `${A}/booths/play-staff`, design: 'B7-PlayBoothStaff' },
   ] },
   { name: 'Admin — points, results, settings', side: 'admin', screens: [
     { code: 'W1', title: 'Points — rules', route: `${A}/points`, design: 'W1-PointRules' },
     { code: 'W2', title: 'Coupons', route: `${A}/points/coupons`, design: 'W2-Coupons' },
-    { code: 'W3', title: 'Coupon check (redemptions)', route: `${A}/points/redemptions`, design: 'W3-Redemptions' },
     { code: 'D1', title: 'Dashboard', route: `${A}/reports`, design: 'D1-EventDashboard' },
     { code: 'D2', title: 'Media gallery', route: `${A}/reports/media`, design: 'D2-MediaGallery' },
     { code: 'D3', title: 'Export center', route: `${A}/reports/export`, design: 'D3-ExportCenter' },

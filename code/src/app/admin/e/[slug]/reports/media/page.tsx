@@ -4,15 +4,14 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
-import { MiniMedia, Status } from '../kit';
+import { Status } from '../kit';
+import { FrameThumb } from '@/components/FrameMock';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 
-type Item = { id: string; kind: string; index: number; booth: string; frame: string; sessionId: string; guest: string; participationId: string | null; passNo: string | null; gallery: string; time: string; url: string };
+type Item = { id: string; kind: string; index: number; booth: string; frame: string; frameKey: string; sessionId: string; guest: string; participationId: string | null; passNo: string | null; gallery: string; time: string; url: string };
 type FilterKey = 'kind' | 'gallery' | 'guest';
 const KIND_LABEL: Record<string, string> = { photo: 'Photo', gif: 'GIF', ai: 'AI', video: 'Video' };
-const BAND: Record<string, [string, string, string]> = { 'Half 21K': ['#DEFF4C', '#111111', 'HALF 21K'], Speed: ['#111111', '#DEFF4C', 'SPEED'], 'Nike Move': ['#FFFFFF', '#111111', 'NIKE MOVE'] };
-const tile = (m: Item) => ({ bg: m.kind === 'photo' ? '#F2F8D9' : m.kind === 'gif' ? '#3D3D44' : '#1F2A44', band: m.kind === 'photo' ? BAND[m.frame] : undefined, ai: m.kind === 'ai' || m.kind === 'video' });
 const n = (x: number) => x.toLocaleString('en-US');
 
 export default function MediaGallery() {
@@ -39,7 +38,7 @@ export default function MediaGallery() {
       aside={t ? (
         <section aria-label="Selected media" style={sx('background: #FFFFFF; border: 1px solid #231F20; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden')}>
           <div style={sx('padding: 14px; display: flex; gap: 12px; align-items: flex-start')}>
-            <span style={{ width: 110, flex: 'none' }}><MiniMedia t={tile(t)} label={KIND_LABEL[t.kind] ?? t.kind} /></span>
+            <span style={{ width: 110, flex: 'none' }}><FrameThumb frameKey={t.frameKey} index={t.index} kind={t.kind} label={KIND_LABEL[t.kind] ?? t.kind} /></span>
             <div style={sx('display: flex; flex-direction: column; gap: 4px; min-width: 0')}>
               <b style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums', wordBreak: 'break-all' }}>{t.sessionId !== '—' ? `${t.sessionId} · ${t.kind} ${t.index}` : t.id}</b>
               <span style={{ fontSize: 12, color: '#5A5654' }}>{t.time}</span>
@@ -74,7 +73,7 @@ export default function MediaGallery() {
         {shown.map((x) => (
           <button key={x.id} type="button" onClick={() => setSel(x.id)} aria-pressed={x.id === t?.id} aria-label={`${KIND_LABEL[x.kind] ?? x.kind} · ${x.guest} · ${x.frame}`}
             style={{ all: 'unset', cursor: 'pointer', display: 'block', borderRadius: 14, outline: x.id === t?.id ? '3px solid #231F20' : 'none', outlineOffset: 2 }}>
-            <MiniMedia t={tile(x)} label={`${KIND_LABEL[x.kind] ?? x.kind}${x.kind === 'photo' ? ` ${x.index}` : ''}`} />
+            <FrameThumb frameKey={x.frameKey} index={x.index} kind={x.kind} label={`${KIND_LABEL[x.kind] ?? x.kind}${x.kind === 'photo' ? ` ${x.index}` : ''}`} />
           </button>
         ))}
       </div>

@@ -30,7 +30,7 @@ export default function EventDashboard() {
         <Section title="Booths" sub="Booth codes reported by the booth software · online status comes with Phase 1">
           {r && r.booths.length === 0 && <Note>No booth session yet.</Note>}
           {(r?.booths ?? []).map((b) => <Setting key={b.code} label={b.code} sub={`${n(b.sessions)} session${b.sessions === 1 ? '' : 's'}${b.held ? ` · ${b.held} waiting to be claimed` : ''} · last ${b.last}`}><Chip kind="ink">{n(b.sessions)}</Chip></Setting>)}
-          <Btn icon="booth" href={ae('/booths/sessions', slug)}>Booth sessions</Btn>
+          <Btn icon="booth" href={ae('/reports/media', slug)}>Media gallery</Btn>
         </Section>
         <Section title="Definitions">
           <Note>Registered = passes issued for this event. A stage is done as shown on Overview. Guests can do 03–05 in any order, so stages don’t add up like a classic funnel. Every number on this page is counted from the database.</Note>
@@ -91,7 +91,7 @@ export default function EventDashboard() {
               ['Live Gallery', `${n(r.liveGallery.sent)} waiting · ${n(r.liveGallery.withdrawn)} withdrawn · ${n(r.liveGallery.hidden)} hidden`, `${n(r.liveGallery.approved)} on the list`],
               ['Games', `${n(r.games.plays)} plays · best Tap challenge ${n(r.games.bestTap)}`, `${n(r.games.players)} players`],
             ] : []),
-            ['Profile', `Opened${r.topInterest ? ` · top interest ${r.topInterest.name} ${r.topInterest.pct}%` : ''} · LINE follows ${n(r.lineFollows)}`, `${n(r.profileOpened)} opened`],
+            ['Profile', `Opened${r.topInterest ? ` · top interest ${r.topInterest.name} ${r.topInterest.pct}%` : ''}${p2 ? ` · LINE follows ${n(r.lineFollows)}` : ''}`, `${n(r.profileOpened)} opened`],
             ['Marketing consent', 'Gates promotions on the Profile page', `${r.marketingPct}%`],
           ] as [string, string, string][]).map(([a, b, c]) => (
             <Setting key={a} label={a} sub={b}><Chip kind="ink">{c}</Chip></Setting>

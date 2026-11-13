@@ -2,25 +2,35 @@
  * Events set up in the CAPTURES booth software, each with its own frames — MOCK until the booth API is connected (13 Nov 2026).
  * Capture setup (J4) links a CAPTURES ID event to one of these (Event.journey.boothEvent); the guest's Captures booth tab (P6)
  * shows that booth event's name and its frames (the ones J4 left on), plus "no frame".
- * When the booth API exists, this list comes from the booth software instead of this file.
+ * A frame has a layout (how the printed/digital output is laid out — drawn by src/components/FrameMock.tsx) and its colours.
+ * When the booth API exists, this list (and the real frame artwork) comes from the booth software instead of this file.
  */
-export type BoothFrame = { key: string; label: string; labelEn: string; bg: string; fg: string };
+export type FrameLayout = 'strip' | 'grid9' | 'album' | 'idcard' | 'pass' | 'plain';
+export type BoothFrame = {
+  key: string; label: string; labelEn: string;
+  /** paper / band colour and ink colour (also used for the small band on simple tiles) */
+  bg: string; fg: string;
+  layout: FrameLayout;
+  /** the big words printed on the frame */
+  title: string;
+  accent: string;
+};
 export type BoothEvent = { id: string; name: string; frames: BoothFrame[] };
 
-export const NO_FRAME: BoothFrame = { key: 'none', label: 'ไม่มีกรอบ', labelEn: 'No frame', bg: '', fg: '' };
+export const NO_FRAME: BoothFrame = { key: 'none', label: 'ไม่มีกรอบ', labelEn: 'No frame', bg: '', fg: '', layout: 'plain', title: '', accent: '#DEFF4C' };
 
 export const BOOTH_EVENTS: BoothEvent[] = [
   { id: 'CB-2026-1024', name: 'NIKE MOVE BKK · 24 OCT', frames: [
-    { key: 'half', label: 'Half 21K', labelEn: 'Half 21K', bg: '#DEFF4C', fg: '#111111' },
-    { key: 'speed', label: 'Speed', labelEn: 'Speed', bg: '#111111', fg: '#DEFF4C' },
-    { key: 'move', label: 'Nike Move', labelEn: 'Nike Move', bg: '#FFFFFF', fg: '#111111' },
+    { key: 'half', label: 'Half 21K', labelEn: 'Half 21K', bg: '#DEFF4C', fg: '#111111', layout: 'strip', title: 'HALF 21K', accent: '#111111' },
+    { key: 'speed', label: 'Speed', labelEn: 'Speed', bg: '#1C8BC8', fg: '#FFFFFF', layout: 'grid9', title: 'SPEED MODE', accent: '#111111' },
+    { key: 'move', label: 'Nike Move', labelEn: 'Nike Move', bg: '#111111', fg: '#FFFFFF', layout: 'album', title: 'UNLOCK YOUR MOVE', accent: '#CEFF00' },
   ] },
   { id: 'CB-2026-1114', name: 'TRAILHEAD EXPO · BITEC', frames: [
-    { key: 'forest', label: 'Forest', labelEn: 'Forest', bg: '#2E3B2A', fg: '#F2EAD3' },
-    { key: 'summit', label: 'Summit', labelEn: 'Summit', bg: '#E8D9B5', fg: '#2E3B2A' },
+    { key: 'forest', label: 'Expedition pass', labelEn: 'Expedition pass', bg: '#F4EFE2', fg: '#2E3B2A', layout: 'pass', title: 'EXPEDITION PASS', accent: '#C9824A' },
+    { key: 'summit', label: 'Check-in card', labelEn: 'Check-in card', bg: '#F3EFD6', fg: '#2E3B2A', layout: 'idcard', title: 'CHECK IN CARD', accent: '#E86A5C' },
   ] },
   { id: 'CB-2026-1017', name: 'KINETIC NIGHT RUN', frames: [
-    { key: 'night', label: 'Night Run', labelEn: 'Night Run', bg: '#1F2A44', fg: '#FF8A4C' },
+    { key: 'night', label: 'Night run', labelEn: 'Night run', bg: '#1F2A44', fg: '#FFFFFF', layout: 'grid9', title: 'NIGHT RUN', accent: '#FF8A4C' },
   ] },
 ];
 
@@ -36,5 +46,8 @@ export function boothFramesOf(j: { boothEvent?: string; frames?: string[] } | un
   return [...list, NO_FRAME];
 }
 
+/** Any frame by key, from every booth event (for past sessions whose frame was later switched off). */
+export const frameByKey = (key: string): BoothFrame => (key === 'none' ? NO_FRAME : BOOTH_EVENTS.flatMap((b) => b.frames).find((f) => f.key === key) ?? { ...NO_FRAME, key, label: key, labelEn: key });
+
 /** A frame's name from any booth event (for reports and exports). */
-export const frameName = (key: string) => (key === 'none' ? NO_FRAME.labelEn : BOOTH_EVENTS.flatMap((b) => b.frames).find((f) => f.key === key)?.labelEn ?? key);
+export const frameName = (key: string) => frameByKey(key).labelEn;

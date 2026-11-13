@@ -8,10 +8,11 @@
  * Design: design/project/P6-Moments.dc.html
  */
 import Link from 'next/link';
-import { useState, type CSSProperties } from 'react';
 import { CapturesLogo, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
 import { RealQR, boothQrValue } from '@/components/guest/RealQR';
 import { eventBySlug, eventVars } from '@/data/sample';
+import { FrameMock } from '@/components/FrameMock';
+import { frameByKey } from '@/data/booth-events';
 import { EventMark } from '../../../id/_kit/ui';
 import { boothEventFor, captureOn, captureRuleOf, frameOf, framesOf, type Frame } from '@/data/event-screens';
 import { NotJoined } from '@/components/guest/NotJoined';
@@ -21,16 +22,6 @@ import { sx } from '@/lib/sx';
 import { useSlug } from '../pass/_kit';
 
 type Shot = { at: string; frame: string; booth: string; media: { kind: string; index: number; url: string }[] };
-
-/** Frame preview: a photo placeholder with the frame's band in its own colours (from the booth event). */
-function FrameArt({ f, small, style }: { f: Frame; small?: boolean; style?: CSSProperties }) {
-  return (
-    <span style={{ position: 'relative', display: 'block', aspectRatio: '3 / 4', borderRadius: 14, overflow: 'hidden', background: 'var(--media)', ...style }}>
-      <span style={sx('position: absolute; left: 50%; top: 32%; transform: translateX(-50%); color: var(--fg-2)')}><Icon name="users" size={small ? 18 : 22} /></span>
-      {f.bg && <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '24%', background: f.bg, color: f.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', fontSize: small ? 12 : 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(0,0,0,0.06)' }}>{f.label}</span>}
-    </span>
-  );
-}
 
 export default function CapturesBooth() {
   const { t, lang } = useLang();
@@ -44,8 +35,7 @@ export default function CapturesBooth() {
   const pts = demo.points[slug] ?? 0;
   const rule = captureRuleOf(demo, slug); // W1: points per session + max sessions
   const shots = (demo.extra[`shots:${slug}`] as Shot[] | undefined) ?? [];
-  const [saved, setSaved] = useState<string[]>([]);
-  const frameByKey = (k: string): Frame => frames.find((f) => f.key === k) ?? { key: k, label: k, labelEn: k, bg: '', fg: '' };
+  const text = { name: demo.member.nickname, place: e.name, no: demo.joined[slug]?.passNo, brand: e.brand }; // printed on the frame mocks
   const name = (f: Frame) => (lang === 'en' ? f.labelEn : f.label);
 
   const pickFrame = (k: string) => act({ type: 'pref.set', slug, key: 'frame', value: k });
@@ -87,13 +77,13 @@ export default function CapturesBooth() {
         </Link>
 
         {step(1, t('เลือกกรอบรูป'))}
-        <div role="radiogroup" aria-label={t('เลือกกรอบรูป')} style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px')}>
+        <div role="radiogroup" aria-label={t('เลือกกรอบรูป')} style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px')}>
           {frames.map((f) => {
             const on = frame?.key === f.key;
             return (
               <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => pickFrame(f.key)}
-                style={sx('background: none; border: 0; padding: 4px 2px 0; display: flex; flex-direction: column; gap: 6px; cursor: pointer; color: var(--fg); min-width: 0')}>
-                <FrameArt f={f} style={on ? { outline: '3px solid var(--fg)', outlineOffset: 2 } : undefined} />
+                style={sx('background: var(--surface); border: 0; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; color: var(--fg); min-width: 0', on ? { outline: '3px solid var(--fg)', outlineOffset: -3 } : {})}>
+                <FrameMock f={f} width={300} text={text} style={{ width: '100%', height: 'auto' }} />
                 <span style={{ fontSize: 14, fontWeight: on ? 600 : 500, textAlign: 'center', alignSelf: 'stretch' }}>{name(f)}</span>
               </button>
             );
@@ -113,39 +103,20 @@ export default function CapturesBooth() {
         )}
 
         <section aria-label={t('รูปของฉัน', 'My photos')} style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px')}>
-          <b style={sx('font-size: 17px; font-weight: 600')}>{t('รูปของฉัน', 'My photos')}{shots.length ? ` · ${shots.reduce((a, x) => a + x.media.length, 0)}` : ''}</b>
+          <b style={sx('font-size: 17px; font-weight: 600')}>{t('รูปของฉัน', 'My photos')}{shots.length ? ` · ${t(`${shots.length} รอบ`, `${shots.length} sessions`)}` : ''}</b>
           {shots.length === 0 && <span style={sx('font-size: 14px; color: var(--muted)')}>{t('ยังไม่มีรูป — ถ่ายที่ตู้เสร็จ รูปจะขึ้นที่นี่', 'No photos yet — after the booth, they show up here')}</span>}
           {[...shots].reverse().map((x, n) => {
+            const no = shots.length - n;
             const f = frameByKey(x.frame);
             return (
-              <div key={`${x.at}-${n}`} style={sx('display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line)')}>
-                <span style={sx('font-size: 13px; color: var(--muted)')}>{t(`รอบที่ ${shots.length - n} · ${x.at} · ${x.booth}`, `Session ${shots.length - n} · ${x.at} · ${x.booth}`)}{x.frame && x.frame !== 'none' ? ` · ${name(f)}` : ''}</span>
-                <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px')}>
-                  {x.media.map((m) => {
-                    const id = `${x.at}-${m.kind}-${m.index}`;
-                    const picked = galleryOn && m.kind === 'photo' && lg.photo === m.index;
-                    return (
-                      <div key={id} style={sx('display: flex; flex-direction: column; gap: 4px; min-width: 0')}>
-                        {m.url ? (
-                          <a href={m.url} target="_blank" rel="noreferrer" style={{ display: 'block', borderRadius: 14, overflow: 'hidden', aspectRatio: '3 / 4', background: `center / cover no-repeat url(${m.url}), var(--media)` }} aria-label={t(`เปิดรูป ${m.index}`, `Open photo ${m.index}`)} />
-                        ) : m.kind === 'photo' ? (
-                          <button type="button" disabled={!galleryOn} aria-pressed={picked} onClick={() => pickPhoto(m.index)} style={sx('padding: 0; border: 0; background: none; border-radius: 14px; display: block; cursor: default')}>
-                            <FrameArt f={f} small style={picked ? { outline: '3px solid var(--fg)', outlineOffset: -3 } : undefined} />
-                          </button>
-                        ) : (
-                          <span style={sx('aspect-ratio: 3 / 4; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px')}>
-                            <Icon name={m.kind === 'video' ? 'video' : 'ai'} size={20} /><span style={sx('font-size: 13px; font-weight: 500')}>{m.kind === 'gif' ? 'GIF' : m.kind === 'ai' ? t('รูป AI') : m.kind === 'video' ? t('วิดีโอ', 'Video') : m.kind}</span>
-                          </span>
-                        )}
-                        <button type="button" onClick={() => { setSaved((sv) => (sv.includes(id) ? sv : [...sv, id])); if (m.url) window.open(m.url, '_blank'); }}
-                          style={sx('font-size: 12px; text-align: center; color: var(--fg-2); min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 4px; background: none; border: 0; cursor: pointer; text-decoration: underline')}>
-                          <Icon name={saved.includes(id) ? 'check' : 'download'} size={13} />{saved.includes(id) ? t('โหลดแล้ว', 'Saved') : t('โหลด')}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <Link key={`${x.at}-${n}`} href={ev(`/captures/result/${no}`, slug)} style={sx('display: flex; gap: 12px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); text-decoration: none; color: var(--fg)')}>
+                <FrameMock f={f} width={300} text={text} shot={no} style={{ width: 76, height: 'auto', flex: 'none', borderRadius: 6 }} />
+                <span style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px')}>
+                  <b style={sx('font-size: 15px; font-weight: 600')}>{t(`รอบที่ ${no}`, `Session ${no}`)} · {x.at}</b>
+                  <span style={sx('font-size: 13px; color: var(--muted)')}>{x.booth} · {name(f)} · {t(`${x.media.length} ไฟล์`, `${x.media.length} files`)}</span>
+                  <span style={sx('font-size: 13px; font-weight: 600; padding-top: 2px')}>{t('ดูและดาวน์โหลด', 'View and download')} →</span>
+                </span>
+              </Link>
             );
           })}
         </section>

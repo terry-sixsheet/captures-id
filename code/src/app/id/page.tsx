@@ -13,30 +13,31 @@ import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 
 function Mark({ e }: { e: EventInfo }) {
-  return e.look.mark === 'nike' ? <NikeLogo size={24} color={e.look.fg} />
-    : <span style={{ fontWeight: 700, fontSize: 11, letterSpacing: '0.04em', color: e.look.accent, textAlign: 'center', lineHeight: 1.1, padding: '0 4px', overflowWrap: 'anywhere' }}>{e.look.word}</span>;
+  return e.look.mark === 'nike' ? <NikeLogo size={26} color={e.look.fg} />
+    : <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: '0.06em', color: e.look.accent }}>{e.look.word}</span>;
 }
 
-/** One event as a compact row (Krit, 13 Nov 2026: smaller, so more events fit on a screen): cover thumbnail · name · date · status. */
+/** One event as a big card (Krit, 13 Nov 2026: big again — it looks better): its cover with logo, status and name; date · place and a line below. */
 function Tile({ e, status, href, cta, sub }: { e: EventInfo; status: { text: string; bg: string; fg: string; dot?: boolean }; href: string; cta: string; sub: string }) {
   const { lang } = useLang();
-  const light = status.bg.toUpperCase() === '#FFFFFF';
   return (
-    <Link href={href} aria-label={`${e.name} · ${cta}`} style={sx('display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 20px; background: var(--surface); text-decoration: none; color: var(--fg); min-height: 84px')}>
-      <span aria-hidden style={{ width: 64, height: 64, flex: 'none', borderRadius: 14, background: coverBg(e), backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        {!e.look.cover && <Mark e={e} />}
-      </span>
-      <span style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px')}>
-        <b style={sx('font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{e.name}</b>
-        <span style={sx('font-size: 13px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{lang === 'en' ? `${e.dateEn} · ${e.placeEn}` : `${e.date} · ${e.place}`}</span>
-        <span style={sx('display: flex; align-items: center; gap: 6px; min-width: 0')}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 20, padding: '0 8px', borderRadius: 999, background: status.bg, color: status.fg, border: light ? '1px solid var(--line)' : 'none', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none' }}>
-            {status.dot && <Dot color="#111111" size={5} />}{status.text}
+    <Link href={href} style={sx('display: flex; flex-direction: column; border-radius: 24px; overflow: hidden; background: var(--surface); text-decoration: none; color: var(--fg)')}>
+      <span style={{ background: coverBg(e), color: '#FFFFFF', padding: 16, minHeight: 168, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+        <span style={sx('display: flex; justify-content: space-between; align-items: center; gap: 8px')}>
+          <Mark e={e} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px', borderRadius: 999, background: status.bg, color: status.fg, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
+            {status.dot && <Dot color="#111111" size={6} />}{status.text}
           </span>
-          {sub && <span style={sx('font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>{sub}</span>}
         </span>
+        <span style={sx('font-size: 24px; font-weight: 600; line-height: 1.15; text-shadow: 0 1px 12px rgba(0,0,0,0.35)')}>{e.name}</span>
       </span>
-      <Icon name="chev" size={16} sw={2.2} />
+      <span style={sx('padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px')}>
+        <span style={sx('display: flex; flex-direction: column; gap: 2px; min-width: 0')}>
+          <span style={sx('font-size: 14px; color: var(--fg-2)')}>{lang === 'en' ? `${e.dateEn} · ${e.placeEn}` : `${e.date} · ${e.place}`}</span>
+          {sub && <span style={sx('font-size: 13px; color: var(--muted)')}>{sub}</span>}
+        </span>
+        <span style={sx('display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; white-space: nowrap; min-height: 44px')}>{cta}<Icon name="chev" size={16} sw={2.2} /></span>
+      </span>
     </Link>
   );
 }
@@ -66,12 +67,14 @@ export default function EventsHub() {
             </Link>
           </span>
         </div>
-        <h1 style={sx(`${H1}; font-size: 28px`)}>{demo.signedIn ? t('สวัสดี Best', `Hi ${demo.member.nickname}`).replace('Best', demo.member.nickname) : t('งานทั้งหมด', 'Events')}</h1>
+        <div style={sx('display: flex; justify-content: space-between; align-items: baseline; gap: 12px')}>
+          <h1 style={sx(`${H1}; font-size: 28px`)}>{demo.signedIn ? t('สวัสดี Best', `Hi ${demo.member.nickname}`).replace('Best', demo.member.nickname) : t('งานทั้งหมด', 'Events')}</h1>
+          {mine.length > 0 && <span style={sx(EB)}>{t('งานของฉัน')}</span>}
+        </div>
       </header>
-      <Main pad="14px 20px 16px" gap={10}>
+      <Main pad="14px 20px 16px" gap={14}>
         {mine.length > 0 && (
           <>
-            <span style={sx(EB)}>{t('งานของฉัน')}</span>
             {mine.map((e) => (
               <Tile key={e.slug} e={e} status={chip(e)} sub={joinedLine(e)}
                 href={e.status === 'ended' ? `/id/past/${e.slug}` : `/e/${e.slug}/pass`} cta={e.status === 'ended' ? t('ดูรูปและผล') : t(`เปิด ${passNameOf(e)}`, `Open ${passNameOf(e)}`)} />

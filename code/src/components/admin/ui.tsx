@@ -26,7 +26,7 @@ const NAV: [string | null, NavItem[]][] = [
   [null, [['Overview', '']]],
   ['Set up', [['Event settings & theme', '/settings'], ['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Capture setup', '/journey/capture'],
     ['Play setup', '/journey/play', 'Play (offline)'], ['Game setup', '/journey/game', 'Online game'], ['Points & coupons', '/points']]],
-  ['Event day', [['Booth sessions', '/booths/sessions'], ['Coupon check', '/points/redemptions'], ['Live Gallery', '/booths/live-gallery', 'Live Gallery'], ['Play Booth staff', '/booths/play-staff', 'Play Booth staff']]],
+  ['Event day', [['Live Gallery', '/booths/live-gallery', 'Live Gallery'], ['Play Booth staff', '/booths/play-staff', 'Play Booth staff']]], // phase 2 only — Booth sessions and Coupon check were removed (Krit, 13 Nov 2026)
   ['Results', [['Profiles', '/participants'], ['Reports', '/reports'], ['Media gallery', '/reports/media'], ['Export', '/reports/export']]],
 ];
 /** Which sidebar item a page belongs to — worked out from its address, so a page can't point at the wrong item. */
@@ -106,7 +106,7 @@ function EventSidebar({ slug, ev }: { slug: string; ev: EventHead | null }) {
         <Link href={`/e/${slug}`} style={sx('margin-top: 6px; height: 36px; border: 1px solid #231F20; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; text-decoration: none; color: #231F20')}>Open guest view <Icon name="ext" size={14} /></Link>
       </div>
       <div className="admin-side-items" style={sx('padding: 8px; display: flex; flex-direction: column; gap: 2px; font-size: 14px')}>
-        {NAV.map(([group, items]) => (
+        {NAV.filter(([, items]) => items.some(([, , p2]) => phase2 || !p2)).map(([group, items]) => (
           <div key={group ?? 'top'} role="group" aria-label={group ?? 'Event'} style={sx('display: flex; flex-direction: column; gap: 2px; padding-bottom: 2px')}>
             {group && <span style={sx('font-size: 11px; font-weight: 600; color: #77726F; padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: 0.06em')}>{group}</span>}
             {items.filter(([, , p2]) => phase2 || !p2).map(([label, path]) => {

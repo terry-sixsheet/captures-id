@@ -47,7 +47,7 @@ export async function mediaOf(slug: string) {
     const shared = p?.consents.find((c) => c.kind === 'share_with_brand')?.given;
     return {
       id: m.id, kind: m.kind, index: m.index, booth: m.boothSession?.boothCode ?? '—',
-      frame: m.boothSession ? frameLabel(m.boothSession.frame) : '—', sessionId: m.boothSession?.sessionId ?? '—',
+      frame: m.boothSession ? frameLabel(m.boothSession.frame) : '—', frameKey: m.boothSession?.frame ?? 'none', sessionId: m.boothSession?.sessionId ?? '—',
       guest: p ? (shared ? p.member.nickname : 'Guest') : m.boothSession?.heldPhone ? `Phone ${maskPhone(m.boothSession.heldPhone)} · not claimed` : '—', participationId: p?.id ?? null, passNo: p?.passNo ?? null,
       gallery: m.liveGallery === 'approved' ? 'On screen' : m.liveGallery === 'sent' ? 'Waiting' : m.liveGallery === 'hidden' ? 'Hidden' : '—',
       time: dayTime(m.createdAt), url: m.url,
@@ -131,11 +131,13 @@ export async function recentActivity(slug: string, take = 8) {
   const event = await eventBySlug(slug);
   if (!event) return [];
   const ps = (await db.eventParticipation.findMany({ where: { eventId: event.id }, include: FULL, orderBy: { joinedAt: 'desc' }, take: 200 })) as Full[];
+  const on = stagesOnFor(event);
   const items: { at: Date; what: string; stage: string }[] = [];
   for (const p of ps) {
     const n = given(p, 'share_with_brand') ? p.member.nickname : 'A guest';
     items.push({ at: p.joinedAt, what: `${n} got ${event.passName} ${p.passNo}`, stage: '02 Register' });
     for (const a of p.attempts) {
+      if (!on.includes(a.stage) || ((a.type === 'ai' || a.type === 'gallery') && !phase2On())) continue; // only what guests can do now
       const r = a.result as { display?: string; type?: string };
       const what = a.stage === '03' ? `${n} · Play result · Move Type ${r.type ?? ''}` : a.type === 'ai' ? `${n} · AI image saved` : a.type === 'gallery' ? `${n} sent a photo to the Live Gallery`
         : a.stage === '05' ? `${n} played ${GAME_NAMES[a.type] ?? a.type}${r.display ? ` · ${r.display}` : ''}` : `${n} opened their profile`;

@@ -10,7 +10,8 @@ import { exportCsv, exportLog, EXPORT_KINDS as ALL_KINDS, type ExportKind, type 
 import { phase2On } from '@/server/phase';
 
 /** In the MVP there is no Live Gallery list to export. */
-const kindsNow = () => ALL_KINDS.filter((k) => phase2On() || k.kind !== 'gallery');
+const MVP_SUB: Partial<Record<ExportKind, string>> = { guests: 'One row per guest: pass, answers, stages done, points, consents', media: 'Photos and GIFs, with booth, session and frame' };
+const kindsNow = () => ALL_KINDS.filter((k) => phase2On() || k.kind !== 'gallery').map((k) => (phase2On() ? k : { ...k, sub: MVP_SUB[k.kind] ?? k.sub }));
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {

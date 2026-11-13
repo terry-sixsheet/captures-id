@@ -38,7 +38,7 @@ export default function EventOverview() {
         </Section>
         <Section title="Booths" sub="Booth codes reported by the booth software">
           {r && r.booths.length === 0 && <Note>No booth session yet. Booths appear here as soon as the CAPTURES booth reports one (Phase 1 booth API).</Note>}
-          {(r?.booths ?? []).map((b) => <Setting key={b.code} label={b.code} sub={`${n(b.sessions)} session${b.sessions === 1 ? '' : 's'}${b.held ? ` · ${b.held} waiting to be claimed` : ''} · last ${b.last}`}><Btn href={ae('/booths/sessions', slug)}>Sessions</Btn></Setting>)}
+          {(r?.booths ?? []).map((b) => <Setting key={b.code} label={b.code} sub={`${n(b.sessions)} session${b.sessions === 1 ? '' : 's'}${b.held ? ` · ${b.held} waiting to be claimed` : ''} · last ${b.last}`}><Btn href={ae('/reports/media', slug)}>Photos</Btn></Setting>)}
         </Section>
       </>}>
       <TitleBlock title="Overview" sub={ev ? `${ev.name} · ${ev.statusWord} · ${ev.dateEn} · ${ev.placeEn}` : '…'}

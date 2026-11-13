@@ -1,16 +1,19 @@
 'use client';
 /** D3 — Reports: export center — six CSV exports from the database (GET /api/admin/export), consent-checked and written to the audit log. Design: design/project/D3-ExportCenter.dc.html */
 import { useCallback, useEffect, useState } from 'react';
+import { useDemo } from '@/lib/demo';
 import { useParams } from 'next/navigation';
 import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { sx } from '@/lib/sx';
 
 type Kind = { kind: string; title: string; sub: string };
 type LogRow = { time: string; what: string; who: string; kind: string };
-const ONLY: [string, string, string][] = [['all', 'Everyone', 'Every guest with a pass'], ['marketing', 'Marketing consent only', 'Guests who said yes to brand marketing'], ['display', 'Live Gallery consent only', 'Guests who allowed their photo on screen']];
+const ONLY_ALL: [string, string, string][] = [['all', 'Everyone', 'Every guest with a pass'], ['marketing', 'Marketing consent only', 'Guests who said yes to brand marketing'], ['display', 'Live Gallery consent only', 'Guests who allowed their photo on screen']];
 const SELECT = 'height: 42px; padding: 0 12px; border: 1px solid #E4E1DA; border-radius: 14px; background: #F5F4EF; font-size: 13px; min-width: 0; width: 100%';
 
 export default function ExportCenter() {
+  const p2 = useDemo().demo.phase2;
+  const ONLY = ONLY_ALL.filter(([v]) => p2 || v !== 'display'); // no Live Gallery in the MVP
   const { slug } = useParams<{ slug: string }>();
   const [kinds, setKinds] = useState<Kind[]>([]);
   const [log, setLog] = useState<LogRow[]>([]);
@@ -32,7 +35,7 @@ export default function ExportCenter() {
         </Section>
         <Section title="Rules"><Note icon="lock">Exports never include photos of guests who withdrew display consent. Marketing exports include only marketing-consent guests. Contact details are masked; nicknames show only for guests who share with the brand.</Note></Section>
       </>}>
-      <TitleBlock title="Export" sub="Everything from this event: profiles, stage activity, media, Live Gallery, coupons and consents. Every export is a CSV from the database, checks consent, and is written to the audit log." />
+      <TitleBlock title="Export" sub={`Everything from this event: profiles, stage activity, media${p2 ? ', Live Gallery' : ''}, coupons and consents. Every export is a CSV from the database, checks consent, and is written to the audit log.`} />
       <Section title="What to export" num={1}>
         <div role="radiogroup" aria-label="What to export" style={sx('display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px')}>
           {kinds.map((k) => (

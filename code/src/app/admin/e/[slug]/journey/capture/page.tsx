@@ -7,7 +7,7 @@ import { AdminShell, Btn, Chip, ComingSoon, LINE, Note, QR, Section, Setting, St
 import { useAe } from '@/data/admin-journey';
 import { BOOTH_EVENTS, boothEventOf } from '@/data/booth-events';
 import { useSlug } from '@/app/admin/events/_kit';
-import { FrameArt } from '../_kit';
+import { FrameMock } from '@/components/FrameMock';
 import type { Reports } from '@/server/admin';
 
 const n = (x: number) => x.toLocaleString('en-US');
@@ -52,7 +52,7 @@ export default function CaptureSetup() {
         {booth && <div style={sx('display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px')}>
           {booth.frames.map((f) => (
             <div key={f.key} style={{ border: `1px solid ${LINE}`, borderRadius: 16, padding: 8, display: 'flex', gap: 10, alignItems: 'center', opacity: on(f.key) ? 1 : 0.45 }}>
-              <FrameArt kind="band" bg={f.bg} fg={f.fg} label={f.label} w={60} />
+              <FrameMock f={f} width={64} text={{ brand: demo.events.find((x) => x.slug === slug)?.brand }} />
               <div style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start')}><b style={{ fontSize: 13, fontWeight: 600 }}>{f.label}</b><Toggle on={on(f.key)} onChange={(v) => toggleFrame(f.key, v)} label={`${f.label} frame`} /></div>
             </div>
           ))}
@@ -73,7 +73,7 @@ export default function CaptureSetup() {
         <Setting label="2 · Photos" sub={p2 ? 'Each photo, GIF, AI image and video with its index and file link' : 'Each photo and GIF with its index and file link'}><Chip kind="ink">…/session/‹id›/media</Chip></Setting>
         <Setting label="3 · Done" sub={`First photo ready → 04 Capture done${rule ? ` · +${rule.points} points${rule.cap ? ` (max ${rule.cap} sessions)` : ''}` : ''}`}><Chip kind="ink">…/session/‹id›/done</Chip></Setting>
         <Setting label="Typed phone number" sub="Photos and points wait for that number until its owner claims them with an SMS code (H10); dropped after 7 days"><Chip kind="muted">Held 7 days</Chip></Setting>
-        <Btn href={a('/booths/sessions')} icon="ext">Capture sessions (B5)</Btn>
+        <Btn href={a('/reports/media')} icon="ext">Media gallery</Btn>
       </Section>
     </AdminShell>
   );

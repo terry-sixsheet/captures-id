@@ -40,7 +40,7 @@ export const J_GAMES = [
 
 /** Booths & Media sub-tabs (B5, D2, B6, B7). */
 export function boothTabs(a: (p?: string) => string): [string, string][] {
-  return [['Capture sessions', a('/booths/sessions')], ['Media gallery', a('/reports/media')], ['Live Gallery', a('/booths/live-gallery')], ['Play Booth staff', a('/booths/play-staff')]];
+  return [['Media gallery', a('/reports/media')], ['Live Gallery', a('/booths/live-gallery')], ['Play Booth staff', a('/booths/play-staff')]];
 }
 
 export type LgState = 'waiting' | 'approved' | 'hidden' | 'withdrawn';

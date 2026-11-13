@@ -65,9 +65,10 @@ function galleryState(p: Full) {
 }
 
 /** The newest thing the guest did, as "14:38 · played Tap challenge". */
-function lastActivity(p: Full, passName: string) {
+function lastActivity(p: Full, passName: string, on: string[]) {
   const items: [Date, string][] = [[p.joinedAt, `got ${passName}`]];
   for (const a of p.attempts) {
+    if (!on.includes(a.stage) || ((a.type === 'ai' || a.type === 'gallery') && !phase2On())) continue; // only what guests can do now (the MVP has no Play, Game, AI or Live Gallery)
     const r = a.result as { display?: string };
     const what = a.stage === '03' ? 'Play result saved' : a.type === 'ai' ? 'AI image saved' : a.type === 'gallery' ? 'sent a photo to the Live Gallery'
       : a.stage === '05' ? `played ${GAME_NAMES[a.type] ?? a.type}${r.display ? ` · ${r.display}` : ''}` : a.stage === '06' ? 'opened their profile' : a.stage;
@@ -94,7 +95,7 @@ export function rowOf(p: Full, passName: string, on: string[]) {
     group: dist?.name ?? '—', zone: dist?.zone ?? '—',
     type: play ? String((play.result as { type?: string }).type ?? '—') : '—',
     done: doneCount(p, on), gallery: galleryState(p), marketing: given(p, 'brand_marketing'),
-    last: lastActivity(p, passName), points: earned - spent, earned, spent,
+    last: lastActivity(p, passName, on), points: earned - spent, earned, spent,
   };
 }
 export type ParticipantRow = ReturnType<typeof rowOf>;
@@ -157,7 +158,7 @@ export async function participantDetail(slug: string, id: string) {
   if (prof) timeline.push(['06', 'Profile', hm(prof.at), 'Opened the Profile page · registration details + quest results']);
 
   const media = [...p.sessions.flatMap((s) => s.media.map((m) => ({ ...m, boothCode: s.boothCode, frame: s.frame }))), ...p.media.filter((m) => !m.boothSessionId).map((m) => ({ ...m, boothCode: '', frame: '' }))]
-    .map((m) => ({ id: m.id, kind: m.kind, index: m.index, gallery: m.liveGallery, frame: m.frame ? frameLabel(m.frame) : '', booth: m.boothCode }));
+    .map((m) => ({ id: m.id, kind: m.kind, index: m.index, gallery: m.liveGallery, frame: m.frame ? frameLabel(m.frame) : '', frameKey: m.frame || 'none', booth: m.boothCode }));
 
   return {
     ...row, stages: on.length,
@@ -257,27 +258,6 @@ export async function reportsOf(slug: string) {
 }
 export type Reports = NonNullable<Awaited<ReturnType<typeof reportsOf>>>;
 
-/** B5 — booth sessions (04 Capture), newest first. */
-export async function sessionsOf(slug: string) {
-  const event = await eventBySlug(slug);
-  if (!event) return null;
-  const sessions = await db.boothSession.findMany({ where: { eventId: event.id }, include: { media: true, participation: { include: { member: true, consents: true } } }, orderBy: { startedAt: 'desc' } });
-  const guestOf = (p: { member: { nickname: string }; consents: { kind: string; given: boolean }[] } | null, held: string | null) =>
-    p ? (p.consents.find((c) => c.kind === 'share_with_brand')?.given ? p.member.nickname : 'Guest') : held ? `Phone ${maskPhone(held)}` : '—';
-  const rows = sessions.map((s) => {
-    const photos = s.media.filter((m) => m.kind === 'photo').length;
-    const gif = s.media.some((m) => m.kind === 'gif');
-    const ai = s.media.some((m) => m.kind === 'ai');
-    const status = s.status === 'done' ? (s.heldPhone && !s.participationId ? 'Waiting · claim by phone' : 'Ready') : s.status === 'expired' ? 'Expired' : 'Processing';
-    return { id: s.sessionId, guest: guestOf(s.participation, s.heldPhone), booth: s.boothCode, frame: frameLabel(s.frame), ai,
-      assets: photos || gif || ai ? `${photos} photo${photos === 1 ? '' : 's'}${gif ? ' · GIF' : ''}${ai ? ' · AI' : ''}` : 'no media yet', status, time: hm(s.doneAt ?? s.startedAt), at: (s.doneAt ?? s.startedAt).getTime() };
-  });
-  rows.sort((a, b) => b.at - a.at);
-  return {
-    rows,
-    stats: { total: rows.length, ai: rows.filter((r) => r.ai).length, processing: rows.filter((r) => r.status === 'Processing').length, waitingClaim: rows.filter((r) => r.status.startsWith('Waiting')).length },
-  };
-}
 
 /** B6 — photos sent to the Live Gallery (sent / approved / hidden), plus withdrawn ones, newest first. */
 export async function galleryOf(slug: string) {
