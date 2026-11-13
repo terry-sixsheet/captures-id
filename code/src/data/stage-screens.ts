@@ -42,7 +42,8 @@ export const MOVE_LINES: Record<MoveType, string> = {
 /** 03 Play — the quiz this event asks (J3 edits it; the designed four questions until saved). */
 export const quizOf = (j?: JourneyConfig | null): QuizQuestion[] => j?.quiz ?? QUIZ.map(({ q, options }) => ({ q, options }));
 /** 01 Attract — the landing headline (J2 edits it). */
-export const attractOf = (j?: JourneyConfig | null): AttractText => ({ title: 'Unlock your move', highlight: 'move', sub: 'บัตรเดียว เล่นได้ทุกบูธ — ไม่ต้องกรอกซ้ำ', subEn: 'One pass for every booth — no forms twice', ...(j?.attract ?? {}) });
+/** The landing headline the event team set (J2). Nothing set = empty: the landing then shows the event's name (no sample copy, 13 Nov 2026). */
+export const attractOf = (j?: JourneyConfig | null): AttractText => ({ title: '', highlight: '', sub: '', subEn: '', ...(j?.attract ?? {}) });
 
 export function moveType(answers: Record<number, string>, boothScore: number, quiz: QuizQuestion[] = QUIZ) {
   const count: Record<MoveType, number> = { Speed: 0, Power: 0, Energy: 0 };

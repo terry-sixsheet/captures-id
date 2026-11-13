@@ -115,6 +115,13 @@ with sync_playwright() as p:
     pg.goto(BASE + E + '/captures', wait_until='networkidle'); pg.wait_for_timeout(400)
     t = pg.locator('main').inner_text()
     check('ถ่ายแล้ว' in t and 'วิดีโอ 0:06' not in t and 'Live Gallery' not in t, 'Captures booth: photos only, no AI video or Live Gallery')
+    # booth tab (13 Nov 2026): the booth event's name on top; no QR until a frame is picked; then a real QR with the pass token + frame
+    pg.request.post(BASE + '/api/act', data={'type': 'pref.set', 'slug': NIKE, 'key': 'frame', 'value': ''})
+    pg.goto(BASE + E + '/captures', wait_until='networkidle'); pg.wait_for_timeout(500)
+    check('NIKE MOVE BKK' in pg.get_by_test_id('booth-event').inner_text() and pg.locator('[data-qr]').count() == 0, 'Captures booth: shows the linked booth event; no QR before a frame is picked')
+    pg.get_by_role('radio').nth(1).click(); pg.wait_for_timeout(1200)
+    qr = pg.locator('[data-qr]').first.get_attribute('data-qr') if pg.locator('[data-qr]').count() else ''
+    check(qr == 'CID:' + s['joined'][NIKE]['passToken'] + ':speed' and pg.locator('[data-qr] svg').count() == 1, f'Captures booth: picking a frame makes a real QR with the pass token + frame ({qr[:12]}…)')
     pg.goto(BASE + E + '/points', wait_until='networkidle'); pg.wait_for_timeout(400)
     t = pg.locator('main').inner_text()
     how = t.split('ทำอะไรได้แต้ม')[-1]
@@ -123,7 +130,8 @@ with sync_playwright() as p:
     t = pg.locator('main').inner_text()
     check('ไปเล่นเกม' not in t and 'Play Booth' not in t, 'Profile: no Play or Game cards')
     pg.goto(BASE + E, wait_until='networkidle')
-    check(pg.get_by_role('img', name='4 stages with one Move Pass').count() + pg.get_by_role('img', name='4 สเตจ ด้วย Move Pass ใบเดียว').count() == 1, 'Landing: the ring shows the 4 MVP stages')
+    lt = pg.locator('main').inner_text()
+    check('ถ่ายรูปที่ตู้' in lt and 'เล่นที่บูธ' not in lt and 'เล่นเกม' not in lt, 'Landing: what is on follows the stages that are on (Captures booth, no Play or Game)')
     # not joined (signed out): the Captures booth tab and the points page say so and offer the way in
     out = b.new_page(viewport={'width': 390, 'height': 844})
     for path, what in [('/captures', 'Captures booth'), ('/points', 'Points')]:

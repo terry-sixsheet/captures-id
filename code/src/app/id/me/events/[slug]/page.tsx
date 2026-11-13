@@ -3,8 +3,8 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Actions, BackHeader, Btn, Icon, Main, Phone } from '@/components/guest/ui';
-import { enDate, idMeta } from '@/data/id-screens';
-import { coverBg, eventBySlug } from '@/data/sample';
+import { enDate } from '@/data/id-screens';
+import { coverBg, eventBySlug, passNameOf } from '@/data/sample';
 import { PROFILE_FIELDS, profileAskOf } from '@/data/form';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -29,7 +29,7 @@ export default function ManageEvent() {
   const params = useParams<{ slug: string }>();
   const slug = String(params?.slug ?? 'nike-move-bkk');
   const e = eventBySlug(slug);
-  const meta = idMeta(slug);
+  const pass = passNameOf(e); // from Event settings
   const j = demo.joined[slug];
   const asks = profileAskOf(demo.journey[slug]); // the standard fields this event asks for
   const [ask, setAsk] = useState(false);
@@ -37,9 +37,8 @@ export default function ManageEvent() {
   const gallery = (demo.extra.idLiveGallery as Record<string, boolean> | undefined) ?? {};
   const lgOn = gallery[slug] ?? true;
 
-  // Copy-deck strings are written for Nike; swap in this event's brand / pass (both languages contain the same names).
-  const nike = slug === 'nike-move-bkk';
-  const b = (s: string) => (nike ? s : s.replaceAll('Move Pass', meta.passName).replaceAll('Nike', meta.brand));
+  // Copy-deck strings are written with "Nike" and "Move Pass"; every event gets its own brand and pass name from its config.
+  const b = (s: string) => s.replaceAll('Move Pass', pass).replaceAll('Nike', e.brand);
 
   if (!j) {
     return (
@@ -56,9 +55,7 @@ export default function ManageEvent() {
   const setMarketing = (v: boolean) => act({ type: 'consent.set', slug, kind: 'brand_marketing', on: v });
   const setGallery = (v: boolean) => act({ type: 'consent.set', slug, kind: 'display', on: v });
   const leave = async () => { await act({ type: 'event.leave', slug }); router.push('/id/me'); };
-  const joinedLine = nike && j.joinedAt === '24 ต.ค. 2569' && j.passNo === '#NMV-03842'
-    ? t('เข้าร่วม 24 ต.ค. 2569 · Move Pass #NMV-03842')
-    : t(`เข้าร่วม ${j.joinedAt} · ${meta.passName} ${j.passNo}`, `Joined ${enDate(j.joinedAt)} · ${meta.passName} ${j.passNo}`);
+  const joinedLine = t(`เข้าร่วม ${j.joinedAt} · ${pass} ${j.passNo}`, `Joined ${enDate(j.joinedAt)} · ${pass} ${j.passNo}`);
   const passGone = b(t('Move Pass #NMV-03842 ใช้ไม่ได้อีก')).replace('#NMV-03842', j.passNo);
 
   return (
@@ -82,8 +79,8 @@ export default function ManageEvent() {
 
         <Panel pad="4px 16px" gap={0}>
           <SwitchRow first title={b(t('รับข่าวสารจาก Nike'))} on={j.marketing} onChange={setMarketing}
-            sub={nike ? t('SMS / LINE', 'SMS / LINE') : t('SMS / อีเมล', 'SMS / email')} />
-          {meta.liveGallery && demo.phase2 && ( /* Live Gallery is phase 2 */
+            sub={e.mktVer ? `${e.mktVer} · ${t('ปิดได้ทุกเมื่อ', 'Turn off any time')}` : t('ปิดได้ทุกเมื่อ', 'Turn off any time')} />
+          {demo.phase2 && ( /* Live Gallery is phase 2 */
             <SwitchRow title={t('รูปขึ้นจอ Live Gallery')} on={lgOn} onChange={setGallery}
               sub={lgOn ? t('1 รูป · ถอนแล้วทีมงานเอาออกจากรายการทันที') : t('ไม่มีรูปในรายการ · เปิดอีกครั้งแล้วเลือกรูปใหม่ในแท็บ Captures booth', 'No photo in the list · Turn on again and pick a photo in the Captures booth tab')} />
           )}

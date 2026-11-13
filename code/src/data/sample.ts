@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 /**
  * Shared sample data (the same story as the designs: Best at Nike Move Bangkok, Sat 24 Oct 2026, Siam Square).
  * Shaped like docs/data-model.md so it can be swapped for an API later. Numbers are illustrative.
@@ -6,7 +7,25 @@
 export type EventInfo = {
   slug: string; name: string; brand: string; date: string; dateEn: string; place: string; placeEn: string;
   status: 'live' | 'ended' | 'open' | 'draft'; public: boolean; look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word'; word?: string; cover: string };
+  passName?: string; shareVer?: string; mktVer?: string; retention?: string; // from Event settings (the database); the sample list below has none
 };
+
+/** An event's own colours as the guest kit's CSS variables (Event settings & theme: bg, fg, accent) — replaces the fixed .nike theme on event pages (13 Nov 2026). */
+export const eventVars = (e: EventInfo): CSSProperties => {
+  const { bg, fg, accent } = e.look;
+  const mix = (pct: number) => `color-mix(in srgb, ${fg} ${pct}%, ${bg})`;
+  return {
+    '--bg': bg, '--surface': mix(9), '--surface-2': mix(9), '--field': mix(9), '--line': mix(20), '--line-2': mix(20),
+    '--fg': fg, '--fg-2': mix(82), '--muted': mix(68), '--faint': mix(68), '--lime': accent, '--accent': mix(9), '--accent-text': accent,
+    '--accent-line': accent, '--hl-bg': accent, '--hl-fg': bg, '--cta-bg': accent, '--cta-fg': bg, '--prog': accent, '--on-prog': bg,
+    '--track': mix(20), '--mark': accent, '--media': mix(14), background: 'var(--bg)', color: 'var(--fg)',
+  } as CSSProperties;
+};
+/** The event's pass name as set in Event settings (e.g. Move Pass); "Pass" when none is set. */
+export const passNameOf = (e: EventInfo) => e.passName || 'Pass';
+/** A config date (ISO) as the guest reads it: 24 ม.ค. 2570 / 24 Jan 2027. */
+export const showDate = (iso: string | undefined, lang: 'th' | 'en') =>
+  iso ? new Date(iso).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 /** CSS background for an event's cover image, shaded top and bottom so the mark and name on it stay readable. */
 export const coverBg = (e: EventInfo) =>

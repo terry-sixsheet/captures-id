@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { CapturesLogo, ConsentRow, FIELD, H1, Hl, Icon, MONO, NikeLogo, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
+import { CapturesLogo, ConsentRow, FIELD, H1, Hl, Icon, MONO, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
 import { DISTANCES, maskPhone, nowHM } from '@/data/event-screens';
 import { formOf, missingAnswers, type Answers, type FormQuestion, profileAskOf, validBirthYear, validEmail } from '@/data/form';
-import { eventBySlug } from '@/data/sample';
+import { eventBySlug, eventVars, passNameOf, type EventInfo } from '@/data/sample';
+import { EventMark } from '../../../id/_kit/ui';
 import { draftOk, draftPatch, ProfileAsk, profileNeed, sharedFields, useProfileDraft } from '@/components/guest/ProfileAsk';
 import { CodeProblem, mmss, resendAt, useSecondsLeft } from '@/components/guest/CodeHelp';
 import { useDemo, type DemoState } from '@/lib/demo';
@@ -111,9 +112,10 @@ function Question({ q, value, onChange }: { q: FormQuestion; value: string | str
   );
 }
 
-function NikeTag() {
+/** "This event's questions" with the event's own logo (from its config). */
+function EventTag({ e }: { e: EventInfo }) {
   const { t } = useLang();
-  return <span style={sx('display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500')}><NikeLogo size={25} />{t('คำถามของงานนี้')}</span>;
+  return <span style={sx('display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500')}><EventMark e={e} size={25} color="var(--fg)" />{t('คำถามของงานนี้')}</span>;
 }
 
 /** Pill for single / multiple choice (role radio or checkbox). */
@@ -154,7 +156,9 @@ export default function Register() {
   const ask = profileAskOf(demo.journey[slug]);
   const need = profileNeed(demo.journey[slug], demo.member);
   const [draft, setDraft] = useProfileDraft();
-  const brand = eventBySlug(slug).brand;
+  const evt = eventBySlug(slug);
+  const brand = evt.brand;
+  const pass = passNameOf(evt); // the pass name from Event settings
   const gets = sharedFields(ask); // what the brand receives from the CAPTURES ID: nickname + phone, plus what this event asks for
   const TOTAL = 4 + form.length;
   const CONSENTS = TOTAL;
@@ -213,23 +217,23 @@ export default function Register() {
       <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 12px')}>
         <div style={sx('display: flex; justify-content: space-between; align-items: center')}>
           <Link href={ev('', slug)} aria-label={t('ออก')} style={sx('width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; margin-left: -10px; color: var(--fg)')}><Icon name="x" size={22} /></Link>
-          <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>{t('ขั้น {{stepNo}} จาก 6').replace('{{stepNo}}', String(step))}</span>
-          <NikeLogo size={27} />
+          <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500')}>{t(`ขั้น ${step} จาก ${TOTAL}`, `Step ${step} of ${TOTAL}`)}</span>
+          <EventMark e={evt} size={27} color="var(--fg)" />
         </div>
         <Track step={step} total={TOTAL} />
       </header>
       <main style={sx('flex: 1; padding: 20px 20px 24px; display: flex; flex-direction: column')}>
         {step === 1 && (
           <Step>
-            <Title>Let’s get <Hl>moving.</Hl></Title>
+            <Title>{t('เข้าร่วม', 'Join')} <Hl>{evt.name}</Hl></Title>
             <div style={sx('display: flex; justify-content: center; padding: 6px 0 4px')}>
-              <div className="nike" style={sx('width: 230px; background: var(--bg); color: var(--fg); border-radius: 24px; padding: 16px; transform: rotate(-4deg); box-shadow: var(--lift); display: flex; flex-direction: column; gap: 10px')}>
-                <div style={sx('display: flex; justify-content: space-between; align-items: center')}><NikeLogo size={25} /><span style={sx('font-size: 13px; color: var(--muted)')}>Move Pass</span></div>
+              <div style={{ ...eventVars(evt), ...sx('width: 230px; border-radius: 24px; padding: 16px; transform: rotate(-4deg); box-shadow: var(--lift); display: flex; flex-direction: column; gap: 10px') }}>
+                <div style={sx('display: flex; justify-content: space-between; align-items: center')}><EventMark e={evt} size={25} /><span style={sx('font-size: 13px; color: var(--muted)')}>{pass}</span></div>
                 <div style={sx('display: flex; gap: 12px; align-items: center')}>
                   <QR size={62} pad={3} label={t('ตัวอย่าง QR')} />
                   <span style={sx('display: flex; flex-direction: column')}>
                     <span style={sx('font-size: 18px; font-weight: 600')}>{already && demo.signedIn ? demo.member.nickname : t('ชื่อของคุณ')}</span>
-                    <span style={sx('font-size: 13px; color: var(--muted)')}>{already ? already.passNo.toLowerCase() : '#nmv-·····'}</span>
+                    <span style={sx('font-size: 13px; color: var(--muted)')}>{already ? already.passNo : '#·····'}</span>
                   </span>
                 </div>
                 <div style={sx('display: flex; gap: 6px')}>
@@ -238,7 +242,7 @@ export default function Register() {
               </div>
             </div>
             {already && (
-              <Note icon="pass">{t(`คุณเข้าร่วมงานนี้แล้ว (${already.passNo}) — ได้ Move Pass ใบเดิม`, `You've already joined (${already.passNo}) — same Move Pass`)}</Note>
+              <Note icon="pass">{t(`คุณเข้าร่วมงานนี้แล้ว (${already.passNo}) — ได้ ${pass} ใบเดิม`, `You've already joined (${already.passNo}) — same ${pass}`)}</Note>
             )}
             <Nav onNext={next} next="Let’s go" />
           </Step>
@@ -327,7 +331,7 @@ export default function Register() {
           const q = form[step - 4];
           return (
             <Step key={q.id}>
-              <NikeTag />
+              <EventTag e={evt} />
               <Question q={q} value={ans[q.id]} onChange={(v) => setAns({ ...ans, [q.id]: v })} />
               <Nav onBack={back} onNext={next} next="Next" disabled={missingAnswers([q], ans).length > 0} />
             </Step>
@@ -336,17 +340,17 @@ export default function Register() {
 
         {step === CONSENTS && (
           <Step>
-            <NikeTag />
+            <EventTag e={evt} />
             <Title>One last step</Title>
             <Sub>{t('ความยินยอมของงานนี้ 2 ข้อแยกกัน ข้อที่สองไม่บังคับ')}</Sub>
             <ConsentRow required checked={share} onChange={setShare}
-              text={<>{t('แชร์ข้อมูลของฉันให้ Nike สำหรับงานนี้ (')}<Link href={ev('/privacy', slug)} style={{ textDecoration: 'underline' }}>{t('นโยบายของ Nike')}</Link>)</>}
-              sub={t(`${gets.th} คำตอบ และผลการเล่นในงานนี้เท่านั้น — ${brand} ไม่เห็นงานอื่นของคุณ · v3.0`, `Your ${gets.en}, your answers and results at this event only — ${brand} never sees your other events · v3.0`)} />
+              text={<>{t(`แชร์ข้อมูลของฉันให้ ${brand} สำหรับงานนี้ (`, `Share my details with ${brand} for this event (`)}<Link href={ev('/privacy', slug)} style={{ textDecoration: 'underline' }}>{t(`นโยบายของ ${brand}`, `${brand}'s policy`)}</Link>)</>}
+              sub={t(`${gets.th} คำตอบ และผลการเล่นในงานนี้เท่านั้น — ${brand} ไม่เห็นงานอื่นของคุณ${evt.shareVer ? ` · ${evt.shareVer}` : ''}`, `Your ${gets.en}, your answers and results at this event only — ${brand} never sees your other events${evt.shareVer ? ` · ${evt.shareVer}` : ''}`)} />
             <ConsentRow checked={marketing} onChange={setMarketing}
-              text={t('รับข่าวสารและข้อเสนอจาก Nike')}
-              sub={t('ทาง SMS / LINE · ยกเลิกได้ทุกเมื่อใน CAPTURES ID ของฉัน · v2.1')} />
-            {!share && <Note icon="warn" color="var(--warn-fg)">{t('ต้องยินยอมข้อแรกก่อน ถึงจะสร้าง Move Pass ของงานนี้ได้', 'Agree to the first item to create your Move Pass for this event')}</Note>}
-            <Nav onBack={back} onNext={finish} next="Create my Move Pass" disabled={!share} />
+              text={t(`รับข่าวสารและข้อเสนอจาก ${brand}`, `News and offers from ${brand}`)}
+              sub={t(`ยกเลิกได้ทุกเมื่อใน CAPTURES ID ของฉัน${evt.mktVer ? ` · ${evt.mktVer}` : ''}`, `Turn off any time in My CAPTURES ID${evt.mktVer ? ` · ${evt.mktVer}` : ''}`)} />
+            {!share && <Note icon="warn" color="var(--warn-fg)">{t(`ต้องยินยอมข้อแรกก่อน ถึงจะสร้าง ${pass} ของงานนี้ได้`, `Agree to the first item to create your ${pass} for this event`)}</Note>}
+            <Nav onBack={back} onNext={finish} next={t(`สร้าง ${pass}`, `Create my ${pass}`)} disabled={!share} />
           </Step>
         )}
       </main>

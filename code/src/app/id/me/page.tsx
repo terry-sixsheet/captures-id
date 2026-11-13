@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Btn, CapturesLogo, Chip, H1, HubTabBar, Icon, LangSwitch, Main, NikeLogo, Phone } from '@/components/guest/ui';
-import { enDate, idMeta, maskPhone } from '@/data/id-screens';
+import { enDate, maskPhone } from '@/data/id-screens';
 import { coverBg, eventBySlug } from '@/data/sample';
 import SignIn from '../sign-in/page';
 import { useDemo } from '@/lib/demo';
@@ -60,7 +60,7 @@ export default function MyCapturesId() {
           )}
           {slugs.map((slug) => {
             const e = eventBySlug(slug);
-            const meta = idMeta(slug);
+            const manageHref = e.status === 'ended' ? `/id/past/${slug}` : `/id/me/events/${slug}`;
             const j = demo.joined[slug];
             const status = e.status === 'ended' ? 'จบแล้ว' : e.status === 'live' ? 'กำลังจัด' : 'เปิดลงทะเบียน';
             const statusEn = e.status === 'ended' ? 'Ended' : e.status === 'live' ? 'Happening now' : 'Registration open';
@@ -69,14 +69,14 @@ export default function MyCapturesId() {
               <div key={slug} style={sx('display: flex; flex-direction: column; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line)')}>
                 <div style={sx('display: flex; align-items: center; gap: 12px')}>
                   <span aria-hidden="true" style={{ width: 72, height: 52, borderRadius: 14, background: coverBg(e), color: '#FFFFFF', display: 'flex', alignItems: 'flex-end', padding: 6, boxSizing: 'border-box', flex: 'none', overflow: 'hidden' }}>
-                    {e.look.mark === 'nike' ? <NikeLogo size={18} color="#FFFFFF" /> : <span style={{ fontSize: 11, fontWeight: 700 }}>{meta.tile}</span>}
+                    {e.look.mark === 'nike' ? <NikeLogo size={18} color="#FFFFFF" /> : <span style={{ fontSize: 11, fontWeight: 700, color: e.look.accent, overflowWrap: 'anywhere' }}>{e.look.word}</span>}
                   </span>
                   <span style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column')}>
                     <b style={sx('font-weight: 600; font-size: 16px')}>{e.name}</b>
                     <span style={sx('font-size: 13px; color: var(--muted)')}>{t(`เข้าร่วม ${j.joinedAt} · ${status}`, `Joined ${enDate(j.joinedAt)} · ${statusEn}`)}</span>
                     {pts !== undefined && <span style={sx('font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px')}><Icon name="star" size={13} />{t(`${pts} แต้ม`, `${pts} points`)}</span>}
                   </span>
-                  <MoreLink href={meta.manageHref}>{t('จัดการ')}</MoreLink>
+                  <MoreLink href={manageHref}>{t('จัดการ')}</MoreLink>
                 </div>
               </div>
             );

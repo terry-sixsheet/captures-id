@@ -125,9 +125,10 @@ export function MoreLink({ href, children, style }: { href: string; children: Re
 }
 
 /** Event mark in the event's own look: Nike swoosh, or the event word. */
-export function EventMark({ e, size = 26, word }: { e: EventInfo; size?: number; word?: string }) {
-  return e.look.mark === 'nike' ? <NikeLogo size={size} color={e.look.fg} />
-    : <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: '0.06em', color: e.look.accent }}>{word ?? e.look.word}</span>;
+/** The event's logo from its config: the Nike swoosh, or its word in the accent colour. `color` overrides (e.g. on a light page). */
+export function EventMark({ e, size = 26, word, color }: { e: EventInfo; size?: number; word?: string; color?: string }) {
+  return e.look.mark === 'nike' ? <NikeLogo size={size} color={color ?? e.look.fg} />
+    : <span style={{ fontWeight: 700, fontSize: Math.max(13, Math.round(size * 0.55)), letterSpacing: '0.06em', color: color ?? e.look.accent }}>{word ?? e.look.word}</span>;
 }
 
 /** Top band of an event page in its own look (H4, H9). */

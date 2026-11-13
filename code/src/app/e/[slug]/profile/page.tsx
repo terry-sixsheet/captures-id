@@ -4,9 +4,10 @@ import { answerText, formOf, type Answers } from '@/data/form';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
+import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
 import { captureOn, distanceOf, maskPhone, moveTypeOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
-import { GAMES, STAGES, eventBySlug } from '@/data/sample';
+import { GAMES, STAGES, eventBySlug, eventVars, passNameOf } from '@/data/sample';
+import { EventMark } from '../../../id/_kit/ui';
 import { quizOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -74,14 +75,14 @@ export default function Profile() {
     return (
       <Phone>
         <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 2px')}>
-          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><NikeLogo size={22} />{e.name}</span>
+          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><EventMark e={e} size={22} color="var(--fg)" />{e.name}</span>
           <h1 style={sx(`${H1}; font-size: 28px`)}>{t('โปรไฟล์ของฉัน')}</h1>
         </header>
         <Main>
           <Card gap={12}>
             <b style={{ fontSize: 18, fontWeight: 600 }}>{t('ยังไม่ได้เข้าร่วมงานนี้', "You haven't joined this event yet")}</b>
             <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เข้าร่วมแล้ว ผลทุก Quest จะรวมอยู่ที่นี่', 'Once you join, every quest result collects here')}</span>
-            <Btn href={ev('/register', slug)} icon="arrow">Start your move</Btn>
+            <Btn href={ev('/register', slug)} icon="arrow">{t('เข้าร่วมงาน', 'Join this event')}</Btn>
           </Card>
         </Main>
         <TabBar active="profile" slug={slug} />
@@ -93,10 +94,10 @@ export default function Profile() {
     <Phone>
       <header style={sx('padding: 52px 20px 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap')}>
         <div style={sx('display: flex; flex-direction: column; gap: 2px')}>
-          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><NikeLogo size={22} />{e.name}</span>
+          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><EventMark e={e} size={22} color="var(--fg)" />{e.name}</span>
           <h1 style={sx(`${H1}; font-size: 28px`)}>{t('โปรไฟล์ของฉัน')}</h1>
         </div>
-        <Chip kind="accent">{mt.type}{reg.distance ? ` · ${dist.label}` : ''}</Chip>
+        {(stageOn(demo, slug, '03') || reg.distance) && <Chip kind="accent">{[stageOn(demo, slug, '03') && mt.type, reg.distance && dist.label].filter(Boolean).join(' · ')}</Chip>}
       </header>
       <Main pad="14px 20px 16px" gap={12}>
         <Box title={t('ข้อมูลกลาง · CAPTURES ID')}
@@ -106,12 +107,12 @@ export default function Profile() {
         </Box>
 
         <Box title={t('ข้อมูลงานนี้')} right={<span style={sx('display: inline-flex; align-items: center; gap: 4px')}><Icon name="lock" size={13} />{t('แก้ไขไม่ได้')}</span>}>
-          <Line k="Move Pass" v={j.passNo} />
+          <Line k={passNameOf(e)} v={j.passNo} />
           {form.map((q) => <Line key={q.id} k={lang === 'en' ? q.en || q.th : q.th} v={answerText(q, answers[q.id], lang === 'en')} />)}
           {reg.distance && <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`)} />}
         </Box>
 
-        <Link href={ev('/points', slug)} className="nike" style={sx('background: var(--bg); color: var(--fg); border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none')}>
+        <Link href={ev('/points', slug)} style={{ ...eventVars(e), ...sx('border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none') }}>
           <span style={sx('flex: 1; display: flex; flex-direction: column')}>
             <span style={sx('font-size: 13px; color: var(--muted)')}>{t('แต้มของงานนี้')}</span>
             <span style={sx('font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums')}>{pts} <span style={sx('font-size: 15px; font-weight: 500')}>{t('แต้ม')}</span></span>
@@ -119,6 +120,7 @@ export default function Profile() {
           <span style={sx('min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500')}>{t('แลกคูปอง')}<Icon name="chev" size={14} /></span>
         </Link>
 
+        {demo.phase2 && ( /* results per quest: phase 2 only — not in the MVP (Krit, 13 Nov 2026) */
         <Box title={t('ผลจากแต่ละ Quest')} right={t(`${count} จาก ${onStages.length} สเตจ`, `${count} of ${onStages.length} stages`)} pad="12px 16px 6px">
           {stageOn(demo, slug, '03') && <Result code="03" name="Play" done={done.play}
             value={done.play ? <><Hl>{mt.type}</Hl> {mt.pct}%</> : notYet}
@@ -133,6 +135,7 @@ export default function Profile() {
             detail={GAMES.map((g) => `${lang === 'en' ? g.typeEn : g.typeTh} ${g.key === 'spin' ? '' : demo.games[g.key] ?? '—'}`.trim()).join(' · ') + (lang === 'en' ? ' (no score)' : ' ไม่มีคะแนน')}
             link={{ href: ev(done.game ? '/games/results' : '/games', slug), label: done.game ? t('ดูผลเกม →') : t('ไปเล่นเกม →', 'Play a game →') }} />}
         </Box>
+        )}
 
       </Main>
       <TabBar active="profile" slug={slug} />

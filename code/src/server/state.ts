@@ -2,6 +2,7 @@
 import { phase2On } from './phase';
 import { EMPTY, type Coupon, type DemoState, type EventPublic, type JourneyConfig, type PointRule } from '@/lib/state';
 import { db } from './db';
+const KIND_ORDER = ['photo', 'gif', 'ai', 'video']; // how a guest's booth files are listed
 
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -25,7 +26,7 @@ export async function couponsByEvent(): Promise<{ coupons: Record<string, Coupon
   const list: EventPublic[] = [];
   for (const e of events) {
     journey[e.slug] = (e.journey ?? {}) as JourneyConfig;
-    list.push({ slug: e.slug, name: e.name, brand: e.brand, date: e.dateTh, dateEn: e.dateEn, place: e.placeTh, placeEn: e.placeEn, status: e.status as EventPublic['status'], public: e.isPublic, look: e.look as EventPublic['look'], passName: e.passName });
+    list.push({ slug: e.slug, name: e.name, brand: e.brand, date: e.dateTh, dateEn: e.dateEn, place: e.placeTh, placeEn: e.placeEn, status: e.status as EventPublic['status'], public: e.isPublic, look: e.look as EventPublic['look'], passName: e.passName, shareVer: e.shareVersion, mktVer: e.mktVersion, retention: e.retentionUntil ? e.retentionUntil.toISOString() : '' });
     coupons[e.slug] = e.coupons.map((c) => ({
       id: c.id, th: c.th, en: c.en, whereTh: c.whereTh, whereEn: c.whereEn, cost: c.cost, stock: c.stock,
       left: Math.max(0, c.stock - c.issuedBase - c._count.codes), perPerson: c.perPerson, on: c.on, icon: c.icon, prefix: c.prefix,
@@ -91,9 +92,12 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
     s.history.push(...p.points.map((e) => ({ icon: e.icon, what: e.what, whatEn: e.whatEn, at: hm(e.at), points: e.points, slug })));
     s.redemptions.push(...p.redemptions.map((r) => ({ couponId: r.couponId, code: r.code.code, at: hm(r.at), used: r.code.status === 'used', slug, th: r.coupon.th, en: r.coupon.en, cost: r.pointsSpent })));
     extra[`reg:${slug}`] = p.answers;
-    extra[`frame:${slug}`] = prefs.frame ?? 'half';
+    extra[`frame:${slug}`] = prefs.frame ?? ''; // '' = no frame picked yet (the QR shows only after a pick)
     extra[`line:${slug}`] = prefs.line ?? true;
     extra[`boothSessions:${slug}`] = p.sessions.length;
+    // the photos this guest took, one entry per finished booth session (the files come from the booth API's media calls)
+    extra[`shots:${slug}`] = p.sessions.map((x) => ({ at: hm(x.doneAt ?? x.startedAt), frame: x.frame, booth: x.boothCode,
+      media: [...x.media].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.index - b.index).map((m) => ({ kind: m.kind, index: m.index, url: m.url })) }));
     extra[`profileDone:${slug}`] = p.attempts.some((a) => a.stage === '06');
     idGallery[slug] = consent('display');
     if (slug === 'trailhead-2026') extra.idTrailheadAnswers = p.answers;

@@ -2,8 +2,9 @@
 /** C1 — Points & coupons for this event: balance, coupons to redeem, my codes, history, earn rules. Design: design/project/C1-Points.dc.html */
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { BackHeader, Chip, Icon, Main, NikeLogo, Phone, TabBar, ev } from '@/components/guest/ui';
-import { eventBySlug } from '@/data/sample';
+import { BackHeader, Chip, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
+import { eventBySlug, eventVars } from '@/data/sample';
+import { EventMark } from '../../../id/_kit/ui';
 import { earnRulesOf } from '@/data/event-screens';
 import { COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
 import { redemptionsOf, useCoupons } from '@/data/coupons';
@@ -35,10 +36,10 @@ export default function PointsPage() {
     <Phone>
       <BackHeader href={ev('/profile', slug)} label={t('กลับไปโปรไฟล์')} eyebrow={t(`แต้มและคูปอง · ${event.name}`, `Points and coupons · ${event.name}`)} />
       <Main pad="14px 20px 18px" gap={12}>
-        <section className="nike" style={sx('background: var(--bg); color: var(--fg); border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 6px')}>
+        <section style={{ ...eventVars(event), ...sx('border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 6px') }}>
           <div style={sx('display: flex; justify-content: space-between; align-items: center')}>
             <span style={sx('font-size: 14px; color: var(--muted)')}>{t('แต้มของงานนี้')}</span>
-            <NikeLogo size={24} />
+            <EventMark e={event} size={24} />
           </div>
           <span style={sx('display: flex; align-items: baseline; gap: 8px')}>
             <span style={sx('font-family: var(--font-head); font-size: 48px; font-weight: 500; line-height: 1.05; font-variant-numeric: tabular-nums')}>{balance}</span>

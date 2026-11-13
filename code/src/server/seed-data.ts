@@ -6,8 +6,16 @@ import type { PrismaClient } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { COUPONS, EVENTS, QUIZ } from '../data/sample';
 import { REG_DEFAULT } from '../data/event-screens';
+import { SAMPLE_FORMS } from '../data/form';
+import { SAMPLE_BOOTH_LINKS } from '../data/booth-events';
 import { ID_EVENT_META } from '../data/id-screens';
 import { COUPON_EXTRA, LEADERBOARDS, moveType } from '../data/stage-screens';
+
+/** Sample J2 headlines (config, not code): Nike's campaign line and Trailhead's. */
+const ATTRACT: Record<string, { title: string; highlight: string; sub: string; subEn: string }> = {
+  'nike-move-bkk': { title: 'Unlock your move', highlight: 'move', sub: 'บัตรเดียว เล่นได้ทุกบูธ — ไม่ต้องกรอกซ้ำ', subEn: 'One pass for every booth — no forms twice' },
+  'trailhead-2026': { title: 'Into the wild', highlight: 'wild', sub: 'งานเดินป่าและแคมป์ปิ้ง', subEn: 'The hiking and camping expo' },
+};
 
 /** Phase 2 on (web/.env PHASE2=on)? In the MVP, Best has no Play, Game, AI or Live Gallery records (src/lib/phase.ts). */
 const phase2 = () => process.env.PHASE2 === 'on';
@@ -30,6 +38,8 @@ export async function seedAll(db: PrismaClient) {
         slug: e.slug, orgId: e.slug === 'nike-move-bkk' ? nike.id : kin.id, name: e.name, brand: e.brand, dateTh: e.date, dateEn: e.dateEn, placeTh: e.place, placeEn: e.placeEn,
         status: STATUS[e.slug] ?? e.status, isPublic: e.public, look: e.look, passName: meta.passName, passPrefix: meta.passPrefix,
         shareVersion: meta.shareVer, mktVersion: meta.mktVer, liveGallery: meta.liveGallery, retentionUntil: e.slug === 'nike-move-bkk' ? day(2027, 1, 24) : null,
+        // sample config, set as each event team would: the landing headline (J2) and the registration questions (R1)
+        journey: { ...(ATTRACT[e.slug] ? { attract: ATTRACT[e.slug] } : {}), ...(SAMPLE_FORMS[e.slug] ? { form: SAMPLE_FORMS[e.slug] } : {}), ...(SAMPLE_BOOTH_LINKS[e.slug] ? { boothEvent: SAMPLE_BOOTH_LINKS[e.slug] } : {}) } as object,
       },
       update: { look: e.look, status: STATUS[e.slug] ?? e.status },
     });

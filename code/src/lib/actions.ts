@@ -78,7 +78,7 @@ export type EventPatch = Partial<{
 
 /** J1–J7 — which stages, frames, games and play games are on. Missing key = everything on; 01, 02, 04 and 08 cannot be turned off. */
 /** J1–J7 — only the keys sent change; a list sent as null goes back to "all on". */
-export type JourneyInput = { stagesOff?: string[]; captureOff?: string[]; frames?: string[] | null; games?: string[] | null; playGames?: string[] | null };
+export type JourneyInput = { stagesOff?: string[]; captureOff?: string[]; frames?: string[] | null; games?: string[] | null; playGames?: string[] | null; boothEvent?: string | null };
 
 /** E2 — a new event. */
 export type EventCreate = {

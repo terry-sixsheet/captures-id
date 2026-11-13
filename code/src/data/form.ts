@@ -17,7 +17,8 @@ export const QUESTION_TYPES: { type: QuestionType; label: string }[] = [
   { type: 'single', label: 'Single choice' }, { type: 'multi', label: 'Multiple choice' }, { type: 'text', label: 'Short text' },
 ];
 
-const DEFAULTS: Record<string, FormQuestion[]> = {
+/** Sample registration questions for the seeded events — written into each event's config by the seed (R1), never read by the pages. */
+export const SAMPLE_FORMS: Record<string, FormQuestion[]> = {
   'nike-move-bkk': [
     { id: 'distance', th: 'What’s your distance?', en: 'What’s your distance?', type: 'single', required: true, helpTh: 'เราจะจัดกลุ่มนักวิ่งให้คุณ — เปลี่ยนได้ทีหลัง', helpEn: 'We put you in a runner group — you can change it later',
       options: DISTANCES.map((d) => ({ key: d.key, th: d.label, en: d.label })) },
@@ -31,9 +32,10 @@ const DEFAULTS: Record<string, FormQuestion[]> = {
   ],
 };
 
-/** The questions this event asks (saved form, or the designed default). */
-export function formOf(journey: JourneyConfig | undefined | null, slug: string): FormQuestion[] {
-  return journey?.form ?? DEFAULTS[slug] ?? [];
+/** The questions this event asks — its saved config (R1) only (13 Nov 2026: no code defaults). `slug` is kept for old calls. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function formOf(journey: JourneyConfig | undefined | null, slug?: string): FormQuestion[] {
+  return journey?.form ?? [];
 }
 
 const answered = (v: string | string[] | undefined) => (Array.isArray(v) ? v.length > 0 : !!v && String(v).trim() !== '');

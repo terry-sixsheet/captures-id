@@ -3,6 +3,7 @@
  * docs/data-model.md live here: points only on success and once per source, consents per event, nothing crosses events.
  */
 import { randomInt } from 'crypto';
+import { boothEventOf } from '../data/booth-events';
 import type { Prisma } from '@prisma/client';
 import type { Action, ActionResult, CouponInput } from '@/lib/actions';
 import { moveType, playGameOf, quizOf, type PlayResult } from '@/data/stage-screens';
@@ -474,6 +475,11 @@ export async function run(a: Action): Promise<ActionResult> {
       for (const k of ['frames', 'games', 'playGames'] as const) {
         if (j[k] === null) delete journey[k]; // back to "all on"
         else if (j[k]) journey[k] = clean(j[k] as string[]);
+      }
+      if (j.boothEvent !== undefined) { // J4: link to an event in the booth software; its frames replace the old ones (all on)
+        if (j.boothEvent === null) delete journey.boothEvent;
+        else if (!boothEventOf(j.boothEvent)) return fail('unknown booth event');
+        else if (j.boothEvent !== journey.boothEvent) { journey.boothEvent = j.boothEvent; delete journey.frames; }
       }
       if (journey.frames && journey.frames.length === 0) return fail('at least one frame');
       if (journey.playGames && journey.playGames.length === 0) return fail('at least one booth game');

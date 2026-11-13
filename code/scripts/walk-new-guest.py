@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.context.request.post(BASE + '/api/act', data={'type': 'auth.signOut'})   # a signed-out visitor; other guests in the database are left alone
     pg.goto(BASE + '/', wait_until='networkidle'); step(pg, 'H1 front door (/)')
     pg.goto(BASE + '/e/nike-move-bkk', wait_until='networkidle'); step(pg, 'P1 attract')
-    pg.get_by_role('link', name='Start your move').click(); pg.wait_for_url('**/register'); pg.wait_for_timeout(300); step(pg, 'P2 intro')
+    pg.get_by_role('link', name='เข้าร่วมงาน').click(); pg.wait_for_url('**/register'); pg.wait_for_timeout(300); step(pg, 'P2 intro')
     btn(pg, 'Let’s go'); step(pg, 'P2 phone')
     pg.locator('input[type=tel]').fill('089-999-0000')
     btn(pg, 'ส่งรหัส')                                       # send code — dev: no SMS, the test code shows on screen (DEV_OTP_CODE)
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     boxes = pg.locator('input[type=checkbox]')
     print('   consents start ticked:', [boxes.nth(i).is_checked() for i in range(boxes.count())])
     boxes.first.check()
-    btn(pg, 'Create my Move Pass'); pg.wait_for_timeout(1500); step(pg, 'P2 done / pass')
+    btn(pg, 'สร้าง Move Pass'); pg.wait_for_timeout(1500); step(pg, 'P2 done / pass')
     for path, label in [('/e/nike-move-bkk/pass', 'P3 pass'), ('/e/nike-move-bkk/quests', 'P4 quests'), ('/e/nike-move-bkk/captures', 'P6 captures'),
                         ('/e/nike-move-bkk/points', 'C1 points'), ('/e/nike-move-bkk/profile', 'P7 profile'), ('/id', 'H1 hub'), ('/id/me', 'H3 my ID')]:
         pg.goto(BASE + path, wait_until='networkidle'); pg.wait_for_timeout(300); step(pg, label)

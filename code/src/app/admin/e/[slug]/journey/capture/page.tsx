@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import { AdminShell, Btn, Chip, ComingSoon, LINE, Note, QR, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
-import { FRAMES, useAe } from '@/data/admin-journey';
+import { useAe } from '@/data/admin-journey';
+import { BOOTH_EVENTS, boothEventOf } from '@/data/booth-events';
 import { useSlug } from '@/app/admin/events/_kit';
 import { FrameArt } from '../_kit';
 import type { Reports } from '@/server/admin';
@@ -17,6 +18,7 @@ export default function CaptureSetup() {
   const { demo, act } = useDemo();
   const p2 = demo.phase2;
   const j = demo.journey[slug] ?? {};
+  const booth = boothEventOf(j.boothEvent); // the event in the CAPTURES booth software (mock list until the booth API)
   const on = (k: string) => !j.frames || j.frames.includes(k);
   const extraOn = (k: 'ai' | 'gallery') => !(j.captureOff ?? []).includes(k);
   const [msg, setMsg] = useState('');
@@ -25,7 +27,8 @@ export default function CaptureSetup() {
   const rule = (demo.pointRules[slug] ?? []).find((x) => x.stage === '04');
 
   const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch } }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
-  const toggleFrame = (k: string, v: boolean) => { const cur = FRAMES.map((f) => f.key).filter(on); save({ frames: v ? [...cur, k] : cur.filter((x) => x !== k) }); };
+  const toggleFrame = (k: string, v: boolean) => { const cur = (booth?.frames ?? []).map((f) => f.key).filter(on); save({ frames: v ? [...cur, k] : cur.filter((x) => x !== k) }); };
+  const linkBooth = async (id: string) => { const res = await act({ type: 'admin.journey.save', slug, journey: { stagesOff: j.stagesOff, captureOff: j.captureOff, boothEvent: id || null, frames: null } }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
   const toggleExtra = (k: 'ai' | 'gallery', v: boolean) => save({ captureOff: v ? (j.captureOff ?? []).filter((c) => c !== k) : [...(j.captureOff ?? []), k] });
 
   return (
@@ -35,28 +38,37 @@ export default function CaptureSetup() {
       <TitleBlock title={p2 ? '04 Capture — photos, AI & Live Gallery' : '04 Capture — booth photos'}
         sub={p2 ? 'One booth, one tab for guests: they show their QR, the CAPTURES booth takes the photos and makes the AI image, and everything lands in the Captures booth tab. From there they can send a photo to the Live Gallery.'
           : 'One booth, one tab for guests: they show their QR, the CAPTURES booth takes the photos, and the photos land in the Captures booth tab.'} />
-      <Section title="Frames guests can pick" sub="Turn a frame off to hide it from guests; the booth gets the guest’s pick when it scans the QR. At least one frame stays on." num={1}>
-        <div style={sx('display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px')}>
-          {FRAMES.map((f) => (
+      <Section title="Booth event" sub="The event in the CAPTURES booth software that this event uses. Guests see its name on the Captures booth tab, and its frames below." num={1}>
+        <div style={sx('display: flex; gap: 10px; align-items: center; flex-wrap: wrap')}>
+          <select aria-label="Booth event" value={booth?.id ?? ''} onChange={(e) => linkBooth(e.target.value)}
+            style={sx(`height: 42px; padding: 0 12px; border: 1px solid ${LINE}; border-radius: 14px; background: #FFFFFF; font-size: 14px; min-width: 260px`)}>
+            <option value="">— Not linked —</option>
+            {BOOTH_EVENTS.map((b) => <option key={b.id} value={b.id}>{b.name} · {b.id}</option>)}
+          </select>
+          <Chip kind="muted">Sample list · booth API not connected yet</Chip>
+        </div>
+      </Section>
+      <Section title="Frames guests can pick" sub={booth ? `From ${booth.name}. Turn a frame off to hide it from guests; guests can always take a photo with no frame. The booth gets the guest’s pick from the QR.` : 'Link a booth event first — its frames show here.'} num={2}>
+        {booth && <div style={sx('display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px')}>
+          {booth.frames.map((f) => (
             <div key={f.key} style={{ border: `1px solid ${LINE}`, borderRadius: 16, padding: 8, display: 'flex', gap: 10, alignItems: 'center', opacity: on(f.key) ? 1 : 0.45 }}>
-              <FrameArt kind={f.kind} bg={f.bg} fg={f.fg} label={f.label} w={60} />
+              <FrameArt kind="band" bg={f.bg} fg={f.fg} label={f.label} w={60} />
               <div style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start')}><b style={{ fontSize: 13, fontWeight: 600 }}>{f.label}</b><Toggle on={on(f.key)} onChange={(v) => toggleFrame(f.key, v)} label={`${f.label} frame`} /></div>
             </div>
           ))}
-        </div>
-        <Note>The suggested frame comes from the runner group (02 Register): Half → Half 21K, Marathon → Speed, otherwise Nike Move. Guests can always pick another one. Frame files for the booth are part of the booth software (Phase 1).</Note>
+        </div>}
       </Section>
-      {!p2 && <ComingSoon num={2} title="AI photos" sub="The booth makes an AI image + 6-second video in the same session, and they land with the guest’s photos." />}
-      {!p2 && <ComingSoon num={3} title="Live Gallery" sub="Guests pick a photo, tick display consent and send it; staff choose what goes on the big screen." />}
-      {p2 && <Section title="AI photos" sub="The booth is the AI photobooth: it makes an AI image + 6-second video in the same session, and they land with the guest’s photos." num={2}>
+      {!p2 && <ComingSoon num={3} title="AI photos" sub="The booth makes an AI image + 6-second video in the same session, and they land with the guest’s photos." />}
+      {!p2 && <ComingSoon num={4} title="Live Gallery" sub="Guests pick a photo, tick display consent and send it; staff choose what goes on the big screen." />}
+      {p2 && <Section title="AI photos" sub="The booth is the AI photobooth: it makes an AI image + 6-second video in the same session, and they land with the guest’s photos." num={3}>
         <ToggleRow label="Make AI photos at the booth" sub={extraOn('ai') ? 'On · the booth offers AI and guests get the AI image and video' : 'Off · photos only'} on={extraOn('ai')} onChange={(v) => toggleExtra('ai', v)} />
         <Note>AI adds no extra points. The AI provider and this event’s style are still open.</Note>
       </Section>}
-      {p2 && <Section title="Live Gallery" sub="Under the photos guests can pick one, tick display consent and send it. Staff then choose in Live Gallery review." num={3}>
+      {p2 && <Section title="Live Gallery" sub="Under the photos guests can pick one, tick display consent and send it. Staff then choose in Live Gallery review." num={4}>
         <ToggleRow label="Let guests send a photo to the Live Gallery" sub={extraOn('gallery') ? 'On · shows in the Captures booth tab' : 'Off · hidden from guests from now on'} on={extraOn('gallery')} onChange={(v) => toggleExtra('gallery', v)} />
         <Btn href={a('/booths/live-gallery')} icon="ext">Open Live Gallery review (B6)</Btn>
       </Section>}
-      <Section title="What the booth reports" sub="The CAPTURES booth software calls the booth API; each call carries the session ID, so a repeat never makes a second session." num={4}>
+      <Section title="What the booth reports" sub="The CAPTURES booth software calls the booth API; each call carries the session ID, so a repeat never makes a second session." num={5}>
         <Setting label="1 · Identify" sub="Pass QR or a typed phone number → nickname + frame back to the booth"><Chip kind="ink">POST /api/booth/identify</Chip></Setting>
         <Setting label="2 · Photos" sub={p2 ? 'Each photo, GIF, AI image and video with its index and file link' : 'Each photo and GIF with its index and file link'}><Chip kind="ink">…/session/‹id›/media</Chip></Setting>
         <Setting label="3 · Done" sub={`First photo ready → 04 Capture done${rule ? ` · +${rule.points} points${rule.cap ? ` (max ${rule.cap} sessions)` : ''}` : ''}`}><Chip kind="ink">…/session/‹id›/done</Chip></Setting>

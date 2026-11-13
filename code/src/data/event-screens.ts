@@ -4,6 +4,7 @@
  * `reg:<slug>`, `frame:<slug>`, `capAward:<slug>`, `line:<slug>` (built by src/server/state.ts).
  */
 import { extraIsOn, stageIsOn } from '@/lib/phase';
+import { boothEventOf, boothFramesOf, type BoothFrame } from './booth-events';
 import type { DemoState } from '@/lib/demo';
 import { EARN_RULES } from '@/data/sample';
 
@@ -37,15 +38,12 @@ export function regOf(demo: DemoState, slug: string): RegAnswers {
 export const distanceOf = (key: string) => DISTANCES.find((d) => d.key === key) ?? DISTANCES[1];
 export const freqOf = (key: string) => FREQS.find((f) => f.key === key) ?? FREQS[1];
 
-/** 04 Capture — frames on the Captures booth tab. */
-export type Frame = { key: string; label: string; labelEn: string };
-export const FRAMES: Frame[] = [
-  { key: 'half', label: 'Half 21K', labelEn: 'Half 21K' },
-  { key: 'speed', label: 'Speed', labelEn: 'Speed' },
-  { key: 'move', label: 'Nike Move', labelEn: 'Nike Move' },
-  { key: 'none', label: 'ไม่มีกรอบ', labelEn: 'No frame' },
-];
-export const frameOf = (demo: DemoState, slug: string) => FRAMES.find((f) => f.key === demo.extra[`frame:${slug}`]) ?? FRAMES[0];
+/** 04 Capture — frames on the Captures booth tab come from the booth event J4 linked (src/data/booth-events.ts), plus "no frame". */
+export type Frame = BoothFrame;
+/** The frame this guest picked, or null (no pick yet — the QR waits for it). */
+export const frameOf = (demo: DemoState, slug: string): Frame | null => framesOf(demo, slug).find((f) => f.key === demo.extra[`frame:${slug}`]) ?? null;
+/** The booth event this event is linked to in J4 (mock list until the booth API). */
+export const boothEventFor = (demo: DemoState, slug: string) => boothEventOf(journeyOf(demo, slug).boothEvent);
 
 /** Mask a phone like 081-•••-4821. */
 export function maskPhone(phone: string) {
@@ -68,9 +66,7 @@ export const stageOn = (demo: DemoState, slug: string, code: string) => stageIsO
 export const captureOn = (demo: DemoState, slug: string, extra: 'ai' | 'gallery') => extraIsOn(journeyOf(demo, slug), extra, demo.phase2);
 /** The frames guests can pick on P6 (J4). */
 export function framesOf(demo: DemoState, slug: string): Frame[] {
-  const keys = journeyOf(demo, slug).frames;
-  const list = keys ? FRAMES.filter((f) => keys.includes(f.key)) : FRAMES;
-  return list.length ? list : FRAMES;
+  return boothFramesOf(journeyOf(demo, slug));
 }
 /** The games on the T6a list (J6). */
 export const gamesOn = (demo: DemoState, slug: string) => journeyOf(demo, slug).games ?? null;

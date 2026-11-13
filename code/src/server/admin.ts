@@ -10,7 +10,8 @@ import { stagesOnOf } from '../lib/phase';
 import { phase2On } from './phase';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
-import { DISTANCES, FRAMES, FREQS } from '../data/event-screens';
+import { DISTANCES, FREQS } from '../data/event-screens';
+import { frameName } from '../data/booth-events';
 import { attractOf, quizOf } from '../data/stage-screens';
 
 export const STAGE_NAMES: Record<string, string> = { '01': 'Attract', '02': 'Register', '03': 'Play', '04': 'Capture', '05': 'Game', '06': 'Profile' };
@@ -23,7 +24,7 @@ export const maskPhone = (d: string) => (d.length >= 7 ? `${d.slice(0, 3)}-•�
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const enDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 export const dayTime = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]} · ${hm(d)}`;
-export const frameLabel = (key: string) => FRAMES.find((f) => f.key === key)?.labelEn ?? key;
+export const frameLabel = (key: string) => frameName(key);
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
 export async function eventBySlug(slug: string) {

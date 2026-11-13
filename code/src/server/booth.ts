@@ -23,7 +23,7 @@ export async function identify(input: IdentifyIn) {
     const p = await db.eventParticipation.findUnique({ where: { passToken: input.token }, include: { member: true } });
     if (!p || p.eventId !== event.id) return { ok: false as const, error: 'pass not valid for this event' };
     const prefs = (p.prefs ?? {}) as { frame?: string };
-    const frame = input.frame ?? prefs.frame ?? 'half';
+    const frame = input.frame ?? prefs.frame ?? 'none';
     await db.boothSession.create({ data: { sessionId: input.sessionId, boothCode: input.boothCode, eventId: event.id, participationId: p.id, frame } });
     if (input.frame && input.frame !== prefs.frame) // the booth used another frame: the app shows the one really used
       await db.eventParticipation.update({ where: { id: p.id }, data: { prefs: { ...(p.prefs as object), frame } as Prisma.InputJsonValue } });
@@ -32,8 +32,8 @@ export async function identify(input: IdentifyIn) {
   const phone = (input.phone ?? '').replace(/\D/g, '');
   if (phone.length < 9) return { ok: false as const, error: 'token or phone needed' };
   // held for that number — nobody sees it until the owner claims it with an SMS code (H10); dropped after 7 days
-  await db.boothSession.create({ data: { sessionId: input.sessionId, boothCode: input.boothCode, eventId: event.id, heldPhone: phone, frame: input.frame ?? 'half', expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000) } });
-  return { ok: true as const, sessionId: input.sessionId, nickname: null, frame: input.frame ?? 'half', held: true, ai };
+  await db.boothSession.create({ data: { sessionId: input.sessionId, boothCode: input.boothCode, eventId: event.id, heldPhone: phone, frame: input.frame ?? 'none', expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000) } });
+  return { ok: true as const, sessionId: input.sessionId, nickname: null, frame: input.frame ?? 'none', held: true, ai };
 }
 
 export async function addMedia(sessionId: string, kind: string, index: number, url = '') {
