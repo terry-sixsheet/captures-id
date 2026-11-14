@@ -8,6 +8,7 @@ import { COUPONS, EVENTS, QUIZ } from '../data/sample';
 import { REG_DEFAULT } from '../data/event-screens';
 import { SAMPLE_FORMS } from '../data/form';
 import { SAMPLE_BOOTH_LINKS } from '../data/booth-events';
+import { SAMPLE_ACTIONS } from '../data/actions';
 import { ID_EVENT_META } from '../data/id-screens';
 import { COUPON_EXTRA, LEADERBOARDS, moveType } from '../data/stage-screens';
 
@@ -39,7 +40,7 @@ export async function seedAll(db: PrismaClient) {
         status: STATUS[e.slug] ?? e.status, isPublic: e.public, look: e.look, passName: meta.passName, passPrefix: meta.passPrefix,
         shareVersion: meta.shareVer, mktVersion: meta.mktVer, liveGallery: meta.liveGallery, retentionUntil: e.slug === 'nike-move-bkk' ? day(2027, 1, 24) : null,
         // sample config, set as each event team would: the landing headline (J2) and the registration questions (R1)
-        journey: { ...(ATTRACT[e.slug] ? { attract: ATTRACT[e.slug] } : {}), ...(SAMPLE_FORMS[e.slug] ? { form: SAMPLE_FORMS[e.slug] } : {}), ...(SAMPLE_BOOTH_LINKS[e.slug] ? { boothEvent: SAMPLE_BOOTH_LINKS[e.slug] } : {}) } as object,
+        journey: { ...(ATTRACT[e.slug] ? { attract: ATTRACT[e.slug] } : {}), ...(SAMPLE_FORMS[e.slug] ? { form: SAMPLE_FORMS[e.slug] } : {}), ...(SAMPLE_BOOTH_LINKS[e.slug] ? { boothEvent: SAMPLE_BOOTH_LINKS[e.slug] } : {}), ...(SAMPLE_ACTIONS[e.slug] ? { actions: SAMPLE_ACTIONS[e.slug] } : {}) } as object,
       },
       update: { look: e.look, status: STATUS[e.slug] ?? e.status },
     });

@@ -18,6 +18,7 @@ export type ProfileField = 'email' | 'birthYear' | 'gender';
 export type JourneyConfig = {
   stagesOff?: string[]; captureOff?: string[]; frames?: string[]; games?: string[]; playGames?: string[];
   form?: import('@/data/form').FormQuestion[]; profileAsk?: ProfileField[]; quiz?: QuizQuestion[]; attract?: AttractText;
+  actions?: import('@/data/actions').GuestAction[]; // Set up → Guest actions (simple links: follow, like, add LINE OA)
   boothEvent?: string; // J4: the event in the CAPTURES booth software this event is linked to (src/data/booth-events.ts — mock until the booth API)
 };
 /** An event as the guest screens need it (from the Event table). */

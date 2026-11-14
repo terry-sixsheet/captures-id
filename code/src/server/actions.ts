@@ -4,6 +4,7 @@
  */
 import { randomInt } from 'crypto';
 import { boothEventOf } from '../data/booth-events';
+import { actionKind, actionsOf, validActionUrl } from '../data/actions';
 import type { Prisma } from '@prisma/client';
 import type { Action, ActionResult, CouponInput } from '@/lib/actions';
 import { moveType, playGameOf, quizOf, type PlayResult } from '@/data/stage-screens';
@@ -104,7 +105,7 @@ async function couponEventSlug(code: string) {
   return cc?.coupon.event.slug ?? '';
 }
 /** Admin actions that only CAPTURES staff may run (not an event team). */
-const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.event.delete', 'admin.member.reveal', 'admin.staff.save', 'admin.staff.remove']);
+const CAPTURES_ONLY = new Set(['admin.event.create', 'admin.event.purge', 'admin.event.delete', 'admin.member.reveal', 'admin.member.delete', 'admin.staff.save', 'admin.staff.remove']);
 
 export async function run(a: Action): Promise<ActionResult> {
   const memberId = await currentMemberId();
@@ -221,6 +222,15 @@ export async function run(a: Action): Promise<ActionResult> {
       await setConsent(p.id, a.kind, a.on, a.kind === 'brand_marketing' ? p.event.mktVersion : 'v1.0');
       if (a.kind === 'display' && !a.on) await db.media.updateMany({ where: { participationId: p.id }, data: { liveGallery: 'none' } }); // off the screen at once
       await db.auditLog.create({ data: { actor: p.memberId, action: 'consent.set', detail: { slug: a.slug, kind: a.kind, on: a.on } } });
+      return ok();
+    }
+    case 'action.tap': { // the guest opened an action link — the first tap is kept (for the reports); no points
+      const p = await participation(need(), a.slug);
+      if (!p) return fail('not joined');
+      const ids = actionsOf(p.event.journey as JourneyConfig).map((x) => x.id);
+      if (!ids.includes(a.id)) return fail('action');
+      const prev = (((p as unknown as { prefs: Record<string, unknown> }).prefs ?? {}).actions ?? {}) as Record<string, string>;
+      if (!prev[a.id]) await setPrefs(p.id, { actions: { ...prev, [a.id]: new Date().toISOString() } });
       return ok();
     }
     case 'pref.set': {
@@ -433,6 +443,23 @@ export async function run(a: Action): Promise<ActionResult> {
       const phone = await revealPhone(a.slug, a.id, actor);
       return phone ? ok({ phone }) : fail('not shared');
     }
+    case 'admin.participant.remove': { // staff take a guest out of this event: pass, answers, photos, points and coupons of this event go; the CAPTURES ID stays
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      const p = event && await db.eventParticipation.findFirst({ where: { id: a.id, eventId: event.id }, include: { member: true } });
+      if (!p) return fail('guest');
+      if (a.confirm.trim().replace(/^#/, '').toUpperCase() !== p.passNo.replace(/^#/, '').toUpperCase()) return fail('Type the pass number to confirm');
+      await db.eventParticipation.delete({ where: { id: p.id } });
+      await db.auditLog.create({ data: { actor, action: 'admin.participant.remove', detail: { slug: a.slug, passNo: p.passNo, memberCode: p.member.memberCode, what: `Removed ${p.passNo} from the event` } } });
+      return ok();
+    }
+    case 'admin.member.delete': { // CAPTURES staff delete a whole CAPTURES ID: the common profile and every event of it go (as when the guest deletes it)
+      const m = await db.member.findUnique({ where: { id: a.id } });
+      if (!m) return fail('member');
+      if (a.confirm.trim().toUpperCase() !== m.memberCode.toUpperCase()) return fail('Type the CAPTURES ID code to confirm');
+      await db.auditLog.create({ data: { actor, action: 'admin.member.delete', detail: { memberCode: m.memberCode, what: `Deleted CAPTURES ID ${m.memberCode}` } } }); // no personal data in the log
+      await db.member.delete({ where: { id: m.id } });
+      return ok();
+    }
     case 'admin.member.reveal': {
       const phone = await revealMemberPhone(a.id, actor);
       return phone ? ok({ phone }) : fail('member');
@@ -511,6 +538,21 @@ export async function run(a: Action): Promise<ActionResult> {
       const journey = { ...((event.journey ?? {}) as Record<string, unknown>), profileAsk: fields };
       await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
       await db.auditLog.create({ data: { actor, action: 'admin.profileAsk.save', detail: { slug: a.slug, what: `Registration asks for: nickname, phone${fields.length ? ', ' + fields.join(', ') : ''}` } } });
+      return ok();
+    }
+    case 'admin.actions.save': { // Set up → Guest actions: simple links (follow, like, add LINE OA) — saved in the event's config
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const list = (a.actions ?? []).map((x, i) => ({ id: String(x.id || `a${i + 1}`).slice(0, 24), kind: actionKind(String(x.kind)).kind, th: String(x.th ?? '').trim().slice(0, 80), en: String(x.en ?? '').trim().slice(0, 80), url: String(x.url ?? '').trim(), on: x.on !== false }));
+      if (list.length > 8) return fail('At most 8 actions');
+      for (const x of list) {
+        if (!x.th && !x.en) return fail('Every action needs a label');
+        if (!validActionUrl(x.url)) return fail(`Link must start with https:// (${x.th || x.en})`);
+      }
+      if (new Set(list.map((x) => x.id)).size !== list.length) return fail('duplicate action');
+      const journey = { ...((event.journey ?? {}) as Record<string, unknown>), actions: list };
+      await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
+      await db.auditLog.create({ data: { actor, action: 'admin.actions.save', detail: { slug: a.slug, what: `Guest actions: ${list.filter((x) => x.on).map((x) => x.en || x.th).join(', ') || 'none'}` } } });
       return ok();
     }
     case 'admin.quiz.save': {

@@ -8,6 +8,7 @@ import { formOf, profileAskOf, type Answers as FormAnswers } from '../data/form'
 import type { JourneyConfig } from '../lib/state';
 import { stagesOnOf } from '../lib/phase';
 import { phase2On } from './phase';
+import { actionsOf } from '../data/actions';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
 import { DISTANCES, FREQS } from '../data/event-screens';
@@ -253,6 +254,7 @@ export async function reportsOf(slug: string) {
     profileOpened: perStage['06'], marketingPct: pct(ps.filter((p) => given(p, 'brand_marketing')).length, registered),
     topInterest: topInterest ? { name: topInterest[0], pct: pct(topInterest[1], registered) } : null,
     lineFollows: ps.filter((p) => ((p.prefs ?? {}) as Prefs).line === true).length,
+    actions: actionsOf(event.journey as JourneyConfig).map((x) => ({ id: x.id, kind: x.kind, label: x.en || x.th, taps: ps.filter((p) => !!((((p.prefs ?? {}) as Prefs).actions ?? {}) as Record<string, string>)[x.id]).length })),
     sources,
   };
 }

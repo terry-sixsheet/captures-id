@@ -49,6 +49,33 @@ with sync_playwright() as p:
     check(r['ok'] and rules1.get('03') == rules0.get('03') and rules1.get('05') == rules0.get('05'), 'Point rules: saving Captures leaves the phase 2 rules as they were')
 
     # ---- sign-in codes (13 Nov 2026): asking again within a minute gives back the same code; 5 wrong tries kill a code
+    print('A3 · staff delete a guest')
+    dp = '05' + str(int(time.time()))[-8:]
+    dg = p.request.new_context(base_url=BASE)
+    act(dg, type='auth.request', phone=dp); act(dg, type='auth.verify', phone=dp, code=CODE); act(dg, type='member.create', nickname='DelTest')
+    jr = act(dg, type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '3-4', 'interests': []}, share=True, marketing=False)
+    row = next((r for r in staff.get(f'/api/admin/participants?event={NIKE}').json()['rows'] if r['nick'] == 'DelTest'), None)
+    check(jr['ok'] and row is not None, 'A test guest joined Nike')
+    check(act(staff, type='admin.participant.remove', slug=NIKE, id=row['id'], confirm='wrong')['ok'] is False, 'Remove from event: a wrong confirmation is refused')
+    check(act(staff, type='admin.participant.remove', slug=NIKE, id=row['id'], confirm=row['passNo'].lstrip('#'))['ok'], 'Remove from event: typing the pass number removes the guest from the event')
+    check(not any(r['nick'] == 'DelTest' for r in staff.get(f'/api/admin/participants?event={NIKE}').json()['rows']) and dg.get('/api/state').json()['signedIn'], 'The guest is gone from the event; their CAPTURES ID stays')
+    team = p.request.new_context(base_url=BASE)
+    act(team, type='staff.request', email='fah.j@nike.example'); act(team, type='staff.verify', email='fah.j@nike.example', code=CODE)
+    mem = next((m for m in staff.get('/api/admin/members').json()['rows'] if m['nick'] == 'DelTest'), None)
+    check(mem is not None and not act(team, type='admin.member.delete', id=mem['id'], confirm=mem['cid'])['ok'], 'Delete CAPTURES ID: an event team may not')
+    check(act(staff, type='admin.member.delete', id=mem['id'], confirm=mem['cid'])['ok'] and not dg.get('/api/state').json()['signedIn'], 'Delete CAPTURES ID: CAPTURES staff can, after typing the code')
+
+    print('A4 · guest actions (simple links)')
+    acts0 = guest.get('/api/state').json()['journey'][NIKE].get('actions', [])
+    check(not act(staff, type='admin.actions.save', slug=NIKE, actions=[{'id': 'x', 'kind': 'web', 'th': 'เว็บ', 'en': 'Web', 'url': 'not a link', 'on': True}])['ok'], 'Guest actions: a link that is not https:// is refused')
+    r = act(staff, type='admin.actions.save', slug=NIKE, actions=[{'id': 'fb', 'kind': 'facebook', 'th': 'ไลก์เพจ', 'en': 'Like us', 'url': 'https://www.facebook.com/nike', 'on': True}, {'id': 'off', 'kind': 'web', 'th': 'ปิดอยู่', 'en': 'Hidden', 'url': 'https://example.com', 'on': False}])
+    check(r['ok'], 'Guest actions: staff save two links (one switched off)')
+    check(act(guest, type='action.tap', slug=NIKE, id='fb')['ok'] and not act(guest, type='action.tap', slug=NIKE, id='off')['ok'], 'A guest tap is recorded; a hidden action cannot be tapped')
+    act(guest, type='action.tap', slug=NIKE, id='fb')
+    rep = staff.get(f'/api/admin/reports?event={NIKE}').json()['actions']
+    check(guest.get('/api/state').json()['extra'][f'actions:{NIKE}'] == ['fb'] and rep == [{'id': 'fb', 'kind': 'facebook', 'label': 'Like us', 'taps': 1}], f'Taps count once per guest and only for links that are on ({rep})')
+    act(staff, type='admin.actions.save', slug=NIKE, actions=acts0)
+
     print('A2 · sign-in codes')
     cp = '06' + str(int(time.time()))[-8:]
     c1 = p.request.new_context(base_url=BASE)

@@ -229,11 +229,10 @@ def api_tests(p):
     check(r['ok'] and r['phone'].replace('-', '') == phone, 'R4: "Show full number" returns the full number (logged)')
     rp = adm.ctx.get(f'/api/admin/reports?event={NIKE}').json()
     check(rp['ok'] and rp['registered'] >= 2 and rp['perStage']['04'] >= 1 and sorted(rp['perStage']) == ['01', '02', '03', '04', '05', '06'] and rp['media']['ai'] >= 1 and rp['liveGallery']['sent'] >= 1 and rp['points']['given'] >= 75, 'D1 reports: counts from QuestAttempt / BoothSession / Media / PointEntry')
-    se = adm.ctx.get(f'/api/admin/sessions?event={NIKE}').json()
-    row = next((x for x in se.get('rows', []) if x['id'] == f'ta-{STAMP}-1'), None)
-    check(se['ok'] and row and row['guest'] == 'Tester' and row['status'] == 'Ready' and row['frame'] == 'Speed' and row['assets'] == '2 photos', 'B5 sessions: the booth session is listed with guest, frame and assets')
-    row2 = next((x for x in se.get('rows', []) if x['id'] == f'ta-{STAMP}-2'), None)
-    check(row2 and row2['assets'] == '2 photos · AI' and se['stats']['ai'] >= 1, 'B5: a session with AI shows it in its assets')
+    md = adm.ctx.get(f'/api/admin/media?event={NIKE}').json()
+    mine = [x for x in md.get('items', []) if x['sessionId'] in (f'ta-{STAMP}-1', f'ta-{STAMP}-2')]
+    check(md['ok'] and any(x['sessionId'] == f'ta-{STAMP}-1' and x['frame'] == 'Speed' and x['guest'] == 'Tester' for x in mine), 'Media gallery: the photos of the booth session are listed with guest and frame')
+    check(any(x['kind'] == 'ai' for x in mine), 'Media gallery: a session with AI shows the AI image')
     ga = adm.ctx.get(f'/api/admin/gallery?event={NIKE}').json()
     item = next((x for x in ga.get('items', []) if x['name'] == 'Tester' and x['state'] == 'waiting'), None)
     check(ga['ok'] and item and item['photo'] == 2, 'B6 gallery: the sent photo is waiting for review')
@@ -292,8 +291,6 @@ def api_tests(p):
     check(not r['ok'] and r['error'] == 'not found', 'Staff check: unknown code')
     r = staff.act(type='code.used', code=code.lower())
     check(r['ok'] and g.state()['redemptions'][0]['used'], 'Staff check: code marked used (case-insensitive)')
-    rows = staff.ctx.get(f'/api/admin/redemptions?event={NIKE}').json()['rows']
-    check(any(x['code'] == code and x['by'].startswith('Fah J.') for x in rows), 'W3: who marked it used = the signed-in staff member')
     r = staff.act(type='code.used', code=code)
     check(not r['ok'] and r['error'] == 'used', 'Staff check: the same code a second time is refused')
 
@@ -612,12 +609,12 @@ def ui_tests(p):
         otp(pg, '999999'); wait_act(pg, lambda: pg.get_by_role('button', name='ยืนยันรหัส').click())
         check('ไม่ถูกต้อง' in T(pg), 'H2: wrong code shows a message')
         otp(pg); wait_act(pg, lambda: pg.get_by_role('button', name='ยืนยันรหัส').click())
-        check('โปรไฟล์ CAPTURES ID' in T(pg) and pg.get_by_label('ชื่อเล่น · จำเป็น').input_value() == '', 'H2: right code on a new number → create step, empty fields')
+        check(pg.get_by_role('heading', name='สร้าง CAPTURES ID').count() == 1 and pg.get_by_label('ชื่อเล่น · จำเป็น').input_value() == '', 'H2: right code on a new number → create step, empty fields')
         check(pg.get_by_role('button', name='สร้าง CAPTURES ID').is_disabled(), 'H2: create is disabled until nickname + privacy tick')
         pg.get_by_label('ชื่อเล่น · จำเป็น').fill('Mali')
         pg.locator('input[type=checkbox]').first.check()
         wait_act(pg, lambda: pg.get_by_role('button', name='สร้าง CAPTURES ID').click())
-        pg.wait_for_url('**/id'); goto(pg, '/id')
+        pg.wait_for_url('**/id/me'); goto(pg, '/id')
         check('Mali' in body(), 'H1: hub greets the new guest by nickname')
         goto(pg, '/id/me')
         check('CAP-' in body() and S['phone'][-4:] in body().replace('-', ''), 'H3: shows the CAPTURES ID code and the phone')
@@ -644,13 +641,17 @@ def ui_tests(p):
 
     def quick_join():
         goto(pg, '/id/events/trailhead-2026/join')
+        check(pg.url.endswith('/e/trailhead-2026/register'), 'H5: the old quick-join link opens the event registration')
+        pg.get_by_role('button', name='Let’s go').first.click(); pg.wait_for_timeout(200)
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
         check('Mali B' in T(pg) and 'mali@example.com' in T(pg), 'H5: step 1 shows which common fields the event gets')
-        pg.get_by_role('button', name='ถัดไป').click(); pg.wait_for_timeout(150)
-        choice().click(); pg.locator('main [role="radiogroup"] [aria-pressed="false"]').first.click()   # an interest and a time
-        pg.get_by_role('button', name='ถัดไป').click(); pg.wait_for_timeout(150)
-        check(pg.get_by_role('button', name='เข้าร่วมงาน').is_disabled(), 'H5: join is disabled until share-with-brand is ticked')
+        pg.get_by_role('button', name='ใช่ ข้อมูลถูกต้อง').click(); pg.wait_for_timeout(200)
+        pg.get_by_role('checkbox').first.click()                                     # an interest (required)
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)
+        pg.get_by_role('button', name='Next').first.click(); pg.wait_for_timeout(200)  # times: optional
+        check(pg.get_by_role('button', name='สร้าง Pass').is_disabled(), 'H5: join is disabled until share-with-brand is ticked')
         pg.locator('input[type=checkbox]').first.check()
-        wait_act(pg, lambda: pg.get_by_role('button', name='เข้าร่วมงาน').click())
+        wait_act(pg, lambda: pg.get_by_role('button', name='สร้าง Pass').click())
         goto(pg, '/id')
         check('Trailhead' in body() and '#TRH-' in body(), 'H5: joined Trailhead from the hub, pass number shown')
         goto(pg, '/id/me/events/trailhead-2026')
@@ -760,16 +761,10 @@ def ui_tests(p):
         S['code'] = codes[0] if codes else ''
         goto(pg, E + '/points')
         check('Gatorade' in body() and '5' in body(), 'C1: balance 5 and the redemption listed')
-        pg2 = staff_page(b)
-        pg2.goto(BASE + '/admin/e/nike-move-bkk/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
-        pg2.get_by_text(S['code']).first.wait_for(timeout=10000)
-        check('Mali B' in pg2.locator('body').inner_text(), 'W3: the redemption is listed from the database with the guest name')
-        pg2.get_by_label('Code').fill(S['code']); pg2.locator('button[type=submit]').first.click(); pg2.wait_for_timeout(300)
-        check('valid' in pg2.locator('body').inner_text(), 'W3: staff code check finds the code as valid')
-        with pg2.expect_response(lambda r: '/api/act' in r.url): pg2.get_by_role('button', name='Mark as used').click()
-        pg2.wait_for_timeout(200)
-        check('used' in pg2.locator('body').inner_text().lower(), 'W3: staff marks the code as used')
-        pg2.close()
+        st = staff_page(b)
+        r = st.request.post(BASE + '/api/act', data={'type': 'code.used', 'code': S['code']}).json()
+        check(r.get('ok'), 'Staff marks the code as used (the Coupon check page was removed on 13 Nov 2026; the action stays)')
+        st.close()
         goto(pg, E + '/points/code?code=' + S['code'])
         check('ใช้แล้ว' in body(), 'C3: the guest sees the code as used')
     section('C1 / C2 / C3 / W3 coupons', coupons)
@@ -871,8 +866,8 @@ def ui_tests(p):
         bad = []
         A = '/admin/e/nike-move-bkk'
         paths = ['/admin', '/admin/overview', '/admin/events', '/admin/events/new', '/admin/members', '/admin/members/team', A, A + '/registration', A + '/participants',
-                 A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/game', A + '/booths/sessions', A + '/booths/live-gallery',
-                 A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/points/redemptions', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings',
+                 A + '/journey/attract', A + '/journey/play', A + '/journey/capture', A + '/journey/game', A + '/booths/live-gallery',
+                 A + '/booths/play-staff', A + '/points', A + '/points/coupons', A + '/reports', A + '/reports/media', A + '/reports/export', A + '/settings',
                  '/booth/attract', '/booth/game']
         for path in paths:
             pg2 = staff_page(b); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
@@ -893,19 +888,13 @@ def ui_tests(p):
         groups = [side.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results', 'Coming soon')]
         check(groups == [1, 1, 1, 0], 'Sidebar by function: Set up · Event day · Results (phase 2 on: nothing under Coming soon)')
         check(side.locator('[aria-current=page]').inner_text() == 'Registration', 'Registration is under Set up')
-        for group, items in [('Set up', ['Event settings & theme', 'Landing page', 'Registration', 'Capture setup', 'Play setup', 'Game setup', 'Points & coupons']), ('Event day', ['Booth sessions', 'Coupon check', 'Live Gallery', 'Play Booth staff']), ('Results', ['Profiles', 'Reports', 'Media gallery', 'Export'])]:
+        for group, items in [('Set up', ['Event settings & theme', 'Landing page', 'Registration', 'Capture setup', 'Play setup', 'Game setup', 'Points & coupons']), ('Event day', ['Live Gallery', 'Play Booth staff']), ('Results', ['Profiles', 'Reports', 'Media gallery', 'Export'])]:
             check(all(side.get_by_role('group', name=group).get_by_role('link', name=i, exact=True).count() == 1 for i in items), f'{group}: {", ".join(items)}')
         check(pg2.get_by_role('tablist', name='Stages').count() == 0, 'No stage tabs: the sidebar does that job now')
         for path, item in [('/journey/capture', 'Capture setup'), ('/reports/media', 'Media gallery'), ('/reports/export', 'Export'), ('/reports', 'Reports'), ('/points/coupons', 'Points & coupons')]:
             pg2.goto(BASE + A + path, wait_until='networkidle'); side.locator('[aria-current=page]').wait_for(timeout=15000)
             check(side.locator('[aria-current=page]').inner_text() == item, f'{path} lights up {item}')
-        pg2.goto(BASE + A + '/points/redemptions', wait_until='networkidle'); pg2.locator('main').first.wait_for()
-        check(pg2.locator('nav[aria-label="Event workspace"] [aria-current=page]').inner_text() == 'Coupon check', 'Coupon check is an Event day item')
-        check(pg2.get_by_role('link', name='Export CSV').evaluate('e => !!e.getAttribute("href")') and pg2.evaluate("performance.getEntriesByType('resource').filter(r => r.name.includes('/api/admin/export')).length") == 0, 'Opening the page runs no export; only a click does')
-        rows = pg2.locator('main [role=row]').count()
-        check(rows <= 21, f'Coupon check shows the newest 20 first ({rows - 1} rows)')
-        pg2.get_by_role('button', name='Used', exact=False).last.click(); pg2.wait_for_timeout(200)
-        check(all('Used' in pg2.locator('main [role=row]').nth(i).inner_text() for i in range(1, min(4, pg2.locator('main [role=row]').count()))), 'Coupon check: filter "Used" shows used codes only')
+        check(side.get_by_role('link', name='Coupon check', exact=True).count() == 0 and side.get_by_role('link', name='Booth sessions', exact=True).count() == 0, 'Booth sessions and Coupon check are gone (13 Nov 2026)')
         pg2.goto(BASE + A + '/journey/game', wait_until='networkidle'); sw = pg2.get_by_role('switch', name='05 Game on'); sw.wait_for(timeout=15000)
         box = sw.bounding_box(); main = pg2.locator('main').bounding_box()
         check(box and box['x'] + box['width'] <= main['x'] + main['width'] and box['x'] + box['width'] <= 1366, 'Game setup: the stage switch is fully visible at 1366 px')
@@ -997,9 +986,8 @@ def ui_tests(p):
         for path in ('/admin/members', '/admin/members/team', '/admin/events/new'):
             pf.goto(BASE + path, wait_until='networkidle'); pf.get_by_text('For CAPTURES staff only').wait_for(timeout=15000)
         check(True, 'A2: Users and Create event tell an event team they are for CAPTURES staff only')
-        rows = pf.request.get(BASE + f'/api/admin/redemptions?event={NIKE}').json()['rows']
-        hidden = {p['nick'] for p in pf.request.get(BASE + f'/api/admin/participants?event={NIKE}').json()['rows']} >= {r['guest'] for r in rows} - {'Guest', 'Guest left the event'}
-        check(hidden, 'W3: Coupon check shows a nickname only for guests who share it with the brand')
+        rows = pf.request.get(BASE + f'/api/admin/participants?event={NIKE}').json()['rows']
+        check(all(r['nick'] == 'Guest' or r['shared'] for r in rows), 'Profiles: a nickname only for guests who share it with the brand')
         pf.close()
     section('A2 team sign-in', team_sign_in)
 

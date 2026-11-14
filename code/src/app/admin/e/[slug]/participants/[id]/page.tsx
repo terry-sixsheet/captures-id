@@ -7,6 +7,7 @@ import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Note, Section, Setting } from '@/components/admin/ui';
 import { StageNum, useSlug } from '@/app/admin/events/_kit';
 import { FrameThumb } from '@/components/FrameMock';
+import { DeleteGuest } from '@/components/admin/DeleteGuest';
 import { answerText, missingAnswers, type Answers, type FormQuestion } from '@/data/form';
 
 type Consent = { kind: string; version: string; given: boolean; at: string | null };
@@ -176,7 +177,7 @@ export default function Participant360() {
         <Section title="Media" sub={`${p.media.length} asset${p.media.length === 1 ? '' : 's'}${p.retentionUntil ? ` · deleted on ${p.retentionUntil}` : ''}`}>
           {p.media.length ? (
             <div style={sx('display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px')}>
-              {p.media.map((m) => <FrameThumb key={m.id} frameKey={m.frameKey} index={m.index} kind={m.kind} label={`${KIND_LABEL[m.kind] ?? m.kind}${m.gallery === 'approved' ? ' · on screen' : m.gallery === 'sent' ? ' · sent' : ''}`} />)}
+              {p.media.map((m) => <FrameThumb key={m.id} frameKey={m.frameKey} index={m.index} kind={m.kind} text={{ name: p.nick, no: p.passNo, brand: demo.events.find((e) => e.slug === slug)?.brand }} label={`${KIND_LABEL[m.kind] ?? m.kind}${m.gallery === 'approved' ? ' · on screen' : m.gallery === 'sent' ? ' · sent' : ''}`} />)}
             </div>
           ) : <Note>No photos yet — they appear here after a Captures booth session.</Note>}
           <Btn href={ae('/reports/media', slug)}>Open in media gallery</Btn>
@@ -198,6 +199,7 @@ export default function Participant360() {
             </div>
           )) : <Note>No coupons redeemed.</Note>}
         </Section>
+        <DeleteGuest kind="event" slug={slug} id={p.id} code={p.passNo} after={() => { window.location.href = ae('/participants', slug); }} />
       </div>
     </AdminShell>
   );

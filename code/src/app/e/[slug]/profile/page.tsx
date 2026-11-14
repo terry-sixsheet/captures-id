@@ -8,6 +8,8 @@ import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, Phone, TabBar, ev } from '@/co
 import { captureOn, distanceOf, maskPhone, moveTypeOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
 import { GAMES, STAGES, eventBySlug, eventVars, passNameOf } from '@/data/sample';
 import { EventMark } from '../../../id/_kit/ui';
+import { actionsOf } from '@/data/actions';
+import { ActionBadge } from '@/components/ActionBadge';
 import { quizOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -52,6 +54,8 @@ export default function Profile() {
   const { t, lang } = useLang();
   const slug = useSlug();
   const { demo, act } = useDemo();
+  const acts = actionsOf(demo.journey[slug]); // Set up → Guest actions
+  const tapped = (demo.extra[`actions:${slug}`] as string[] | undefined) ?? [];
   const e = eventBySlug(slug);
   const j = demo.joined[slug];
   const reg = regOf(demo, slug);
@@ -119,6 +123,22 @@ export default function Profile() {
           </span>
           <span style={sx('min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500')}>{t('แลกคูปอง')}<Icon name="chev" size={14} /></span>
         </Link>
+
+        {acts.length > 0 && (
+          <Box title={t(`ติดตาม ${e.brand}`, `Follow ${e.brand}`)}>
+            {acts.map((x) => {
+              const done = tapped.includes(x.id);
+              return (
+                <a key={x.id} href={x.url} target="_blank" rel="noopener noreferrer" onClick={() => { if (!done) act({ type: 'action.tap', slug, id: x.id }); }}
+                  style={sx('display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--fg)')}>
+                  <ActionBadge kind={x.kind} size={36} />
+                  <span style={sx('flex: 1; min-width: 0; font-size: 15px; font-weight: 500')}>{lang === 'en' ? x.en || x.th : x.th || x.en}</span>
+                  {done ? <span style={sx('display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted)')}><Icon name="check" size={15} sw={2.4} />{t('กดแล้ว', 'Done')}</span> : <Icon name="ext" size={16} />}
+                </a>
+              );
+            })}
+          </Box>
+        )}
 
         {demo.phase2 && ( /* results per quest: phase 2 only — not in the MVP (Krit, 13 Nov 2026) */
         <Box title={t('ผลจากแต่ละ Quest')} right={t(`${count} จาก ${onStages.length} สเตจ`, `${count} of ${onStages.length} stages`)} pad="12px 16px 6px">

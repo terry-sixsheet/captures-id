@@ -94,6 +94,7 @@ export async function buildState(memberId: string | null): Promise<DemoState> {
     extra[`reg:${slug}`] = p.answers;
     extra[`frame:${slug}`] = prefs.frame ?? ''; // '' = no frame picked yet (the QR shows only after a pick)
     extra[`line:${slug}`] = prefs.line ?? true;
+    extra[`actions:${slug}`] = Object.keys((prefs.actions as Record<string, string> | undefined) ?? {}); // the action links this guest opened
     extra[`boothSessions:${slug}`] = p.sessions.length;
     // the photos this guest took, one entry per finished booth session (the files come from the booth API's media calls)
     extra[`shots:${slug}`] = p.sessions.map((x) => ({ at: hm(x.doneAt ?? x.startedAt), frame: x.frame, booth: x.boothCode,

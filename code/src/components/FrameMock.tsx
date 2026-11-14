@@ -79,9 +79,8 @@ export function FrameMock({ f, width = 150, text = {}, shot = 0, style }: { f: B
         <text x={24} y={44} fontFamily={MONO} fontSize="13" fontWeight="700" fill="#FFFFFF" letterSpacing="1">LIMITED</text>
         <text x={24} y={59} fontFamily={MONO} fontSize="13" fontWeight="700" fill="#FFFFFF" letterSpacing="1">EDITION</text>
         <text x={18} y={222} fontFamily={SERIF} fontSize="15" fontStyle="italic" fill={f.fg}>{f.title.toLowerCase()}</text>
-        <text x={18} y={238} fontFamily={SERIF} fontSize="9" fill={f.fg} opacity="0.75">it is not just about the songs — it is the feeling that stays</text>
         {[0, 1, 2, 3].map((i) => <Shot key={i} id={id} n={i + 1 + k} x={18 + (i % 2) * 136} y={252 + Math.floor(i / 2) * 96} w={128} h={90} r={2} />)}
-        <text x={W - 16} y={H - 6} textAnchor="end" fontFamily={SANS} fontSize="9" fill={f.fg} opacity="0.7">{brand}</text>
+        <text x={W - 16} y={242} textAnchor="end" fontFamily={SANS} fontSize="12" fill={f.fg} opacity="0.8">{brand}</text>
       </>;
       break;
     case 'idcard': // a check-in card (name, place, no., stamp) over a sheet of 4 photos
@@ -89,17 +88,16 @@ export function FrameMock({ f, width = 150, text = {}, shot = 0, style }: { f: B
         <rect width={W} height={H} fill="#E9858F" />
         <rect x={10} y={10} width={280} height={168} rx={10} fill={f.bg} />
         <text x={24} y={40} fontFamily={SANS} fontSize="15" fontWeight="900" fill={f.fg}>{f.title}</text>
-        <rect x={24} y={52} width={46} height={11} fill="#FFF3A6" /><text x={26} y={61} fontFamily={MONO} fontSize="9" fill="#2F7DB8">Guest name</text>
+        <rect x={24} y={50} width={72} height={14} fill="#FFF3A6" /><text x={26} y={61} fontFamily={MONO} fontSize="11" fill="#2F7DB8">Guest name</text>
         <text x={30} y={86} fontFamily={SERIF} fontSize="20" fontStyle="italic" fill={f.fg}>{name}</text>
         <line x1={24} y1={96} x2={184} y2={96} stroke={f.fg} strokeOpacity="0.4" />
-        <rect x={24} y={104} width={60} height={11} fill="#FFF3A6" /><text x={26} y={113} fontFamily={MONO} fontSize="9" fill="#2F7DB8">Place of issue</text>
+        <rect x={24} y={102} width={98} height={14} fill="#FFF3A6" /><text x={26} y={113} fontFamily={MONO} fontSize="11" fill="#2F7DB8">Place of issue</text>
         <text x={30} y={134} fontFamily={MONO} fontSize="11" fill={f.fg}>{place.length > 13 ? `${place.slice(0, 12)}…` : place}</text>
-        <text x={136} y={113} fontFamily={MONO} fontSize="9" fill="#2F7DB8">No.</text>
-        <text x={136} y={134} fontFamily={MONO} fontSize="10" fill={f.fg}>{no}</text>
+        <text x={136} y={113} fontFamily={MONO} fontSize="11" fill="#2F7DB8">No.</text>
+        <text x={136} y={134} fontFamily={MONO} fontSize="11" fill={f.fg}>{no.slice(0, 9)}</text>
         <text x={30} y={166} fontFamily={SERIF} fontSize="18" fontStyle="italic" fill={f.fg}>{name.slice(0, 3)}</text>
         <text x={84} y={170} fontFamily={SANS} fontSize="17" fontWeight="900" fill="none" stroke={f.accent} strokeWidth="1.2" transform="rotate(-6 84 170)">APPROVED</text>
         <Shot id={id} n={k} x={196} y={22} w={84} h={124} r={4} />
-        <text x={238} y={164} textAnchor="middle" fontFamily={MONO} fontSize="8" fill={f.fg}>Guest frontal view</text>
         <rect x={10} y={190} width={280} height={250} rx={6} fill="#C8D65A" />
         {[0, 1, 2, 3].map((i) => <Shot key={i} id={id} n={i + 1 + k} x={18 + (i % 2) * 104} y={198 + Math.floor(i / 2) * 118} w={100} h={114} r={2} />)}
         <text x={268} y={210} fontFamily={MONO} fontSize="11" fill={f.fg} transform="rotate(90 268 210)">NEW ARRIVAL · {brand.toUpperCase()}</text>
@@ -108,17 +106,17 @@ export function FrameMock({ f, width = 150, text = {}, shot = 0, style }: { f: B
     case 'pass': // boarding-pass identity sheet
       body = <>
         <rect width={W} height={H} fill="#FFFFFF" />
-        <text x={16} y={30} fontFamily={MONO} fontSize="10" fill={f.fg}>#{brand.replace(/\s+/g, '')}</text>
+        <text x={16} y={30} fontFamily={MONO} fontSize="11" fill={f.fg}>#{brand.replace(/\s+/g, '').slice(0, 16)}</text>
         <text x={16} y={62} fontFamily={SERIF} fontSize="22" fontWeight="700" fill={f.fg}>{f.title.split(' ')[0]}</text>
         <text x={16} y={84} fontFamily={SERIF} fontSize="15" fill={f.fg}>{f.title.split(' ').slice(1).join(' ') || 'IDENTITY'}</text>
         {[0, 1, 2].map((i) => <Shot key={i} id={id} n={i + 1 + k} x={170 + i * 40} y={14} w={37} h={58} r={2} />)}
         <Shot id={id} n={k} x={16} y={96} w={120} h={140} r={2} />
         <text x={16} y={258} fontFamily={SERIF} fontSize="14" fontWeight="700" fill={f.fg}>{name.toUpperCase()}</text>
-        {['NAME', 'EVENT', 'GROUP', 'PASS'].map((l, i) => <text key={l} x={16} y={276 + i * 15} fontFamily={MONO} fontSize="9" fill={f.fg}>{l}: {[name, place, '—', no][i]}</text>)}
+        {['EVENT', 'PASS'].map((l, i) => <text key={l} x={16} y={280 + i * 18} fontFamily={MONO} fontSize="11" fill={f.fg}>{l}: {[place.slice(0, 12), no][i]}</text>)}
         <rect x={146} y={96} width={140} height={236} fill="#EFE6D6" />
         <Shot id={id} n={4 + k} x={150} y={100} w={132} h={228} r={2} />
         <rect y={344} width={W} height={106} fill={f.accent} />
-        <text x={16} y={362} fontFamily={MONO} fontSize="8" fill="#FFFFFF">BOARDING PASS · {brand.toUpperCase()}</text>
+        <text x={16} y={364} fontFamily={MONO} fontSize="11" fill="#FFFFFF">BOARDING PASS</text>
         <text x={18} y={404} fontFamily={SERIF} fontSize="30" fontStyle="italic" fill="#FFFFFF">First Class</text>
         <text x={60} y={430} fontFamily={SERIF} fontSize="18" fill="#FFFFFF" opacity="0.9">Explorer</text>
         <Shot id={id} n={5 + k} x={222} y={356} w={64} h={82} r={2} />
@@ -135,11 +133,11 @@ export function FrameMock({ f, width = 150, text = {}, shot = 0, style }: { f: B
 }
 
 /** Admin media thumbnail: a photo or GIF in the frame the guest used (the same design guests see), with a small label. */
-export function FrameThumb({ frameKey, index, kind, label }: { frameKey: string; index: number; kind: string; label: string }) {
+export function FrameThumb({ frameKey, index, kind, label, text }: { frameKey: string; index: number; kind: string; label: string; text?: FrameText }) {
   const drawn = kind === 'photo' || kind === 'gif';
   return (
     <span style={{ position: 'relative', display: 'block', borderRadius: 10, overflow: 'hidden', background: '#1F2A44', aspectRatio: '2 / 3' }}>
-      {drawn && <FrameMock f={frameByKey(frameKey)} width={300} shot={index + (kind === 'gif' ? 2 : 0)} style={{ width: '100%', height: '100%', borderRadius: 0 }} />}
+      {drawn && <FrameMock f={frameByKey(frameKey)} width={300} text={text} shot={index + (kind === 'gif' ? 2 : 0)} style={{ width: '100%', height: '100%', borderRadius: 0 }} />}
       <span style={{ position: 'absolute', left: 6, top: 6, fontSize: 10, fontWeight: 600, background: '#FFFFFF', color: '#231F20', padding: '2px 6px', borderRadius: 6 }}>{label}</span>
     </span>
   );

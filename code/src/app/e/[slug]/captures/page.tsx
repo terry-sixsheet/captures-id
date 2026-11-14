@@ -43,6 +43,8 @@ export default function CapturesBooth() {
   const toggleConsent = () => act({ type: 'consent.set', slug, kind: 'display', on: !lg.consent });
   const send = () => act({ type: 'gallery.send', slug });
   const galleryOn = captureOn(demo, slug, 'gallery');
+  const aiOn = captureOn(demo, slug, 'ai');
+  const latest = shots[shots.length - 1]; // phase 2: the latest session's files — pick a photo for the Live Gallery, see the AI image + video
 
   if (!demo.joined[slug]) return <NotJoined slug={slug} tab="captures" title="Captures booth" sub={t('เข้าร่วมก่อน แล้ว QR สำหรับตู้ถ่ายรูปจะขึ้นที่หน้านี้', 'Join first — your QR for the photo booth shows here')} />;
   const j = demo.joined[slug];
@@ -120,6 +122,29 @@ export default function CapturesBooth() {
             );
           })}
         </section>
+
+        {(galleryOn || aiOn) && latest && (
+          <section aria-label={t('รอบล่าสุด', 'Latest session')} style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px')}>
+            <b style={sx('font-size: 16px; font-weight: 600')}>{t('รอบล่าสุด', 'Latest session')} · {latest.at}</b>
+            <div style={sx('display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px')}>
+              {latest.media.filter((m) => m.kind === 'photo').map((m) => {
+                const picked = lg.photo === m.index;
+                return (
+                  <button key={`p${m.index}`} type="button" aria-pressed={picked} disabled={!galleryOn || lg.sent} onClick={() => pickPhoto(m.index)}
+                    aria-label={t(`เลือกรูป ${m.index} ขึ้น Live Gallery`, `Pick photo ${m.index} for the Live Gallery`)}
+                    style={sx('padding: 0; border: 0; background: none; border-radius: 10px; display: block; cursor: pointer', picked ? { outline: '3px solid var(--fg)', outlineOffset: 2 } : {})}>
+                    <FrameMock f={frameByKey(latest.frame)} width={300} text={text} shot={m.index} style={{ width: '100%', height: 'auto' }} />
+                  </button>
+                );
+              })}
+              {aiOn && shots.flatMap((x) => x.media).filter((m) => m.kind === 'ai' || m.kind === 'video').slice(-2).map((m, k) => ( /* the AI image + video, from whichever session made them */
+                <span key={`${m.kind}${m.index}-${k}`} style={sx('aspect-ratio: 2 / 3; border-radius: 10px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px')}>
+                  <Icon name={m.kind === 'video' ? 'video' : 'ai'} size={22} /><span style={sx('font-size: 13px; font-weight: 500')}>{m.kind === 'ai' ? t('รูป AI') : t('วิดีโอ 0:06')}</span>
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
 
         {captureOn(demo, slug, 'gallery') && <section aria-labelledby="lg-title" style={sx('background: var(--surface); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px')}>
           <b id="lg-title" style={sx('font-size: 16px; font-weight: 600')}>{t('ส่งขึ้นจอ Live Gallery')}</b>

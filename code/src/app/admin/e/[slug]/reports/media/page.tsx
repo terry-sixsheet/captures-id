@@ -24,7 +24,9 @@ export default function MediaGallery() {
   useEffect(() => { fetch(`/api/admin/media?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) { setItems(r.items); setCounts(r.counts); setRetention(r.retentionUntil); } else setItems([]); }).catch(() => setItems([])); }, [slug]);
 
   const all = items ?? [];
-  const p2 = useDemo().demo.phase2;
+  const { demo } = useDemo();
+  const p2 = demo.phase2;
+  const brand = demo.events.find((e) => e.slug === slug)?.brand; // printed on the frame previews
   const FILTERS: [FilterKey, string, string[]][] = [
     ['kind', 'Type', p2 ? ['All', 'photo', 'gif', 'ai', 'video'] : ['All', 'photo', 'gif']],
     ...(p2 ? [['gallery', 'Live Gallery', ['Any', 'On screen', 'Waiting', 'Hidden']] as [FilterKey, string, string[]]] : []),
@@ -38,7 +40,7 @@ export default function MediaGallery() {
       aside={t ? (
         <section aria-label="Selected media" style={sx('background: #FFFFFF; border: 1px solid #231F20; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden')}>
           <div style={sx('padding: 14px; display: flex; gap: 12px; align-items: flex-start')}>
-            <span style={{ width: 110, flex: 'none' }}><FrameThumb frameKey={t.frameKey} index={t.index} kind={t.kind} label={KIND_LABEL[t.kind] ?? t.kind} /></span>
+            <span style={{ width: 110, flex: 'none' }}><FrameThumb frameKey={t.frameKey} index={t.index} kind={t.kind} label={KIND_LABEL[t.kind] ?? t.kind} text={{ name: t.guest, no: t.passNo ?? '', brand }} /></span>
             <div style={sx('display: flex; flex-direction: column; gap: 4px; min-width: 0')}>
               <b style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums', wordBreak: 'break-all' }}>{t.sessionId !== '—' ? `${t.sessionId} · ${t.kind} ${t.index}` : t.id}</b>
               <span style={{ fontSize: 12, color: '#5A5654' }}>{t.time}</span>
@@ -73,7 +75,7 @@ export default function MediaGallery() {
         {shown.map((x) => (
           <button key={x.id} type="button" onClick={() => setSel(x.id)} aria-pressed={x.id === t?.id} aria-label={`${KIND_LABEL[x.kind] ?? x.kind} · ${x.guest} · ${x.frame}`}
             style={{ all: 'unset', cursor: 'pointer', display: 'block', borderRadius: 14, outline: x.id === t?.id ? '3px solid #231F20' : 'none', outlineOffset: 2 }}>
-            <FrameThumb frameKey={x.frameKey} index={x.index} kind={x.kind} label={`${KIND_LABEL[x.kind] ?? x.kind}${x.kind === 'photo' ? ` ${x.index}` : ''}`} />
+            <FrameThumb frameKey={x.frameKey} index={x.index} kind={x.kind} label={`${KIND_LABEL[x.kind] ?? x.kind}${x.kind === 'photo' ? ` ${x.index}` : ''}`} text={{ name: x.guest, no: x.passNo ?? '', brand }} />
           </button>
         ))}
       </div>

@@ -92,7 +92,7 @@ export default function EventDashboard() {
               ['Games', `${n(r.games.plays)} plays · best Tap challenge ${n(r.games.bestTap)}`, `${n(r.games.players)} players`],
             ] : []),
             ['Profile', `Opened${r.topInterest ? ` · top interest ${r.topInterest.name} ${r.topInterest.pct}%` : ''}${p2 ? ` · LINE follows ${n(r.lineFollows)}` : ''}`, `${n(r.profileOpened)} opened`],
-            ['Marketing consent', 'Gates promotions on the Profile page', `${r.marketingPct}%`],
+            ['Marketing consent', 'Guests who agreed to news from the brand', `${r.marketingPct}%`],
           ] as [string, string, string][]).map(([a, b, c]) => (
             <Setting key={a} label={a} sub={b}><Chip kind="ink">{c}</Chip></Setting>
           ))}

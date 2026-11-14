@@ -6,6 +6,7 @@ import { useDemo } from '@/lib/demo';
 import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { HeadRow, Status } from '@/app/admin/events/_kit';
 import { USER_TABS } from './tabs';
+import { DeleteGuest } from '@/components/admin/DeleteGuest';
 
 const COLS = '1fr 1.2fr 1fr 2.2fr 40px 1fr';
 type Ev = { slug: string; name: string; date: string; status: string; participationId: string; passNo: string; share: boolean; marketing: boolean; shareVersion: string; mktVersion: string };
@@ -44,8 +45,9 @@ export default function Members() {
       </Section>
       <Section title="Platform consent">
         <Setting label="CAPTURES ID privacy" sub={m.privacy ? `${m.privacy.version} · accepted ${m.privacy.at}` : 'Not recorded'}><Chip kind={m.privacy ? 'ok' : 'muted'}>{m.privacy ? 'Given' : '—'}</Chip></Setting>
-        <Note icon="lock">Deleting a CAPTURES ID (the member does it in H8) removes the common profile and leaves every event; each event deletes its own data on its own date.</Note>
+        <Note icon="lock">Deleting a CAPTURES ID removes the common profile and leaves every event. The member can do it in H8; CAPTURES staff can do it below.</Note>
       </Section>
+      <DeleteGuest key={m.id} kind="id" id={m.id} code={m.cid} after={() => { setRows((rs) => (rs ?? []).filter((x) => x.id !== m.id)); setSel(null); setPhone(null); }} />
     </>
   ) : undefined;
 

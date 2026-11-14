@@ -27,7 +27,7 @@ const LANES: { title: string; sub: string; steps: Step[] }[] = [
     { code: 'Media', title: 'Media assets', sub: 'Photos, GIF, AI image + video; Live Gallery submissions with status' },
   ] },
   { title: '4 · Shows up in', sub: 'results and staff screens', steps: [
-    { code: 'D1', title: 'Dashboard', sub: 'Stage funnel, groups, Move Types, quiz answers, game play, promotion taps', stem: 'D1-EventDashboard', dark: true },
+    { code: 'D1', title: 'Dashboard', sub: 'Stage funnel, groups, Move Types, quiz answers, game play', stem: 'D1-EventDashboard', dark: true },
     { code: 'R4', title: 'Participant 360', sub: 'Everything one guest did, with consents', stem: 'R4-Participant360' },
     { code: 'B6', title: 'Live Gallery list', sub: 'Approved photos → export for the projector', stem: 'B6-LiveGallery' },
     { code: 'D3', title: 'Exports', sub: 'Consent-checked, purpose-based, audited', stem: 'D3-ExportCenter' },
