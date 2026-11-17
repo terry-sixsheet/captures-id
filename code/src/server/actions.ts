@@ -6,6 +6,7 @@ import { randomInt } from 'crypto';
 import { boothEventOf } from '../data/booth-events';
 import { actionKind, actionsOf, validActionUrl } from '../data/actions';
 import { allowedImageUrl } from './storage';
+import { cleanPromos, recordHits, savePromos } from './promotions';
 import { devShortcut, isMock, newCode, sendCode, sendInvite } from './messaging';
 
 /** What is wrong with an event look, or '' (colours #RRGGBB, a known mark, a short word, pictures only from our own store). */
@@ -279,6 +280,15 @@ export async function run(a: Action): Promise<ActionResult> {
       const prev = (((p as unknown as { prefs: Record<string, unknown> }).prefs ?? {}).actions ?? {}) as Record<string, string>;
       if (!prev[a.id]) await setPrefs(p.id, { actions: { ...prev, [a.id]: new Date().toISOString() } });
       return ok();
+    }
+    case 'promo.seen':
+    case 'promo.tap': { // counted only for promotions this guest is shown right now (consent + audience checked again here)
+      const p = await participation(need(), a.slug);
+      if (!p) return fail('not joined');
+      const marketing = p.consents.find((c) => c.kind === 'brand_marketing')?.given ?? false;
+      const ids = a.type === 'promo.tap' ? [String(a.id)] : (Array.isArray(a.ids) ? a.ids.map(String).slice(0, 5) : []);
+      const n = await recordHits(p.id, p.eventId, (p.answers ?? {}) as Answers, marketing, ids, a.type === 'promo.tap' ? 'tap' : 'view');
+      return a.type === 'promo.tap' && n === 0 ? fail('promotion') : ok();
     }
     case 'pref.set': {
       if (!PREF_KEYS.has(a.key) || !smallValue(a.value)) return fail('pref');
@@ -620,6 +630,16 @@ export async function run(a: Action): Promise<ActionResult> {
       const journey = { ...((event.journey ?? {}) as Record<string, unknown>), actions: list };
       await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
       await db.auditLog.create({ data: { actor, action: 'admin.actions.save', detail: { slug: a.slug, what: `Guest actions: ${list.filter((x) => x.on).map((x) => x.en || x.th).join(', ') || 'none'}` } } });
+      return ok();
+    }
+    case 'admin.promos.save': { // Set up → Promotions: the whole list (order = priority); no approval step in this first version
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const c = cleanPromos(a.promos, event.journey as JourneyConfig);
+      if ('error' in c) return fail(c.error);
+      const bad = await savePromos(event.id, c.rows);
+      if (bad) return fail(bad);
+      await db.auditLog.create({ data: { actor, action: 'admin.promos.save', detail: { slug: a.slug, what: `Promotions: ${c.rows.map((r) => `${r.titleTh} (${r.status})`).join(', ') || 'none'}` } } });
       return ok();
     }
     case 'admin.quiz.save': {

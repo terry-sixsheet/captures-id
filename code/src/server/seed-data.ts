@@ -9,6 +9,7 @@ import { REG_DEFAULT } from '../data/event-screens';
 import { SAMPLE_FORMS } from '../data/form';
 import { SAMPLE_BOOTH_LINKS } from '../data/booth-events';
 import { SAMPLE_ACTIONS } from '../data/actions';
+import { SAMPLE_PROMOS } from '../data/promotions';
 import { ID_EVENT_META } from '../data/id-screens';
 import { COUPON_EXTRA, LEADERBOARDS, moveType } from '../data/stage-screens';
 
@@ -76,6 +77,14 @@ export async function seedAll(db: PrismaClient) {
     if (tap) await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'tap', result: { display: tap.toLocaleString('en-US'), value: tap }, at: day(2026, 10, 24, 14, 20) } });
     if (re) await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'reaction', result: { display: `${re} ms`, value: re }, at: day(2026, 10, 24, 14, 22) } });
     if (me) await db.questAttempt.create({ data: { participationId: p.id, stage: '05', type: 'memory', result: { display: `0:${String(me).padStart(2, '0')}`, value: me }, at: day(2026, 10, 24, 14, 25) } });
+  }
+  // Promotions — the Nike samples, written once (an event team's later edits are kept when the seed runs again)
+  for (const [slug, list] of Object.entries(SAMPLE_PROMOS)) {
+    const e = await db.event.findUnique({ where: { slug } });
+    if (!e || (await db.promotion.count({ where: { eventId: e.id } }))) continue;
+    for (const [i, x] of list.entries()) {
+      await db.promotion.create({ data: { eventId: e.id, titleTh: x.titleTh, titleEn: x.titleEn, lineTh: x.lineTh, lineEn: x.lineEn, labelTh: x.labelTh, labelEn: x.labelEn, image: x.image, url: x.url, placement: x.placement, audience: x.audience, status: x.status, sortOrder: i } });
+    }
   }
   // team (A2): who can sign in to /admin — CAPTURES staff see every event, an event team only theirs (sample accounts)
   for (const t of STAFF) await db.staff.upsert({ where: { email: t.email }, create: t, update: { name: t.name, role: t.role, events: t.events } });

@@ -1,5 +1,5 @@
 'use client';
-/** P7 — Profile tab = stage 06: common details, this event's details, points, results per quest (no offers section since 27 Oct). Design: design/project/P7-Rewards.dc.html */
+/** P7 — Profile tab = stage 06: common details, this event's details, points, "สำหรับคุณ" promotions (back 17 Nov 2026, only with marketing consent), results per quest. Design: design/project/P7-Rewards.dc.html */
 import { answerText, formOf, type Answers } from '@/data/form';
 import Link from 'next/link';
 import { useEffect } from 'react';
@@ -10,6 +10,7 @@ import { GAMES, STAGES, eventBySlug, eventVars, passNameOf } from '@/data/sample
 import { EventMark } from '../../../id/_kit/ui';
 import { actionsOf } from '@/data/actions';
 import { ActionBadge } from '@/components/ActionBadge';
+import { PromoCards } from '@/components/PromoCards';
 import { quizOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -56,6 +57,8 @@ export default function Profile() {
   const { demo, act } = useDemo();
   const acts = actionsOf(demo.journey[slug]); // Set up → Guest actions
   const tapped = (demo.extra[`actions:${slug}`] as string[] | undefined) ?? [];
+  const promos = demo.promos?.[slug] ?? []; // picked by the server for this guest (marketing consent + registration answers)
+  const promoIds = promos.map((x) => x.id).join(',');
   const e = eventBySlug(slug);
   const j = demo.joined[slug];
   const reg = regOf(demo, slug);
@@ -74,6 +77,7 @@ export default function Profile() {
   const notYet = t('ยังไม่ได้เล่น', 'Not played yet');
   const profileDone = !!demo.extra[`profileDone:${slug}`];
   useEffect(() => { if (j && !profileDone) act({ type: 'profile.open', slug }); }, [j, profileDone, act, slug]);
+  useEffect(() => { if (promoIds) act({ type: 'promo.seen', slug, ids: promoIds.split(',') }); }, [promoIds, act, slug]); // one view per promotion shown
 
   if (!j) {
     return (
@@ -123,6 +127,14 @@ export default function Profile() {
           </span>
           <span style={sx('min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500')}>{t('แลกคูปอง')}<Icon name="chev" size={14} /></span>
         </Link>
+
+        {promos.length > 0 && (
+          <Box title={t('สำหรับคุณ', 'For you')} right={t(`จาก ${e.brand}`, `From ${e.brand}`)} pad="12px 16px 16px">
+            <PromoCards from={t('คุณเห็นข้อเสนอนี้เพราะยินยอมรับข่าวสารจากแบรนด์ · เปลี่ยนได้ที่ความเป็นส่วนตัว', 'You see these because you agreed to news from the brand · change it in Privacy')}
+              items={promos.map((x) => ({ id: x.id, placement: x.placement, title: lang === 'en' ? x.titleEn || x.title : x.title, line: lang === 'en' ? x.lineEn || x.line : x.line, label: lang === 'en' ? x.labelEn || x.label : x.label, image: x.image, url: x.url }))}
+              onOpen={(id) => act({ type: 'promo.tap', slug, id })} />
+          </Box>
+        )}
 
         {acts.length > 0 && (
           <Box title={t(`ติดตาม ${e.brand}`, `Follow ${e.brand}`)}>

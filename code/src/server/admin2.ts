@@ -4,6 +4,8 @@
  */
 import { answerText, formOf, profileAskOf, type Answers as FormAnswers } from '../data/form';
 import { db } from './db';
+import { promoReport } from './promotions';
+import { toDay } from '@/data/promotions';
 import { fmtPhone, hm } from './state';
 import { consent, dayTime, enDate, eventBySlug, frameLabel, FULL, GAME_NAMES, given, maskPhone, rowOf, STAGE_NAMES, stagesOnFor, statusWord, type Full } from './admin';
 import type { JourneyConfig } from '../lib/state';
@@ -58,7 +60,7 @@ export async function mediaOf(slug: string) {
 }
 
 // ------------------------------------------------------------------ D3 exports (CSV; consent-checked; the route logs each one)
-export type ExportKind = 'guests' | 'activity' | 'media' | 'gallery' | 'redemptions' | 'consents';
+export type ExportKind = 'guests' | 'activity' | 'media' | 'gallery' | 'redemptions' | 'consents' | 'promotions';
 export type ExportOnly = 'all' | 'marketing' | 'display';
 export const EXPORT_KINDS: { kind: ExportKind; title: string; sub: string }[] = [
   { kind: 'guests', title: 'Guests & profile', sub: 'One row per guest: pass, group, Move Type, stages done, points, consents' },
@@ -67,6 +69,7 @@ export const EXPORT_KINDS: { kind: ExportKind; title: string; sub: string }[] = 
   { kind: 'gallery', title: 'Live Gallery list', sub: 'Approved photos for the projector (B6), newest first' },
   { kind: 'redemptions', title: 'Coupon redemptions', sub: 'Codes given and used, with the guest' },
   { kind: 'consents', title: 'Consent log', sub: 'Given / withdrawn, with versions' },
+  { kind: 'promotions', title: 'Promotions', sub: 'One row per promotion: who sees it, dates, views, taps, unique guests (no guest data)' },
 ];
 const csvCell = (v: unknown) => { const raw = v == null ? '' : String(v); const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw; // guest text never runs as a spreadsheet formula
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -112,6 +115,16 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
     head = ['redeemed_at', 'pass_no', 'nickname', 'coupon', 'code', 'points', 'status', 'used_by', 'used_at'];
     for (const p of ps) for (const r of p.redemptions) rows.push([iso(r.at), p.passNo, name(p), r.coupon.en, r.code.code, r.pointsSpent, r.code.status, r.code.usedBy ?? '', iso(r.code.usedAt)]);
     rows.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+  } else if (kind === 'promotions') {
+    head = ['order', 'title', 'placement', 'status', 'start', 'end', 'who_sees_it', 'link', 'views', 'unique_viewers', 'taps', 'unique_tappers', 'tap_rate_pct'];
+    const qs = formOf(event.journey as JourneyConfig, slug);
+    const list = await db.promotion.findMany({ where: { eventId: event.id }, orderBy: { sortOrder: 'asc' } });
+    const stats = new Map((await promoReport(event.id)).map((x) => [x.id, x]));
+    rows = list.map((p, i) => {
+      const st = stats.get(p.id)!;
+      const who = Object.entries((p.audience ?? {}) as Record<string, string[]>).map(([qid, keys]) => { const q = qs.find((x) => x.id === qid); return `${q?.en || q?.th || qid}: ${keys.map((k) => q?.options.find((o) => o.key === k)?.en ?? k).join(' / ')}`; }).join('; ') || 'Everyone with marketing consent';
+      return [i + 1, p.titleTh, p.placement, st.status, toDay(p.startAt), toDay(p.endAt), who, p.url, st.views, st.viewers, st.taps, st.tappers, st.views ? Math.round((st.taps / st.views) * 1000) / 10 : 0];
+    });
   } else if (kind === 'consents') {
     head = ['pass_no', 'nickname', 'consent', 'version', 'given', 'given_at', 'withdrawn_at'];
     for (const p of ps) for (const c of p.consents) rows.push([p.passNo, name(p), c.kind, c.version, c.given, iso(c.givenAt), iso(c.withdrawnAt)]);

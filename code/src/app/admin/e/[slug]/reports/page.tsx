@@ -97,6 +97,16 @@ export default function EventDashboard() {
             <Setting key={a} label={a} sub={b}><Chip kind="ink">{c}</Chip></Setting>
           ))}
         </Section>
+        {r && r.promos.length > 0 && (
+          <Section title="Promotions" sub="สำหรับคุณ in the Profile tab · guests with marketing consent only · views count once per guest every 30 minutes">
+            {r.promos.map((x) => (
+              <Setting key={x.id} label={x.title} sub={`${x.placement === 'featured' ? 'Featured' : 'Card'} · ${x.status} · ${n(x.viewers)} guests saw it · ${n(x.tappers)} tapped`}>
+                <Chip kind="ink">{`${n(x.views)} views · ${n(x.taps)} taps${x.views ? ` · ${pct(x.taps, x.views)}%` : ''}`}</Chip>
+              </Setting>
+            ))}
+            <Btn href={ae('/promotions', slug)}>Edit promotions</Btn>
+          </Section>
+        )}
       </div>
     </AdminShell>
   );

@@ -197,6 +197,58 @@ with sync_playwright() as p:
     check('x' * 300 not in fg.get('/api/state').text(), 'Registration: answers to questions the event does not ask are dropped (no big blobs)')
     act(fg, type='auth.request', phone=fp, purpose='delete'); act(fg, type='auth.verify', phone=fp, code=CODE, purpose='delete'); act(fg, type='member.delete')
 
+    # ---- 17 Nov 2026: promotions ("สำหรับคุณ" in the Profile tab)
+    print('A8 · promotions')
+    act(guest, type='consent.set', slug=NIKE, kind='brand_marketing', on=True) # an earlier check re-joined Best without it
+    KEYS = ['id', 'titleTh', 'titleEn', 'lineTh', 'lineEn', 'labelTh', 'labelEn', 'image', 'url', 'placement', 'audience', 'status', 'start', 'end']
+    pa = staff.get(f'/api/admin/promotions?event={NIKE}').json()
+    orig = [{k: x[k] for k in KEYS} for x in pa['promos']]
+    by = {x['titleEn']: x for x in pa['promos']}
+    check(pa['ok'] and len(orig) == 5 and pa['consenting'] >= 1 and [q['id'] for q in pa['questions']] == ['distance', 'freq', 'interests'], f'Admin: Nike has the 5 sample promotions; the 3 choice questions can be targeted ({pa.get("consenting")} guests with consent)')
+    check(guest.get(f'/api/admin/promotions?event={NIKE}').status in (401, 403) and team.get(f'/api/admin/promotions?event={NIKE}').json()['ok'], 'Admin: the Nike team can open it, a guest cannot')
+    mine = guest.get('/api/state').json()['promos'][NIKE]
+    check([x['titleEn'] for x in mine] == ['Nike Pegasus 41', 'Nike Run Club', 'Nike Store Siam · 15% off'] and mine[0]['placement'] == 'featured',
+          f'Best (Running, marketing consent) sees 1 featured + 2 cards; the paused and draft ones are hidden ({[x["titleEn"] for x in mine]})')
+    check('utm_source=captures-id' in mine[0]['url'] and f'utm_campaign={NIKE}' in mine[0]['url'], 'The link carries campaign tags')
+    check('audience' not in mine[0] and 'status' not in mine[0], 'A guest is not told who else a promotion targets')
+    rep = lambda: {x['id']: x for x in staff.get(f'/api/admin/reports?event={NIKE}').json()['promos']}
+    r0 = rep()
+    act(guest, type='promo.seen', slug=NIKE, ids=[x['id'] for x in mine]); act(guest, type='promo.seen', slug=NIKE, ids=[x['id'] for x in mine])
+    r1 = rep()
+    check(all(r1[x['id']]['views'] - r0[x['id']]['views'] <= 1 for x in mine) and r1[mine[0]['id']]['viewers'] >= 1, 'Views: at most once per guest per 30 minutes')
+    check(act(guest, type='promo.tap', slug=NIKE, id=mine[1]['id'])['ok'] and rep()[mine[1]['id']]['taps'] == r1[mine[1]['id']]['taps'] + 1, 'A tap is counted')
+    check(not act(guest, type='promo.tap', slug=NIKE, id=by['Air Max Day']['id'])['ok'], 'A tap on a draft promotion is refused (not counted)')
+    act(guest, type='consent.set', slug=NIKE, kind='brand_marketing', on=False)
+    check(guest.get('/api/state').json()['promos'][NIKE] == [] and not act(guest, type='promo.tap', slug=NIKE, id=mine[0]['id'])['ok'], 'Marketing consent withdrawn: promotions disappear at once and nothing is counted')
+    act(guest, type='consent.set', slug=NIKE, kind='brand_marketing', on=True)
+    # a guest who does not run sees no running shoes
+    xp = '08' + str(int(time.time()))[-8:]
+    xg = p.request.new_context(base_url=BASE)
+    act(xg, type='auth.request', phone=xp); act(xg, type='auth.verify', phone=xp, code=CODE); act(xg, type='member.create', nickname='PromoTest')
+    act(xg, type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '1-2', 'interests': ['Football']}, share=True, marketing=True)
+    seen = [x['titleEn'] for x in xg.get('/api/state').json()['promos'][NIKE]]
+    check('Nike Pegasus 41' not in seen and 'Nike Run Club' in seen, f'Audience: a 10K guest into football does not get the running-shoe offer ({seen})')
+    act(xg, type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '1-2', 'interests': ['Football']}, share=True, marketing=False)
+    check(xg.get('/api/state').json()['promos'][NIKE] == [], 'Joined without marketing consent: no promotions at all')
+    act(xg, type='auth.request', phone=xp, purpose='delete'); act(xg, type='auth.verify', phone=xp, code=CODE, purpose='delete'); act(xg, type='member.delete')
+    # the editor: rules checked on save, order = priority, dates
+    bad = lambda **kw: act(staff, type='admin.promos.save', slug=NIKE, promos=[{**orig[0], **kw}] + orig[1:])
+    check(not bad(url='http://nike.com')['ok'] and not bad(titleTh='')['ok'] and not bad(audience={'shoe': ['x']})['ok'] and not bad(audience={'interests': ['Golf']})['ok']
+          and not bad(image='javascript:alert(1)')['ok'] and not bad(start='2026-12-10', end='2026-12-01')['ok'] and not bad(placement='banner')['ok'], 'Save: bad link, empty title, unknown question / answer, bad picture, end before start, unknown placement are all refused')
+    check(not act(team, type='admin.promos.save', slug='trailhead-2026', promos=orig)['ok'], 'Save: an event team cannot change another event')
+    air = {k: v for k, v in by['Air Max Day'].items() if k in KEYS}
+    rest = [x for x in orig if x['id'] != air['id']]
+    check(act(staff, type='admin.promos.save', slug=NIKE, promos=[{**air, 'status': 'live'}] + rest)['ok'], 'Save: Air Max Day goes live at the top of the list')
+    seen = [x['titleEn'] for x in guest.get('/api/state').json()['promos'][NIKE]]
+    check(seen == ['Nike Pegasus 41', 'Air Max Day', 'Nike Run Club'], f'Priority: the higher card wins one of the 2 card places ({seen})')
+    peg = {k: v for k, v in by['Nike Pegasus 41'].items() if k in KEYS}
+    act(staff, type='admin.promos.save', slug=NIKE, promos=[{**peg, 'start': '2099-01-01'}] + [x for x in orig if x['id'] != peg['id']])
+    st = {x['titleEn']: x['shown'] for x in staff.get(f'/api/admin/promotions?event={NIKE}').json()['promos']}
+    check(st['Nike Pegasus 41'] == 'scheduled' and 'Nike Pegasus 41' not in [x['titleEn'] for x in guest.get('/api/state').json()['promos'][NIKE]], 'Dates: live with a future start = Scheduled, not shown yet')
+    csvp = staff.get(f'/api/admin/export?event={NIKE}&kind=promotions').text()
+    check('unique_viewers' in csvp and 'Nike Run Club' in csvp and '081' not in csvp, 'Export: the promotions file has the numbers and no guest data')
+    check(act(staff, type='admin.promos.save', slug=NIKE, promos=orig)['ok'] and [{k: x[k] for k in KEYS} for x in staff.get(f'/api/admin/promotions?event={NIKE}').json()['promos']] == orig, 'Saved back as it was')
+
     b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')
     pg = b.new_page(viewport={'width': 390, 'height': 844})
@@ -239,6 +291,8 @@ with sync_playwright() as p:
     pg.goto(BASE + '/booth/game', wait_until='networkidle')
     check(pg.url.endswith('/booth/attract'), 'Game Booth big screen (K4) is not there (lands on Attract)')
 
+    pg.goto(BASE + E + '/profile', wait_until='networkidle'); pg.wait_for_timeout(300)
+    check(pg.get_by_text('สำหรับคุณ').count() >= 1 and pg.locator('a[data-promo]').count() == 3 and pg.locator('a[data-promo]').first.get_attribute('target') == '_blank', 'Profile tab: สำหรับคุณ shows 3 promotions that open in a new tab')
     print('C · admin screens (1366×900)')
     ad = b.new_page(viewport={'width': 1366, 'height': 900})
     ad.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in staff.storage_state()['cookies']])
@@ -266,6 +320,16 @@ with sync_playwright() as p:
     ad.goto(BASE + A + '/reports', wait_until='networkidle'); ad.wait_for_timeout(800)
     t = ad.locator('main').inner_text()
     check('Quiz answers' not in t and 'Finished all 4 stages' in t and '03 Play' not in t, 'Reports: no quiz, Play or Game; finished all 4 stages')
+
+    ad.goto(BASE + A + '/promotions', wait_until='networkidle'); ad.get_by_text('Nike Pegasus 41').first.wait_for(timeout=15000)
+    side = ad.locator('nav[aria-label="Event workspace"]')
+    check(side.get_by_role('link', name='Promotions').count() == 1 and ad.get_by_role('button', name='New promotion').count() == 1 and ad.get_by_text('สำหรับคุณ').count() >= 1,
+          'Set up → Promotions: in the menu, with the list, the editor and the guest preview')
+    ad.get_by_role('button', name='Nike Run Club').first.click()
+    check(ad.get_by_role('heading', name='Edit · Nike Run Club').count() == 1 and ad.get_by_role('button', name='Save promotions').is_disabled(), 'Picking one opens it in the editor; nothing to save yet')
+    ad.get_by_role('button', name='Running', exact=True).first.click()
+    check(ad.get_by_role('button', name='Save promotions').is_enabled() and ad.get_by_role('button', name='Undo changes').count() == 1, 'Picking an answer in Who sees it makes the list savable')
+    ad.get_by_role('button', name='Undo changes').click()
     print('D · standard profile fields asked by the event')
     ad.goto(BASE + A + '/registration', wait_until='networkidle'); sw = ad.get_by_role('switch', name='Ask for email'); sw.wait_for(timeout=15000)
     check(ad.get_by_role('switch', name='Ask for birth year').count() == 1 and ad.get_by_role('switch', name='Ask for gender').count() == 1 and 'Always' in ad.locator('main').inner_text(), 'R1: nickname + phone always; switches for email, birth year, gender')

@@ -44,6 +44,9 @@ export type Action =
   | { type: 'admin.member.reveal'; id: string } // A1
   | { type: 'admin.actions.save'; slug: string; actions: import('@/data/actions').GuestAction[] } // Set up → Guest actions
   | { type: 'action.tap'; slug: string; id: string } // a guest opened one of the event's action links (recorded once)
+  | { type: 'admin.promos.save'; slug: string; promos: import('@/data/promotions').PromoInput[] } // Set up → Promotions: the whole list, in priority order
+  | { type: 'promo.seen'; slug: string; ids: string[] } // the Profile tab showed these promotions (a view, at most once per 30 minutes)
+  | { type: 'promo.tap'; slug: string; id: string } // the guest opened a promotion's link
   | { type: 'admin.participant.remove'; slug: string; id: string; confirm: string } // R4: take a guest out of this event (Krit, 14 Nov 2026) — confirm = the guest's pass number
   | { type: 'admin.member.delete'; id: string; confirm: string } // A1, CAPTURES staff: delete a whole CAPTURES ID — confirm = its member code
   | { type: 'admin.staff.save'; staff: StaffInput } // A3 — add or change a team account

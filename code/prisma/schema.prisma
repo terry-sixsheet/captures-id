@@ -98,6 +98,7 @@ model Event {
   coupons        Coupon[]
   boothSessions  BoothSession[]
   media          Media[]
+  promotions     Promotion[]
 }
 
 /// One per member per event. Everything the event knows about the guest hangs off this.
@@ -120,6 +121,7 @@ model EventParticipation {
   sessions    BoothSession[]
   media       Media[]
   codes       CouponCode[]
+  promoHits   PromotionHit[]
 
   @@unique([memberId, eventId])
 }
@@ -325,4 +327,45 @@ model OutboxMessage {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Promotions (Krit, 17 Nov 2026): a brand's offers in the guest's Profile tab ("สำหรับคุณ"). Only for guests with brand_marketing consent.
+/// Per event; list order = priority; each guest sees at most 1 featured + 2 cards that match their registration answers.
+model Promotion {
+  id        String         @id @default(cuid())
+  eventId   String
+  event     Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  titleTh   String
+  titleEn   String         @default("")
+  lineTh    String         @default("")
+  lineEn    String         @default("")
+  labelTh   String         @default("")
+  labelEn   String         @default("")
+  image     String         @default("") // /api/files/... or /covers/*.svg
+  url       String // https:// — campaign tags are added when guests open it
+  placement String         @default("card") // featured | card
+  audience  Json           @default("{}") // { <registration question id>: [option keys] } — empty = everyone with consent
+  status    String         @default("draft") // draft | live | paused (scheduled / ended come from startAt / endAt)
+  startAt   DateTime?
+  endAt     DateTime?
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  hits      PromotionHit[]
+
+  @@index([eventId])
+}
+
+/// One view or tap of a promotion by a guest (views: at most one per guest per promotion per 30 minutes). Deleted with the guest.
+model PromotionHit {
+  id              String             @id @default(cuid())
+  promotionId     String
+  promotion       Promotion          @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  kind            String // view | tap
+  at              DateTime           @default(now())
+
+  @@index([promotionId, kind])
+  @@index([participationId])
 }

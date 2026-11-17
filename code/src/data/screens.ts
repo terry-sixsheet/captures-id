@@ -76,6 +76,7 @@ export const GROUPS: Group[] = [
   { name: 'Admin — points, results, settings', side: 'admin', screens: [
     { code: 'W1', title: 'Points — rules', route: `${A}/points`, design: 'W1-PointRules' },
     { code: 'W2', title: 'Coupons', route: `${A}/points/coupons`, design: 'W2-Coupons' },
+    { code: 'M1', title: 'Promotions — สำหรับคุณ (17 Nov 2026)', route: `${A}/promotions`, design: 'M1-Promotions' },
     { code: 'D1', title: 'Dashboard', route: `${A}/reports`, design: 'D1-EventDashboard' },
     { code: 'D2', title: 'Media gallery', route: `${A}/reports/media`, design: 'D2-MediaGallery' },
     { code: 'D3', title: 'Export center', route: `${A}/reports/export`, design: 'D3-ExportCenter' },

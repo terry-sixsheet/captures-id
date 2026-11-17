@@ -873,7 +873,7 @@ def ui_tests(p):
             pg2 = staff_page(b); r = pg2.goto(BASE + path, wait_until='networkidle'); pg2.close()
             if not r or r.status >= 400: bad.append(path)
         check(not bad, f'Admin + booth pages all open ({bad or f"{len(paths)} ok"})')
-        gone = [p_ for p_ in ['/admin/booths', A + '/booths/console', A + '/booths/states', '/admin/settings/team', '/admin/events/status', A + '/promotions'] if (lambda r: r and r.status == 200)(staff_page(b).goto(BASE + p_, wait_until='commit'))]
+        gone = [p_ for p_ in ['/admin/booths', A + '/booths/console', A + '/booths/states', '/admin/settings/team', '/admin/events/status'] if (lambda r: r and r.status == 200)(staff_page(b).goto(BASE + p_, wait_until='commit'))]
         check(not gone, f'Removed admin screens are gone ({gone or "6 return 404"})')
     section('admin pages', admin_pages)
 
