@@ -2,6 +2,7 @@
 import { phase2On } from './phase';
 import { EMPTY, type Coupon, type DemoState, type EventPublic, type JourneyConfig, type PointRule } from '@/lib/state';
 import { db } from './db';
+import { canOpen, currentStaff } from './staff';
 const KIND_ORDER = ['photo', 'gif', 'ai', 'video']; // how a guest's booth files are listed
 
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -18,11 +19,12 @@ export const MAIN_EVENT = 'nike-move-bkk';
 
 type Prefs = Record<string, unknown>;
 
-export async function couponsByEvent(): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]>; journey: Record<string, JourneyConfig>; events: EventPublic[] }> {
-  const events = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } }, pointRules: { orderBy: { stage: 'asc' } } }, orderBy: { dateEn: 'asc' } });
+export async function couponsByEvent(visible: (e: { slug: string; isPublic: boolean; status: string }) => boolean = () => true): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]>; journey: Record<string, JourneyConfig>; events: EventPublic[] }> {
+  const all = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } }, pointRules: { orderBy: { stage: 'asc' } } }, orderBy: { dateEn: 'asc' } });
   const coupons: Record<string, Coupon[]> = {};
   const pointRules: Record<string, PointRule[]> = {};
   const journey: Record<string, JourneyConfig> = {};
+  const events = all.filter(visible);
   const list: EventPublic[] = [];
   for (const e of events) {
     journey[e.slug] = (e.journey ?? {}) as JourneyConfig;
@@ -57,8 +59,15 @@ async function leaderboards(eventSlug: string, exceptMemberId: string | null) {
   return { tap: sort('tap'), reaction: sort('reaction'), memory: sort('memory') };
 }
 
-export async function buildState(memberId: string | null): Promise<DemoState> {
-  const { coupons, pointRules, journey, events } = await couponsByEvent();
+/**
+ * Which events this browser gets (security review, 15 Nov 2026): listed (public) events that are not drafts, the events this guest joined,
+ * the event opened by its own link (`also`, not a draft), and every event a signed-in team member may open. Drafts and private events
+ * are never listed to strangers.
+ */
+export async function buildState(memberId: string | null, also = ''): Promise<DemoState> {
+  const joinedSlugs = new Set(memberId ? (await db.eventParticipation.findMany({ where: { memberId }, select: { event: { select: { slug: true } } } })).map((p) => p.event.slug) : []);
+  const staff = await currentStaff();
+  const { coupons, pointRules, journey, events } = await couponsByEvent((e) => (e.isPublic && e.status !== 'draft') || joinedSlugs.has(e.slug) || (e.slug === also && e.status !== 'draft') || (!!staff && canOpen(staff, e.slug)));
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
   const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };

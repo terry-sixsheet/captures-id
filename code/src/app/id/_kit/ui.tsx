@@ -127,6 +127,7 @@ export function MoreLink({ href, children, style }: { href: string; children: Re
 /** Event mark in the event's own look: Nike swoosh, or the event word. */
 /** The event's logo from its config: the Nike swoosh, or its word in the accent colour. `color` overrides (e.g. on a light page). */
 export function EventMark({ e, size = 26, word, color }: { e: EventInfo; size?: number; word?: string; color?: string }) {
+  if (e.look.mark === 'image' && e.look.logo) return <img src={e.look.logo} alt={e.brand} style={{ height: Math.round(size * 1.1), maxWidth: size * 4, objectFit: 'contain', display: 'block', flex: 'none' }} />;
   return e.look.mark === 'nike' ? <NikeLogo size={size} color={color ?? e.look.fg} />
     : <span style={{ fontWeight: 700, fontSize: Math.max(13, Math.round(size * 0.55)), letterSpacing: '0.06em', color: color ?? e.look.accent }}>{word ?? e.look.word}</span>;
 }

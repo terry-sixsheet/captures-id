@@ -5,6 +5,19 @@
 import { randomInt } from 'crypto';
 import { boothEventOf } from '../data/booth-events';
 import { actionKind, actionsOf, validActionUrl } from '../data/actions';
+import { allowedImageUrl } from './storage';
+import { devShortcut, isMock, newCode, sendCode, sendInvite } from './messaging';
+
+/** What is wrong with an event look, or '' (colours #RRGGBB, a known mark, a short word, pictures only from our own store). */
+function lookProblem(l: Record<string, unknown>): string {
+  for (const k of ['bg', 'fg', 'accent']) if (typeof l[k] !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(l[k] as string)) return `colour ${k}`;
+  if (!['nike', 'word', 'image'].includes(String(l.mark))) return 'mark';
+  if (l.word !== undefined && (typeof l.word !== 'string' || l.word.length > 24)) return 'word mark (24 characters max)';
+  if (l.cover !== undefined && !allowedImageUrl(l.cover)) return 'cover picture';
+  if (l.logo !== undefined && !allowedImageUrl(l.logo)) return 'logo picture';
+  if (l.mark === 'image' && !l.logo) return 'upload a logo first';
+  return '';
+}
 import type { Prisma } from '@prisma/client';
 import type { Action, ActionResult, CouponInput } from '@/lib/actions';
 import { moveType, playGameOf, quizOf, type PlayResult } from '@/data/stage-screens';
@@ -12,6 +25,7 @@ import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
 import { MAIN_EVENT, hm } from './state';
 import { seedBest } from './seed-data';
+import { LOOKS } from '@/data/admin-events';
 import { cleanAnswers, formOf, formProblem, missingAnswers, missingProfile, PROFILE_FIELDS, profileAskOf, validBirthYear, validEmail, type Answers } from '@/data/form';
 import type { JourneyConfig } from '@/lib/state';
 import { staffFor, staffSignIn, staffSignOut } from './staff';
@@ -21,7 +35,6 @@ import { verifyPlayQr } from './playqr';
 import { phase2On } from './phase';
 import { extraIsOn, stageIsOn } from '@/lib/phase';
 
-const DEV_CODE = process.env.DEV_OTP_CODE ?? '123456';
 // Sign-in codes, guests (SMS) and team (email) alike (13 Nov 2026): a code lives 10 minutes; asking again within a minute gives back the
 // same code (nothing new is sent); at most CODE_SENDS_PER_HOUR new codes per phone / email per hour; 5 wrong tries kill a code.
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -77,10 +90,14 @@ export async function earnBooth(participationId: string, sessionId: string, boot
   const en = claimed ? 'claimed with your phone number' : SESSION_EN[Math.min(n, 2)];
   return earn(participationId, `${claimed ? 'claim' : 'booth'}:${sessionId}`, rule.points, 'spark', `ตู้ CAPTURES · ${boothCode} · ${th}`, `CAPTURES booth · ${boothCode} · ${en}`);
 }
-async function join(memberId: string, slug: string, answers: Record<string, unknown>, share: boolean, marketing: boolean, source: string) {
+async function join(memberId: string, slug: string, answers: Record<string, unknown>, share: boolean, marketing: boolean, source: string, keepIfJoined = false) {
   const event = await db.event.findUnique({ where: { slug } });
   if (!event) throw new Error('no such event');
   const prev = await db.eventParticipation.findUnique({ where: { memberId_eventId: { memberId, eventId: event.id } } });
+  if (prev && keepIfJoined) return prev;
+  const clean = boundedAnswers(answers);
+  if (!clean) throw new Error('Registration answers are too long');
+  answers = clean; // e.g. claiming booth photos: the guest's answers and consents stay as they chose them
   const p = prev
     ? await db.eventParticipation.update({ where: { id: prev.id }, data: { answers: answers as Prisma.InputJsonValue } }) // the same pass is kept (never a second one)
     : await db.eventParticipation.create({ data: { memberId, eventId: event.id, passNo: `#${event.passPrefix}-${String(randomInt(1000, 99999)).padStart(5, '0')}`, passToken: token(16), answers: answers as Prisma.InputJsonValue, source } });
@@ -99,9 +116,31 @@ async function attachHeld(phone: string, participationId: string, eventId: strin
   return held.length;
 }
 
+/** Input limits for what a guest stores (security review, 15 Nov 2026). */
+const GENDER_OK = ['หญิง', 'ชาย', 'ไม่ระบุ'];
+const NICK_MAX = 40;
+const PREF_KEYS = new Set(['frame', 'playGame', 'line', 'lgPhoto']); // the preferences the guest pages set
+const smallValue = (v: unknown) => v == null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 60);
+/** Registration answers: at most 40 short answers (text ≤ 300, lists ≤ 20 items) — never a big blob. */
+function boundedAnswers(raw: unknown): Record<string, unknown> | null {
+  if (raw == null) return {};
+  if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: Record<string, unknown> = {};
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > 40) return null;
+  for (const [k, v] of entries) {
+    if (k.length > 60) return null;
+    const ok = v == null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 300)
+      || (Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === 'string' && x.length <= 120));
+    if (!ok) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
 /** The event a coupon code belongs to (W3 staff check is scoped to the staff member's events). */
 async function couponEventSlug(code: string) {
-  const cc = await db.couponCode.findUnique({ where: { code: code.trim().toUpperCase() }, include: { coupon: { include: { event: true } } } });
+  const cc = await db.couponCode.findUnique({ where: { code: normCode(code) }, include: { coupon: { include: { event: true } } } });
   return cc?.coupon.event.slug ?? '';
 }
 /** Admin actions that only CAPTURES staff may run (not an event team). */
@@ -113,8 +152,10 @@ export async function run(a: Action): Promise<ActionResult> {
   let actor = '', actorId = '';
   if (a.type.startsWith('admin.') || a.type === 'code.used') {
     const slug = 'slug' in a ? a.slug : a.type === 'code.used' ? await couponEventSlug(a.code) : null;
-    const r = await staffFor(slug, CAPTURES_ONLY.has(a.type));
+    const blank = slug !== null && (typeof slug !== 'string' || !slug.trim()); // a blank event never skips the event check
+    const r = await staffFor(blank ? null : slug, CAPTURES_ONLY.has(a.type));
     if ('error' in r) return fail(r.error);
+    if (blank) return fail(a.type === 'code.used' ? 'not found' : 'event');
     actor = r.staff.name; actorId = r.staff.id;
   }
   const need = () => { if (!memberId) throw new Error('sign in first'); return memberId; };
@@ -126,23 +167,24 @@ export async function run(a: Action): Promise<ActionResult> {
       const purpose = a.purpose ?? 'sign_in';
       await db.otpCode.deleteMany({ where: { expiresAt: { lt: ago(24 * 3600 * 1000) } } }); // old codes are kept one day, then dropped
       const fresh = await db.otpCode.findFirst({ where: { phone, purpose, usedAt: null, tries: { lt: MAX_TRIES }, createdAt: { gt: ago(RESEND_S * 1000) } }, orderBy: { createdAt: 'desc' } });
-      if (fresh) return ok({ devCode: fresh.code, resendIn: resendIn(fresh.createdAt) }); // asked again too soon: the same code, no new SMS
+      if (fresh) return ok({ ...(isMock() ? { devCode: fresh.code } : {}), resendIn: resendIn(fresh.createdAt) }); // asked again too soon: the same code, no new SMS
       if (await db.otpCode.count({ where: { phone, createdAt: { gt: ago(3600 * 1000) } } }) >= sendsPerHour()) return fail('too_many');
-      await db.otpCode.create({ data: { phone, code: DEV_CODE, purpose, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
-      return ok({ devCode: DEV_CODE, resendIn: RESEND_S }); // no SMS is sent yet — the code is shown on screen in dev
+      const code = newCode();
+      await db.otpCode.create({ data: { phone, code, purpose, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
+      const sent = await sendCode('sms', phone, code, purpose); // server/messaging.ts — mock: nothing leaves the computer
+      if (!sent.ok) return fail('sms');
+      return ok({ ...(isMock() ? { devCode: code } : {}), resendIn: RESEND_S }); // the code is shown on screen only in mock mode
     }
     case 'auth.verify': {
       const phone = digits(a.phone);
       const purpose = a.purpose ?? 'sign_in';
       let otp = await db.otpCode.findFirst({ where: { phone, purpose, usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
       // dev: the fixed code works even without a request first; a real SMS sender will require the request
-      if (!otp && a.code === DEV_CODE) otp = await db.otpCode.create({ data: { phone, code: DEV_CODE, purpose, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
+      if (!otp && devShortcut(a.code)) otp = await db.otpCode.create({ data: { phone, code: a.code, purpose, expiresAt: new Date(Date.now() + CODE_TTL_MS) } }); // mock mode only
       if (!otp) return fail('code');
-      if (otp.tries >= MAX_TRIES) return fail('locked'); // too many wrong tries: ask for a new code
-      if (otp.code !== a.code) {
-        const t = await db.otpCode.update({ where: { id: otp.id }, data: { tries: { increment: 1 } } });
-        return fail(t.tries >= MAX_TRIES ? 'locked' : 'code');
-      }
+      const counted = await db.otpCode.updateMany({ where: { id: otp.id, tries: { lt: MAX_TRIES } }, data: { tries: { increment: 1 } } }); // atomic: parallel guesses each use up a try
+      if (counted.count === 0) return fail('locked'); // too many wrong tries: ask for a new code
+      if (otp.code !== a.code) return fail(otp.tries + 1 >= MAX_TRIES ? 'locked' : 'code');
       await db.otpCode.update({ where: { id: otp.id }, data: { usedAt: new Date() } });
       await setTicket(otp.id);
       const member = await db.member.findUnique({ where: { phone } });
@@ -155,9 +197,10 @@ export async function run(a: Action): Promise<ActionResult> {
       const phone = await ticketPhone('sign_in');
       if (!phone) return fail('verify your phone first');
       if (await db.member.findUnique({ where: { phone } })) return fail('exists');
-      if (!a.nickname.trim()) return fail('nickname');
+      if (!a.nickname.trim() || a.nickname.trim().length > NICK_MAX) return fail('nickname');
       if (a.email?.trim() && !validEmail(a.email)) return fail('email');
       if (a.birthYear?.trim() && !validBirthYear(a.birthYear)) return fail('birth year');
+      if (a.gender && !GENDER_OK.includes(a.gender)) return fail('gender');
       const m = await db.member.create({ data: { phone, nickname: a.nickname.trim(), email: a.email?.trim() ?? '', birthYear: a.birthYear?.trim() ?? '', gender: a.gender ?? 'ไม่ระบุ', memberCode: newMemberCode(), consents: { create: { kind: 'captures_privacy', version: 'v1.0' } } } });
       await clearTicket();
       await signIn(m.id);
@@ -167,6 +210,8 @@ export async function run(a: Action): Promise<ActionResult> {
       const id = need();
       if (a.email?.trim() && !validEmail(a.email)) return fail('email');
       if (a.birthYear?.trim() && !validBirthYear(a.birthYear)) return fail('birth year');
+      if ((a.nickname?.trim().length ?? 0) > NICK_MAX) return fail('nickname');
+      if (a.gender && !GENDER_OK.includes(a.gender)) return fail('gender');
       await db.member.update({ where: { id }, data: { nickname: a.nickname?.trim() || undefined, email: a.email?.trim(), birthYear: a.birthYear?.trim(), gender: a.gender } });
       return ok();
     }
@@ -197,6 +242,7 @@ export async function run(a: Action): Promise<ActionResult> {
       if (!a.share) return fail('share_with_brand is required to join');
       const evj = await db.event.findUnique({ where: { slug: a.slug } });
       if (!evj) return fail('event');
+      if (evj.status !== 'open' && evj.status !== 'live' && !(await participation(id, a.slug))) return fail('This event is not open for registration');
       const form = formOf(evj.journey as JourneyConfig, a.slug);
       const given = cleanAnswers(form, (a.answers ?? {}) as Answers);
       const prevP = await participation(id, a.slug);
@@ -217,6 +263,7 @@ export async function run(a: Action): Promise<ActionResult> {
       return ok();
     }
     case 'consent.set': {
+      if (a.kind !== 'brand_marketing' && a.kind !== 'display') return fail('consent'); // share_with_brand is set at registration only
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
       await setConsent(p.id, a.kind, a.on, a.kind === 'brand_marketing' ? p.event.mktVersion : 'v1.0');
@@ -234,6 +281,7 @@ export async function run(a: Action): Promise<ActionResult> {
       return ok();
     }
     case 'pref.set': {
+      if (!PREF_KEYS.has(a.key) || !smallValue(a.value)) return fail('pref');
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
       await setPrefs(p.id, { [a.key]: a.value });
@@ -319,7 +367,7 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'coupon.redeem': {
       const p = await participation(need(), a.slug);
       if (!p) return fail('not joined');
-      return db.$transaction(async (tx) => {
+      const redeem = () => db.$transaction(async (tx) => {
         const c = await tx.coupon.findUnique({ where: { id: a.couponId }, include: { _count: { select: { codes: true } } } });
         if (!c || c.eventId !== p.eventId || !c.on) return fail('coupon');
         if (c.stock - c.issuedBase - c._count.codes <= 0) return fail('gone');
@@ -333,27 +381,33 @@ export async function run(a: Action): Promise<ActionResult> {
         const cc = await tx.couponCode.create({ data: { couponId: c.id, code, participationId: p.id } });
         await tx.redemption.create({ data: { participationId: p.id, couponId: c.id, codeId: cc.id, pointsSpent: c.cost } });
         return ok({ code });
-      });
+      }, { isolationLevel: 'Serializable' }); // two taps at once: one wins, the other is retried and sees the new balance
+      for (let i = 0; ; i++) {
+        try { return await redeem(); } catch (e) {
+          if (i < 3 && (e as { code?: string }).code === 'P2034') continue; // serialization conflict → try again
+          throw e;
+        }
+      }
     }
     case 'staff.request': {
       const email = a.email.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('email');
       await db.staffCode.deleteMany({ where: { expiresAt: { lt: ago(24 * 3600 * 1000) } } });
       const fresh = await db.staffCode.findFirst({ where: { email, usedAt: null, tries: { lt: MAX_TRIES }, createdAt: { gt: ago(RESEND_S * 1000) } }, orderBy: { createdAt: 'desc' } });
-      if (fresh) return ok({ devCode: fresh.code, resendIn: resendIn(fresh.createdAt) });
+      if (fresh) return ok({ ...(isMock() ? { devCode: fresh.code } : {}), resendIn: resendIn(fresh.createdAt) });
       if (await db.staffCode.count({ where: { email, createdAt: { gt: ago(3600 * 1000) } } }) >= sendsPerHour()) return fail('too_many');
-      await db.staffCode.create({ data: { email, code: DEV_CODE, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
-      return ok({ devCode: DEV_CODE, resendIn: RESEND_S }); // no email is sent yet — the code is shown on screen in dev (same answer for unknown emails)
+      const code = newCode();
+      await db.staffCode.create({ data: { email, code, expiresAt: new Date(Date.now() + CODE_TTL_MS) } });
+      if (await db.staff.findUnique({ where: { email } })) await sendCode('email', email, code, 'staff'); // only team emails get mail; the answer is the same for any email
+      return ok({ ...(isMock() ? { devCode: code } : {}), resendIn: RESEND_S });
     }
     case 'staff.verify': {
       const email = a.email.trim().toLowerCase();
       const c = await db.staffCode.findFirst({ where: { email, usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
       if (!c) return fail('code');
-      if (c.tries >= MAX_TRIES) return fail('locked');
-      if (c.code !== a.code) {
-        const t = await db.staffCode.update({ where: { id: c.id }, data: { tries: { increment: 1 } } });
-        return fail(t.tries >= MAX_TRIES ? 'locked' : 'code');
-      }
+      const counted = await db.staffCode.updateMany({ where: { id: c.id, tries: { lt: MAX_TRIES } }, data: { tries: { increment: 1 } } });
+      if (counted.count === 0) return fail('locked');
+      if (c.code !== a.code) return fail(c.tries + 1 >= MAX_TRIES ? 'locked' : 'code');
       await db.staffCode.update({ where: { id: c.id }, data: { usedAt: new Date() } });
       const s = await db.staff.findUnique({ where: { email } });
       if (!s) return fail('not on the team'); // only people CAPTURES added can sign in
@@ -367,13 +421,21 @@ export async function run(a: Action): Promise<ActionResult> {
       const cc = await db.couponCode.findUnique({ where: { code: normCode(a.code) } });
       if (!cc) return fail('not found');
       if (cc.status === 'used') return fail('used');
-      await db.couponCode.update({ where: { id: cc.id }, data: { status: 'used', usedAt: new Date(), usedBy: actor } });
+      const marked = await db.couponCode.updateMany({ where: { id: cc.id, status: { not: 'used' } }, data: { status: 'used', usedAt: new Date(), usedBy: actor } });
+      if (marked.count === 0) return fail('used'); // someone marked it at the same moment
       await db.auditLog.create({ data: { actor, action: 'code.used', detail: { code: cc.code } } });
       return ok();
     }
     case 'admin.coupons.save': {
       const event = await db.event.findUnique({ where: { slug: a.slug }, include: { coupons: true } });
       if (!event) return fail('event');
+      const mine = new Set(event.coupons.map((c) => c.id));
+      for (const c of a.coupons) {
+        if (!mine.has(c.id) && (await db.coupon.findUnique({ where: { id: c.id } }))) return fail('coupon'); // an id of another event's coupon
+        const whole = (n: unknown, min: number) => Number.isInteger(n) && (n as number) >= min && (n as number) <= 1_000_000;
+        if (!whole(c.cost, 1) || !whole(c.stock, 0) || !whole(c.perPerson, 1)) return fail('Points, stock and per-guest limit must be whole numbers');
+        if (!String(c.th ?? '').trim() || String(c.th).length > 80 || String(c.en ?? '').length > 80) return fail('Coupon name (80 characters max)');
+      }
       const keep = new Set(a.coupons.map((c) => c.id));
       const gone = event.coupons.filter((c) => !keep.has(c.id));
       for (const c of gone) {
@@ -427,6 +489,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const p = a.patch;
       if (p.name !== undefined && !p.name.trim()) return fail('name');
       if (p.status && !['draft', 'open', 'live', 'ended'].includes(p.status)) return fail('status');
+      if (p.look) { const bad = lookProblem({ ...(event.look as object), ...p.look }); if (bad) return fail(bad); }
       const data: Prisma.EventUpdateInput = {
         name: p.name?.trim(), dateTh: p.dateTh, dateEn: p.dateEn, placeTh: p.placeTh, placeEn: p.placeEn, status: p.status, isPublic: p.isPublic,
         passName: p.passName?.trim() || undefined, passPrefix: p.passPrefix?.trim().toUpperCase() || undefined, shareVersion: p.shareVersion?.trim() || undefined, mktVersion: p.mktVersion?.trim() || undefined,
@@ -477,7 +540,11 @@ export async function run(a: Action): Promise<ActionResult> {
       if (same && same.id !== s.id) return fail('This email is already on the team');
       if (s.id && !(await db.staff.findUnique({ where: { id: s.id } }))) return fail('staff');
       const data = { email, name, role: s.role, events };
-      if (s.id) await db.staff.update({ where: { id: s.id }, data }); else await db.staff.create({ data });
+      if (s.id) await db.staff.update({ where: { id: s.id }, data }); else {
+        await db.staff.create({ data });
+        const where = s.role === 'captures' ? 'CAPTURES staff' : (await db.event.findMany({ where: { slug: { in: events } }, select: { name: true } })).map((e) => e.name).join(', ');
+        await sendInvite(email, name, actor, where, `${process.env.APP_ORIGIN ?? 'http://localhost:3000'}/admin/sign-in`); // mock: written to the outbox only
+      }
       await db.auditLog.create({ data: { actor, action: 'admin.staff.save', detail: { email, role: s.role, events, what: `${s.id ? 'Changed' : 'Added'} team account ${email}` } } });
       return ok();
     }
@@ -606,6 +673,8 @@ export async function run(a: Action): Promise<ActionResult> {
     case 'admin.event.create': {
       const e = a.event;
       if (!e.name?.trim() || !e.brand?.trim()) return fail('name');
+      e.look = { ...LOOKS[0].look, word: (e.brand || 'EVENT').toUpperCase().slice(0, 12), ...(e.look ?? {}) } as typeof e.look; // a missing part of the look takes the first preset
+      { const bad = lookProblem(e.look as unknown as Record<string, unknown>); if (bad) return fail(bad); }
       const base = (e.slug?.trim() || e.name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || `event-${Date.now().toString(36)}`;
       let slug = base;
       for (let i = 2; await db.event.findUnique({ where: { slug } }); i++) slug = `${base}-${i}`;
@@ -639,7 +708,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: MAIN_EVENT } });
       const member = await db.member.findUnique({ where: { phone } });
       if (!member || !event) return ok({ exists: false });
-      const p = await join(member.id, MAIN_EVENT, {}, true, false, 'claim');
+      const p = await join(member.id, MAIN_EVENT, {}, false, false, 'claim', true); // an existing registration is kept; a new one shares nothing until the guest says so
       const n = await attachHeld(phone, p.id, event.id);
       await signIn(member.id);
       return ok({ exists: true, already: n === 0 });
@@ -650,7 +719,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: MAIN_EVENT } });
       if (!event) return fail('event');
       let member = await db.member.findUnique({ where: { phone } });
-      if (!member && !a.nickname.trim()) return fail('nickname');
+      if (!member && (!a.nickname.trim() || a.nickname.trim().length > NICK_MAX)) return fail('nickname');
       if (!member) member = await db.member.create({ data: { phone, nickname: a.nickname.trim(), memberCode: newMemberCode(), consents: { create: { kind: 'captures_privacy', version: 'v1.0' } } } });
       const p = await join(member.id, MAIN_EVENT, {}, a.share, a.marketing, 'claim');
       const n = await attachHeld(phone, p.id, event.id);
@@ -659,7 +728,8 @@ export async function run(a: Action): Promise<ActionResult> {
       return ok({ exists: true, already: n === 0 });
     }
 
-    case 'reset': {
+    case 'reset': { // demo tools: wipes test guests / re-seeds Best — only where DEMO_TOOLS=on (local testing), never on a real server
+      if (process.env.DEMO_TOOLS !== 'on') return fail('demo tools are off');
       await signOut();
       if (a.mode === 'best') {
         const best = await seedBest(db);

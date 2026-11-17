@@ -70,10 +70,12 @@ with sync_playwright() as p:
     check(not act(staff, type='admin.actions.save', slug=NIKE, actions=[{'id': 'x', 'kind': 'web', 'th': 'เว็บ', 'en': 'Web', 'url': 'not a link', 'on': True}])['ok'], 'Guest actions: a link that is not https:// is refused')
     r = act(staff, type='admin.actions.save', slug=NIKE, actions=[{'id': 'fb', 'kind': 'facebook', 'th': 'ไลก์เพจ', 'en': 'Like us', 'url': 'https://www.facebook.com/nike', 'on': True}, {'id': 'off', 'kind': 'web', 'th': 'ปิดอยู่', 'en': 'Hidden', 'url': 'https://example.com', 'on': False}])
     check(r['ok'], 'Guest actions: staff save two links (one switched off)')
+    acts_tapped0 = guest.get('/api/state').json()['extra'].get(f'actions:{NIKE}', [])
+    taps0 = next((x['taps'] for x in staff.get(f'/api/admin/reports?event={NIKE}').json()['actions'] if x['id'] == 'fb'), 0) # other test guests may have tapped before
     check(act(guest, type='action.tap', slug=NIKE, id='fb')['ok'] and not act(guest, type='action.tap', slug=NIKE, id='off')['ok'], 'A guest tap is recorded; a hidden action cannot be tapped')
     act(guest, type='action.tap', slug=NIKE, id='fb')
     rep = staff.get(f'/api/admin/reports?event={NIKE}').json()['actions']
-    check(guest.get('/api/state').json()['extra'][f'actions:{NIKE}'] == ['fb'] and rep == [{'id': 'fb', 'kind': 'facebook', 'label': 'Like us', 'taps': 1}], f'Taps count once per guest and only for links that are on ({rep})')
+    check(guest.get('/api/state').json()['extra'][f'actions:{NIKE}'] == ['fb'] and rep == [{'id': 'fb', 'kind': 'facebook', 'label': 'Like us', 'taps': taps0 + (0 if 'fb' in (acts_tapped0 or []) else 1)}], f'Taps count once per guest and only for links that are on ({rep})')
     act(staff, type='admin.actions.save', slug=NIKE, actions=acts0)
 
     print('A2 · sign-in codes')
@@ -127,6 +129,73 @@ with sync_playwright() as p:
     act(staff, type='admin.profileAsk.save', slug=NIKE, fields=[])
     check('birth_year' not in staff.get(f'/api/admin/export?event={NIKE}&kind=guests').text().splitlines()[0], 'R1: switched off again — back to nickname + phone only')
     act(new, type='auth.request', phone=ph, purpose='delete'); act(new, type='auth.verify', phone=ph, code=CODE, purpose='delete'); act(new, type='member.delete')
+
+    # ---- 15 Nov 2026: uploads, the message outbox, and the security review fixes
+    print('A5 · uploads (cover / logo)')
+    PNG = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cf00000301010018dd8db40000000049454e44ae426082')
+    up = staff.post(f'/api/admin/upload?event={NIKE}&kind=logo', data=PNG, headers={'content-type': 'image/png'}).json()
+    check(up.get('ok') and up['url'].startswith('/api/files/'), f'Upload: a small PNG is saved ({up.get("url")})')
+    got = guest.get(up['url']) if up.get('ok') else None
+    check(got is not None and got.status == 200 and got.headers.get('content-type') == 'image/png' and got.body() == PNG, 'Upload: the file can be opened at its address, as an image')
+    bad = staff.post(f'/api/admin/upload?event={NIKE}&kind=logo', data=b'<svg onload="alert(1)"></svg>', headers={'content-type': 'image/svg+xml'})
+    check(bad.status >= 400 and not bad.json().get('ok'), 'Upload: a file that is not PNG / JPEG / WebP (an SVG) is refused')
+    check(guest.post(f'/api/admin/upload?event={NIKE}&kind=logo', data=PNG).status in (401, 403), 'Upload: a guest cannot upload')
+    check(guest.get('/api/files/covers/..%2F..%2F.env').status == 404, 'Files: a path outside the store is not served')
+    look0 = staff.get(f'/api/admin/events?event={NIKE}').json()['look']
+    check(not act(staff, type='admin.event.save', slug=NIKE, patch={'look': {**look0, 'cover': 'javascript:alert(1)'}})['ok'], 'Look: a cover address that is not ours is refused')
+    check(not act(staff, type='admin.event.save', slug=NIKE, patch={'look': {**look0, 'mark': 'image', 'logo': ''}})['ok'], 'Look: "uploaded logo" without a logo is refused')
+    r = act(staff, type='admin.event.save', slug=NIKE, patch={'look': {**look0, 'mark': 'image', 'logo': up.get('url', '')}})
+    check(r['ok'] and guest.get('/api/state').json()['events'] and any(e['slug'] == NIKE and e['look'].get('logo') == up.get('url') for e in guest.get('/api/state').json()['events']), 'Look: an uploaded logo is saved and guests get it')
+    act(staff, type='admin.event.save', slug=NIKE, patch={'look': look0})
+
+    print('A6 · messages (mock SMS / email)')
+    ob = staff.get('/api/admin/outbox').json()
+    msgs = ob.get('rows', [])
+    check(ob.get('ok') and ob.get('mode') == 'mock' and any(m['kind'] == 'code:sign_in' and m['channel'] == 'sms' for m in msgs) and any(m['kind'] == 'code:staff' and m['channel'] == 'email' for m in msgs), 'Outbox: guest SMS codes and team email codes are logged (mock)')
+    check(all(CODE not in str(m) for m in msgs) and all('•••' in m['to'] for m in msgs), 'Outbox: no code and no full phone / email is kept')
+    check(team.get('/api/admin/outbox').status == 403, 'Outbox: CAPTURES staff only')
+    before = len(staff.get('/api/admin/outbox').json()['rows'])
+    act(staff, type='staff.request', email='nobody-here@example.com')
+    after = staff.get('/api/admin/outbox').json()['rows']
+    check(len(after) == before or not any(m['to'].endswith('@example.com') and m['kind'] == 'code:staff' and m['to'].startswith('no') for m in after[:1]), 'Team code: no email goes to an address that is not on the team')
+
+    print('A7 · security review fixes')
+    hd = guest.get('/').headers
+    check(hd.get('x-frame-options') == 'DENY' and hd.get('x-content-type-options') == 'nosniff' and 'frame-ancestors' in hd.get('content-security-policy', ''), 'Headers: pages cannot be framed by other sites; no type guessing')
+    check(not act(guest, type='pref.set', slug=NIKE, key='points', value=999)['ok'] and not act(guest, type='pref.set', slug=NIKE, key='frame', value='x' * 500)['ok'], 'Guest preferences: unknown keys and big values are refused')
+    check(not act(guest, type='consent.set', slug=NIKE, kind='share_with_brand', on=True)['ok'], 'Consent: sharing with the brand is set at registration only')
+    check(not act(guest, type='member.update', nickname='x' * 41)['ok'] and not act(guest, type='member.update', gender='robot')['ok'], 'CAPTURES ID: nickname 40 characters max; gender from the list')
+    check(not act(team, type='admin.event.save', slug='', patch={'name': 'x'})['ok'], 'Admin: a blank event never skips the event check')
+    sc = staff.get('/api/state').json()['coupons']
+    other = next((c['id'] for k, v in sc.items() if k != NIKE for c in v), None)
+    if other:
+        mine = sc.get(NIKE, [])
+        check(not act(staff, type='admin.coupons.save', slug=NIKE, coupons=mine + [{**mine[0], 'id': other}] if mine else [{'id': other, 'th': 'x', 'en': 'x', 'cost': 1, 'stock': 1, 'perPerson': 1}])['ok'], "Coupons: another event's coupon cannot be taken over")
+    if sc.get(NIKE):
+        check(not act(staff, type='admin.coupons.save', slug=NIKE, coupons=[{**sc[NIKE][0], 'cost': -5}])['ok'], 'Coupons: a negative cost is refused')
+    bs = 'mvp-media-' + str(int(time.time()))
+    guest.post('/api/booth/identify', data={'boothCode': 'B-04', 'event': NIKE, 'sessionId': bs, 'token': s['joined'][NIKE]['passToken']})
+    r = guest.post(f'/api/booth/session/{bs}/media', data={'kind': 'photo', 'index': 1, 'url': 'javascript:alert(1)'}).json()
+    shots = guest.get('/api/state').json()['extra'].get(f'shots:{NIKE}', [])
+    check(r.get('ok') is not False and not any('javascript' in (m.get('url') or '') for x in shots for m in x['media']), 'Booth media: a javascript: link is not kept')
+    check(not guest.post(f'/api/booth/session/{bs}/media', data={'kind': 'exe', 'index': 1}).json()['ok'], 'Booth media: an unknown kind is refused')
+    # a private event is not listed to strangers; its own link and its guests still get it
+    act(staff, type='admin.event.save', slug=NIKE, patch={'isPublic': False})
+    anon = p.request.new_context(base_url=BASE)
+    listed = [e['slug'] for e in anon.get('/api/state').json()['events']]
+    by_link = [e['slug'] for e in anon.get(f'/api/state?event={NIKE}').json()['events']]
+    check(NIKE not in listed and NIKE in by_link and NIKE in [e['slug'] for e in guest.get('/api/state').json()['events']], 'Private event: not listed to strangers; its link and its guests still open it')
+    act(staff, type='admin.event.save', slug=NIKE, patch={'isPublic': True})
+    # guest text never runs as a spreadsheet formula
+    fp = '07' + str(int(time.time()))[-8:]
+    fg = p.request.new_context(base_url=BASE)
+    act(fg, type='auth.request', phone=fp); act(fg, type='auth.verify', phone=fp, code=CODE); act(fg, type='member.create', nickname='=HYPERLINK(1)')
+    act(fg, type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '3-4', 'interests': []}, share=True, marketing=False)
+    csv = staff.get(f'/api/admin/export?event={NIKE}&kind=guests').text()
+    check("'=HYPERLINK(1)" in csv and ',=HYPERLINK' not in csv, 'Export: a nickname starting with = is written as text, not a formula')
+    act(fg, type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '3-4', 'interests': [], 'junk': 'x' * 5000}, share=True, marketing=False)
+    check('x' * 300 not in fg.get('/api/state').text(), 'Registration: answers to questions the event does not ask are dropped (no big blobs)')
+    act(fg, type='auth.request', phone=fp, purpose='delete'); act(fg, type='auth.verify', phone=fp, code=CODE, purpose='delete'); act(fg, type='member.delete')
 
     b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')

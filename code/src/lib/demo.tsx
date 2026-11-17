@@ -22,6 +22,9 @@ type Ctx = {
   /** home page: back to the sample guest Best, or a brand-new guest */
   reset: (fresh?: boolean) => Promise<void>;
 };
+/** ?event=<slug> when this page is an event's own page (/e/<slug>…), so a private event opened by its link is included in the state. */
+const pageEvent = () => { const m = typeof window !== 'undefined' ? window.location.pathname.match(/^\/e\/([a-z0-9-]+)/) : null; return m ? `?event=${m[1]}` : ''; };
+
 const DemoContext = createContext<Ctx>({ demo: EMPTY, ready: false, act: async () => ({ ok: false }), refresh: async () => {}, reset: async () => {} });
 
 export function DemoProvider({ children }: { children: ReactNode }) {
@@ -30,14 +33,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const r = await fetch('/api/state', { cache: 'no-store' });
+      const r = await fetch(`/api/state${pageEvent()}`, { cache: 'no-store' });
       if (r.ok) { const st = (await r.json()) as DemoState; setEventsCache(st.events); setDemo(st); }
     } finally { setReady(true); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
   const act = useCallback(async (action: Action): Promise<ActionResult> => {
-    const r = await fetch('/api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(action) });
+    const r = await fetch(`/api/act${pageEvent()}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(action) });
     const data = (await r.json()) as ActionResult & { state?: DemoState };
     if (data.state) { setEventsCache(data.state.events); setDemo(data.state); }
     return data;

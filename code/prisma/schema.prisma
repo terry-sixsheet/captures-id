@@ -312,3 +312,17 @@ model StaffCode {
 
   @@index([email, createdAt])
 }
+
+/// Every SMS / email the platform sends (server/messaging.ts) — never the code itself, only what kind went to which masked address.
+model OutboxMessage {
+  id        String   @id @default(cuid())
+  channel   String // sms | email
+  to        String // masked
+  kind      String // code:sign_in · code:staff · invite …
+  provider  String // mock-sms, mock-email, or the real driver
+  status    String // sent | failed
+  error     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

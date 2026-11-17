@@ -36,7 +36,9 @@ export async function identify(input: IdentifyIn) {
   return { ok: true as const, sessionId: input.sessionId, nickname: null, frame: input.frame ?? 'none', held: true, ai };
 }
 
-export async function addMedia(sessionId: string, kind: string, index: number, url = '') {
+export async function addMedia(sessionId: string, kind: string, index: number, rawUrl = '') {
+  const url = /^https:\/\/[^\s"'<>]+$/i.test(rawUrl) || /^\/api\/files\/[a-z0-9-]+\/[a-z0-9.-]+$/.test(rawUrl) ? rawUrl : ''; // a file link from the booth: https or our own store only (no javascript: etc.)
+  if (!['photo', 'gif', 'ai', 'video'].includes(kind) || !Number.isInteger(index) || index < 1 || index > 20) return { ok: false as const, error: 'kind or index' };
   const s = await db.boothSession.findUnique({ where: { sessionId } });
   if (!s) return { ok: false as const, error: 'unknown session' };
   const m = await db.media.upsert({

@@ -87,7 +87,7 @@ export type JourneyInput = { stagesOff?: string[]; captureOff?: string[]; frames
 /** E2 — a new event. */
 export type EventCreate = {
   name: string; slug?: string; brand: string; dateEn: string; dateTh: string; placeEn: string; placeTh: string;
-  look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word'; word?: string; cover: string };
+  look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word' | 'image'; word?: string; logo?: string; cover: string };
   passName: string; passPrefix: string; status: 'draft' | 'open';
 };
 

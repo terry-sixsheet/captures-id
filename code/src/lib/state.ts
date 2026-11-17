@@ -24,7 +24,7 @@ export type JourneyConfig = {
 /** An event as the guest screens need it (from the Event table). */
 export type EventPublic = {
   slug: string; name: string; brand: string; date: string; dateEn: string; place: string; placeEn: string;
-  status: 'live' | 'ended' | 'open' | 'draft'; public: boolean; look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word'; word?: string; cover: string };
+  status: 'live' | 'ended' | 'open' | 'draft'; public: boolean; look: { bg: string; fg: string; accent: string; mark: 'nike' | 'word' | 'image'; word?: string; logo?: string; cover: string };
   passName: string;
   shareVer: string; mktVer: string; // consent versions from Event settings
   retention: string; // ISO date the event's guest data is deleted ('' = not set)

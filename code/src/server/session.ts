@@ -22,7 +22,7 @@ export async function signIn(memberId: string) {
   const t = token();
   await db.session.create({ data: { token: t, memberId, expiresAt: new Date(Date.now() + 30 * DAY) } });
   const jar = await cookies();
-  jar.set(SESSION, t, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 30 * DAY / 1000 });
+  jar.set(SESSION, t, { httpOnly: true, secure: process.env.COOKIE_SECURE === 'on', sameSite: 'lax', path: '/', maxAge: 30 * DAY / 1000 });
 }
 
 export async function signOut() {
@@ -35,7 +35,7 @@ export async function signOut() {
 /** A verified SMS code becomes a ticket cookie (the OtpCode id), so the next step can trust the phone number. */
 export async function setTicket(otpId: string) {
   const jar = await cookies();
-  jar.set(TICKET, otpId, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 15 * 60 });
+  jar.set(TICKET, otpId, { httpOnly: true, secure: process.env.COOKIE_SECURE === 'on', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
 }
 
 /** The phone number this browser just verified, for the given purpose — or null. */

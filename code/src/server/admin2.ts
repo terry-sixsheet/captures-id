@@ -68,7 +68,8 @@ export const EXPORT_KINDS: { kind: ExportKind; title: string; sub: string }[] = 
   { kind: 'redemptions', title: 'Coupon redemptions', sub: 'Codes given and used, with the guest' },
   { kind: 'consents', title: 'Consent log', sub: 'Given / withdrawn, with versions' },
 ];
-const csvCell = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csvCell = (v: unknown) => { const raw = v == null ? '' : String(v); const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw; // guest text never runs as a spreadsheet formula
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const toCsv = (head: string[], rows: unknown[][]) => '﻿' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 const iso = (d: Date | null | undefined) => (d ? d.toISOString().replace('T', ' ').slice(0, 19) : '');
 

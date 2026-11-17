@@ -28,7 +28,7 @@ export async function staffSignIn(staffId: string) {
   const t = token();
   await db.staffSession.create({ data: { token: t, staffId, expiresAt: new Date(Date.now() + HOURS * 3600 * 1000) } });
   const jar = await cookies();
-  jar.set(COOKIE, t, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: HOURS * 3600 });
+  jar.set(COOKIE, t, { httpOnly: true, secure: process.env.COOKIE_SECURE === 'on', sameSite: 'lax', path: '/', maxAge: HOURS * 3600 });
 }
 
 export async function staffSignOut() {

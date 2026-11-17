@@ -8,15 +8,17 @@ import { buildState } from '@/server/state';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const also = (new URL(req.url).searchParams.get('event') ?? '').slice(0, 60);
   let action: Action;
   try { action = (await req.json()) as Action; } catch { return NextResponse.json({ ok: false, error: 'bad request' }, { status: 400 }); }
   try {
     const result = await run(action);
-    const state = await buildState(await currentMemberId());
+    const state = await buildState(await currentMemberId(), also);
     return NextResponse.json({ ...result, state });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error('act', action.type, message);
-    return NextResponse.json({ ok: false, error: message, state: await buildState(await currentMemberId()) }, { status: 400 });
+    const plain = /prisma|invalid `|database|ECONN|SQL/i.test(message) ? 'Something went wrong — try again' : message; // database details stay in the server log
+    return NextResponse.json({ ok: false, error: plain, state: await buildState(await currentMemberId(), also) }, { status: 400 });
   }
 }

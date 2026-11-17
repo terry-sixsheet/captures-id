@@ -44,7 +44,8 @@ export default function SessionResult() {
   const f = frameByKey(x?.frame ?? 'none');
   const text = { name: demo.member.nickname, place: e.name, no: demo.joined[slug]?.passNo, brand: e.brand };
   const file = x?.media.find((m) => (mode === 'gif' ? m.kind === 'gif' : m.kind === 'photo') && m.url)?.url ?? '';
-  const download = () => { if (file) window.open(file, '_blank'); else setMsg(t('ไฟล์จริงจะมาเมื่อตู้ส่งรูปขึ้นระบบ (ยังเป็นตัวอย่าง)', 'The real file arrives once the booth uploads it (sample for now)')); };
+  const safe = /^https:\/\//i.test(file) || file.startsWith('/api/files/');
+  const download = () => { if (file && safe) window.open(file, '_blank', 'noopener'); else setMsg(t('ไฟล์จริงจะมาเมื่อตู้ส่งรูปขึ้นระบบ (ยังเป็นตัวอย่าง)', 'The real file arrives once the booth uploads it (sample for now)')); };
 
   const pill = (m: Mode, label: string) => {
     const on = mode === m;

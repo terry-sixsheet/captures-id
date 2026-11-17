@@ -123,7 +123,7 @@ export async function participantDetail(slug: string, id: string) {
   if (!event) return null;
   let p = await loadOne(id);
   if (!p) { // the design links to /participants/best — a nickname, pass number or CAPTURES ID code also opens the record
-    const alt = await db.eventParticipation.findFirst({ where: { eventId: event.id, OR: [{ member: { nickname: { equals: id, mode: 'insensitive' } } }, { member: { memberCode: { equals: id, mode: 'insensitive' } } }, { passNo: { equals: id.startsWith('#') ? id : `#${id}`, mode: 'insensitive' } }] }, orderBy: { joinedAt: 'asc' } });
+    const alt = await db.eventParticipation.findFirst({ where: { eventId: event.id, OR: [{ member: { nickname: { equals: id, mode: 'insensitive' } }, consents: { some: { kind: 'share_with_brand', given: true } } }, { member: { memberCode: { equals: id, mode: 'insensitive' } } }, { passNo: { equals: id.startsWith('#') ? id : `#${id}`, mode: 'insensitive' } }] }, orderBy: { joinedAt: 'asc' } });
     p = alt ? await loadOne(alt.id) : null;
   }
   if (!p || p.eventId !== event.id) return null;
@@ -167,7 +167,7 @@ export async function participantDetail(slug: string, id: string) {
     // Standard profile: nickname + phone for every event; email, birth year and gender only when THIS event asks for them (R1) — and only while the guest shares.
     profileAsk: asked,
     email: shared && asked.includes('email') ? p.member.email : '', birthYear: shared && asked.includes('birthYear') ? p.member.birthYear : '',
-    gender: shared && asked.includes('gender') ? p.member.gender : '', otherEvents: other,
+    gender: shared && asked.includes('gender') ? p.member.gender : '', otherEvents: shared ? other : 0,
     platformConsent: platform ? { version: platform.version, at: enDate(platform.givenAt) } : null,
     consents: ['share_with_brand', 'brand_marketing', 'display'].map((kind) => {
       const c = consent(p, kind);
@@ -299,11 +299,12 @@ export async function galleryOf(slug: string) {
 }
 
 /** E1 — every event with its live counts; E4/E6/W1 — one event with point rules and its change log. */
-export async function eventsList() {
-  const events = await db.event.findMany({ include: { org: true, _count: { select: { participations: true } } }, orderBy: { dateEn: 'asc' } });
+export async function eventsList(may: (slug: string) => boolean = () => true) {
+  const events = (await db.event.findMany({ include: { org: true }, orderBy: { dateEn: 'asc' } })).filter((e) => may(e.slug)); // only what this team member may open
+  const all = (await db.eventParticipation.findMany({ where: { eventId: { in: events.map((e) => e.id) } }, include: FULL })) as Full[]; // one query, not one per event
   const out = [];
   for (const e of events) {
-    const ps = (await db.eventParticipation.findMany({ where: { eventId: e.id }, include: FULL })) as Full[];
+    const ps = all.filter((p) => p.eventId === e.id);
     out.push({ slug: e.slug, name: e.name, brand: e.brand, org: e.org.name, status: e.status, statusWord: statusWord(e.status), dateEn: e.dateEn, dateTh: e.dateTh, placeEn: e.placeEn, placeTh: e.placeTh,
       isPublic: e.isPublic, registered: ps.length, finishedAll: ps.filter((p) => doneCount(p, stagesOnFor(e)) === stagesOnFor(e).length).length, retentionUntil: e.retentionUntil ? enDate(e.retentionUntil) : null, look: e.look });
   }

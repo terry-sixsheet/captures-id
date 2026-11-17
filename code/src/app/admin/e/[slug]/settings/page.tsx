@@ -21,6 +21,25 @@ function Input({ label, value, onChange, mono }: { label: string; value: string;
   );
 }
 
+/** Pick an image (PNG, JPEG or WebP, up to 5 MB) and store it; the look uses it after "Save look". */
+function UploadButton({ slug, kind, label, onDone, onError }: { slug: string; kind: 'cover' | 'logo'; label: string; onDone: (url: string) => void; onError: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { onError('Could not upload: too big (max 5 MB)'); return; }
+    setBusy(true);
+    const r = await fetch(`/api/admin/upload?event=${slug}&kind=${kind}`, { method: 'POST', body: f }).then((x) => x.json()).catch(() => ({ ok: false, error: 'network' }));
+    setBusy(false);
+    if (r.ok) onDone(r.url); else onError(`Could not upload: ${r.error}`);
+  };
+  return (
+    <label style={sx('display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px; border: 1px solid #E4E1DA; border-radius: 999px; background: #FFFFFF; font-size: 13px; font-weight: 500; cursor: pointer')}>
+      {busy ? 'Uploading…' : label}
+      <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={label} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} style={{ display: 'none' }} />
+    </label>
+  );
+}
+
 export default function EventSettings() {
   const slug = useSlug();
   const { act } = useDemo();
@@ -87,7 +106,8 @@ export default function EventSettings() {
           return (
             <div style={sx('display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; padding-top: 6px; border-top: 1px solid #E4E1DA')}>
               <span aria-label="Look preview" style={{ width: 168, height: 96, flex: 'none', borderRadius: 14, background: `${L.cover ? `url(${L.cover}) center / cover, ` : ''}${L.bg}`, color: L.fg, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 10 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: L.accent }}>{L.mark === 'nike' ? 'NIKE' : (L.word || ev.brand).toUpperCase()}</span>
+                {L.mark === 'image' && L.logo ? <img src={L.logo} alt="Logo" style={{ height: 22, maxWidth: 90, objectFit: 'contain', alignSelf: 'flex-start' }} />
+                  : <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: L.accent }}>{L.mark === 'nike' ? 'NIKE' : (L.word || ev.brand).toUpperCase()}</span>}
                 <b style={{ fontSize: 13, fontWeight: 600, textShadow: '0 1px 6px rgba(0,0,0,.4)' }}>{ev.name}</b>
               </span>
               <div style={sx('flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px')}>
@@ -100,13 +120,23 @@ export default function EventSettings() {
                       <input type="color" aria-label={`${label} colour`} value={L[k] ?? '#000000'} onChange={(e) => setL(k, e.target.value.toUpperCase())} style={sx('width: 56px; height: 40px; border: 1px solid #E4E1DA; border-radius: 10px; background: #FFFFFF; padding: 2px; cursor: pointer')} />
                     </label>
                   ))}
-                  {L.mark !== 'nike' && <Input label="Word mark" value={L.word ?? ''} onChange={(v) => setL('word', v)} />}
+                  <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Logo
+                    <select aria-label="Logo" value={L.mark ?? 'word'} onChange={(e) => setL('mark', e.target.value)} style={sx('height: 42px; padding: 0 10px; border: 1px solid #E4E1DA; border-radius: 14px; background: #F5F4EF; font-size: 13px')}>
+                      <option value="word">Brand word</option>
+                      <option value="image" disabled={!L.logo}>Uploaded logo{L.logo ? '' : ' (upload first)'}</option>
+                      <option value="nike">Nike swoosh</option>
+                    </select>
+                  </label>
+                  {L.mark === 'word' && <Input label="Word mark" value={L.word ?? ''} onChange={(v) => setL('word', v)} />}
                   <label style={sx('display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A5654')}>Cover picture
                     <select aria-label="Cover picture" value={L.cover ?? ''} onChange={(e) => setL('cover', e.target.value)} style={sx('height: 42px; padding: 0 10px; border: 1px solid #E4E1DA; border-radius: 14px; background: #F5F4EF; font-size: 13px')}>
                       <option value="">No picture</option>
                       {COVERS.map(([src, name]) => <option key={src} value={src}>{name}</option>)}
+                      {L.cover && !COVERS.some(([src]) => src === L.cover) && <option value={L.cover}>Uploaded picture</option>}
                     </select>
                   </label>
+                  <UploadButton slug={slug} kind="cover" label="Upload cover" onDone={(url) => setL('cover', url)} onError={setMsg} />
+                  <UploadButton slug={slug} kind="logo" label="Upload logo" onDone={(url) => { setMsg(''); setLook({ ...(look ?? {}), logo: url, mark: 'image' }); }} onError={setMsg} />
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <Btn kind="primary" icon="check" onClick={async () => { await save({ look: L }, 'Look'); setLook(null); }} style={look ? undefined : { opacity: 0.45, cursor: 'default' }}>Save look</Btn>

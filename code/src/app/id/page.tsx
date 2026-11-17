@@ -13,6 +13,7 @@ import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 
 function Mark({ e }: { e: EventInfo }) {
+  if (e.look.mark === 'image' && e.look.logo) return <img src={e.look.logo} alt={e.brand} style={{ height: 28, maxWidth: 120, objectFit: 'contain', display: 'block' }} />;
   return e.look.mark === 'nike' ? <NikeLogo size={26} color={e.look.fg} />
     : <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: '0.06em', color: e.look.accent }}>{e.look.word}</span>;
 }

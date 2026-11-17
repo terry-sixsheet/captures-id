@@ -19,3 +19,6 @@ __pycache__/
 Thumbs.db
 .DS_Store
 code/.mobile-shots/
+
+# uploaded images (event covers, logos; booth photos later) — local file storage, never committed
+code/uploads/
