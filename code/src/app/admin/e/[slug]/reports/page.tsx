@@ -97,6 +97,16 @@ export default function EventDashboard() {
             <Setting key={a} label={a} sub={b}><Chip kind="ink">{c}</Chip></Setting>
           ))}
         </Section>
+        {r && r.missions.length > 0 && (
+          <Section title="Play missions" sub="Results guests scanned from the printed QR · one per guest per mission">
+            {r.missions.map((m) => (
+              <Setting key={m.id} label={`${m.name}${m.on ? '' : ' (off)'}`} sub={m.results.map((x) => `${x.label} +${x.points}: ${n(x.n)}`).join(' · ')}>
+                <Chip kind="ink">{`${n(m.players)} played`}</Chip>
+              </Setting>
+            ))}
+            <Btn href={ae('/missions', slug)}>Edit missions</Btn>
+          </Section>
+        )}
         {r && r.promos.length > 0 && (
           <Section title="Promotions" sub="สำหรับคุณ in the Profile tab · guests with marketing consent only · views count once per guest every 30 minutes">
             {r.promos.map((x) => (

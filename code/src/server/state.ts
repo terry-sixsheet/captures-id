@@ -3,6 +3,7 @@ import { phase2On } from './phase';
 import { EMPTY, type Coupon, type DemoState, type EventPublic, type JourneyConfig, type PointRule } from '@/lib/state';
 import { db } from './db';
 import { promosForGuest } from './promotions';
+import { missionsFor } from './missions';
 import type { Answers } from '@/data/form';
 import { canOpen, currentStaff } from './staff';
 const KIND_ORDER = ['photo', 'gif', 'ai', 'video']; // how a guest's booth files are listed
@@ -67,12 +68,14 @@ async function leaderboards(eventSlug: string, exceptMemberId: string | null) {
  * are never listed to strangers.
  */
 export async function buildState(memberId: string | null, also = ''): Promise<DemoState> {
-  const joinedSlugs = new Set(memberId ? (await db.eventParticipation.findMany({ where: { memberId }, select: { event: { select: { slug: true } } } })).map((p) => p.event.slug) : []);
+  const mineP = memberId ? await db.eventParticipation.findMany({ where: { memberId }, select: { id: true, event: { select: { slug: true } } } }) : [];
+  const joinedSlugs = new Set(mineP.map((p) => p.event.slug));
   const staff = await currentStaff();
   const { coupons, pointRules, journey, events } = await couponsByEvent((e) => (e.isPublic && e.status !== 'draft') || joinedSlugs.has(e.slug) || (e.slug === also && e.status !== 'draft') || (!!staff && canOpen(staff, e.slug)));
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
-  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
+  const missions = await missionsFor(events.map((e) => e.slug), mineP.map((p) => p.id)); // Play missions of the events this browser may see
+  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), missions, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
   if (!memberId) return base;
   const m = await db.member.findUnique({
     where: { id: memberId },

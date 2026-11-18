@@ -60,7 +60,7 @@ export async function mediaOf(slug: string) {
 }
 
 // ------------------------------------------------------------------ D3 exports (CSV; consent-checked; the route logs each one)
-export type ExportKind = 'guests' | 'activity' | 'media' | 'gallery' | 'redemptions' | 'consents' | 'promotions';
+export type ExportKind = 'guests' | 'activity' | 'media' | 'gallery' | 'redemptions' | 'consents' | 'promotions' | 'missions';
 export type ExportOnly = 'all' | 'marketing' | 'display';
 export const EXPORT_KINDS: { kind: ExportKind; title: string; sub: string }[] = [
   { kind: 'guests', title: 'Guests & profile', sub: 'One row per guest: pass, group, Move Type, stages done, points, consents' },
@@ -69,6 +69,7 @@ export const EXPORT_KINDS: { kind: ExportKind; title: string; sub: string }[] = 
   { kind: 'gallery', title: 'Live Gallery list', sub: 'Approved photos for the projector (B6), newest first' },
   { kind: 'redemptions', title: 'Coupon redemptions', sub: 'Codes given and used, with the guest' },
   { kind: 'consents', title: 'Consent log', sub: 'Given / withdrawn, with versions' },
+  { kind: 'missions', title: 'Play missions', sub: 'One row per guest result: mission, result, points, when' },
   { kind: 'promotions', title: 'Promotions', sub: 'One row per promotion: who sees it, dates, views, taps, unique guests (no guest data)' },
 ];
 const csvCell = (v: unknown) => { const raw = v == null ? '' : String(v); const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw; // guest text never runs as a spreadsheet formula
@@ -115,6 +116,11 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
     head = ['redeemed_at', 'pass_no', 'nickname', 'coupon', 'code', 'points', 'status', 'used_by', 'used_at'];
     for (const p of ps) for (const r of p.redemptions) rows.push([iso(r.at), p.passNo, name(p), r.coupon.en, r.code.code, r.pointsSpent, r.code.status, r.code.usedBy ?? '', iso(r.code.usedAt)]);
     rows.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+  } else if (kind === 'missions') {
+    head = ['pass_no', 'nickname', 'mission', 'result', 'points', 'scanned_at'];
+    const claims = await db.missionClaim.findMany({ where: { participationId: { in: ps.map((p) => p.id) } }, include: { mission: true, result: true }, orderBy: { at: 'asc' } });
+    const byId = new Map(ps.map((p) => [p.id, p]));
+    rows = claims.map((c) => { const p = byId.get(c.participationId)!; return [p.passNo, name(p), c.mission.nameEn || c.mission.nameTh, c.result.labelEn || c.result.labelTh, c.points, iso(c.at)]; });
   } else if (kind === 'promotions') {
     head = ['order', 'title', 'placement', 'status', 'start', 'end', 'who_sees_it', 'link', 'views', 'unique_viewers', 'taps', 'unique_tappers', 'tap_rate_pct'];
     const qs = formOf(event.journey as JourneyConfig, slug);

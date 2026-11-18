@@ -57,7 +57,7 @@ export async function done(sessionId: string) {
   let points = 0;
   if (s.participationId) {
     const added = await earnBooth(s.participationId, s.sessionId, s.boothCode); // once per session ID, max 3 sessions
-    if (added) points = 20;
+    if (added) points = (await db.pointEntry.findUnique({ where: { participationId_source: { participationId: s.participationId, source: `booth:${s.sessionId}` } } }))?.points ?? 0; // the event's own rule (W1), not a fixed 20
   }
   return { ok: true as const, sessionId, media: s.media.length, points, held: !s.participationId };
 }

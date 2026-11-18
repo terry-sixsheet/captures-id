@@ -9,7 +9,6 @@ import { ICONS } from '@/lib/icons';
 import { QR_PATH } from '@/lib/qr';
 import { sx } from '@/lib/sx';
 import { useLang } from '@/lib/i18n';
-import { useDemo } from '@/lib/demo';
 
 export const EVENT = 'nike-move-bkk';
 export const ev = (path = '', slug = EVENT) => `/e/${slug}${path}`;
@@ -183,11 +182,11 @@ export function TabHeader({ title, right, eventName = 'Nike Move Bangkok' }: { t
 }
 
 /** Bottom menu inside an event: บัตร · Quest · Captures booth · โปรไฟล์ (no Quest map in the MVP: src/lib/phase.ts). */
-export function TabBar({ active, slug = EVENT }: { active: 'pass' | 'quests' | 'captures' | 'profile'; slug?: string }) {
+/** The event's bottom menu. Mission (Play missions, 18 Nov 2026) took the place of the phase 2 Quest tab; the journey map is linked from it in phase 2. */
+export function TabBar({ active, slug = EVENT }: { active: 'pass' | 'missions' | 'quests' | 'captures' | 'profile'; slug?: string }) {
   const { t } = useLang();
-  const { demo } = useDemo();
   const items: [string, string, string, string, number][] = [
-    ['pass', t('บัตร', 'Pass'), 'pass', '/pass', 1], ...(demo.phase2 ? [['quests', 'Quest', 'bolt', '/quests', 1] as [string, string, string, string, number]] : []),
+    ['pass', t('บัตร', 'Pass'), 'pass', '/pass', 1], ['missions', t('ภารกิจ', 'Missions'), 'flag', '/missions', 1],
     ['captures', 'Captures booth', 'spark', '/captures', 1.4], ['profile', t('โปรไฟล์', 'Profile'), 'users', '/profile', 1],
   ];
   return (

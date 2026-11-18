@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const slug = q.get('event') ?? '';
   const kind = q.get('kind') ?? '';
   const g = await gate(slug); if (g instanceof NextResponse) return g;
-  if (!['cover', 'logo', 'promo'].includes(kind)) return NextResponse.json({ ok: false, error: 'kind' }, { status: 400 });
+  if (!['cover', 'logo', 'promo', 'mission'].includes(kind)) return NextResponse.json({ ok: false, error: 'kind' }, { status: 400 });
   const len = Number(req.headers.get('content-length') ?? 0);
   if (len > MAX_BYTES) return NextResponse.json({ ok: false, error: 'too big (max 5 MB)' }, { status: 413 });
   const bytes = Buffer.from(await req.arrayBuffer());

@@ -10,6 +10,7 @@ import { stagesOnOf } from '../lib/phase';
 import { phase2On } from './phase';
 import { actionsOf } from '../data/actions';
 import { promoReport } from './promotions';
+import { missionReport } from './missions';
 import { db } from './db';
 import { fmtPhone, hm } from './state';
 import { DISTANCES, FREQS } from '../data/event-screens';
@@ -258,6 +259,7 @@ export async function reportsOf(slug: string) {
     actions: actionsOf(event.journey as JourneyConfig).map((x) => ({ id: x.id, kind: x.kind, label: x.en || x.th, taps: ps.filter((p) => !!((((p.prefs ?? {}) as Prefs).actions ?? {}) as Record<string, string>)[x.id]).length })),
     sources,
     promos: await promoReport(event.id), // Set up → Promotions: views, taps, unique guests
+    missions: await missionReport(event.id), // Set up → Play missions: players per result
   };
 }
 export type Reports = NonNullable<Awaited<ReturnType<typeof reportsOf>>>;

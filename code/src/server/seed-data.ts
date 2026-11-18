@@ -10,6 +10,7 @@ import { SAMPLE_FORMS } from '../data/form';
 import { SAMPLE_BOOTH_LINKS } from '../data/booth-events';
 import { SAMPLE_ACTIONS } from '../data/actions';
 import { SAMPLE_PROMOS } from '../data/promotions';
+import { SAMPLE_MISSIONS } from '../data/missions';
 import { ID_EVENT_META } from '../data/id-screens';
 import { COUPON_EXTRA, LEADERBOARDS, moveType } from '../data/stage-screens';
 
@@ -84,6 +85,15 @@ export async function seedAll(db: PrismaClient) {
     if (!e || (await db.promotion.count({ where: { eventId: e.id } }))) continue;
     for (const [i, x] of list.entries()) {
       await db.promotion.create({ data: { eventId: e.id, titleTh: x.titleTh, titleEn: x.titleEn, lineTh: x.lineTh, lineEn: x.lineEn, labelTh: x.labelTh, labelEn: x.labelEn, image: x.image, url: x.url, placement: x.placement, audience: x.audience, status: x.status, sortOrder: i } });
+    }
+  }
+  // Play missions — the Nike samples, written once (later edits by the event team are kept)
+  for (const [slug, list] of Object.entries(SAMPLE_MISSIONS)) {
+    const e = await db.event.findUnique({ where: { slug } });
+    if (!e || (await db.playMission.count({ where: { eventId: e.id } }))) continue;
+    for (const [i, x] of list.entries()) {
+      await db.playMission.create({ data: { eventId: e.id, nameTh: x.nameTh, nameEn: x.nameEn, howTh: x.howTh, howEn: x.howEn, whereTh: x.whereTh, whereEn: x.whereEn, image: x.image, on: x.on, sortOrder: i,
+        results: { create: x.results.map((r, k) => ({ labelTh: r.labelTh, labelEn: r.labelEn, points: r.points, sortOrder: k })) } } });
     }
   }
   // team (A2): who can sign in to /admin — CAPTURES staff see every event, an event team only theirs (sample accounts)

@@ -99,6 +99,7 @@ model Event {
   boothSessions  BoothSession[]
   media          Media[]
   promotions     Promotion[]
+  missions       PlayMission[]
 }
 
 /// One per member per event. Everything the event knows about the guest hangs off this.
@@ -122,6 +123,7 @@ model EventParticipation {
   media       Media[]
   codes       CouponCode[]
   promoHits   PromotionHit[]
+  missionClaims MissionClaim[]
 
   @@unique([memberId, eventId])
 }
@@ -367,5 +369,55 @@ model PromotionHit {
   at              DateTime           @default(now())
 
   @@index([promotionId, kind])
+  @@index([participationId])
+}
+
+/// Play missions (Krit, 18 Nov 2026): offline games at the event. A guest plays, staff hand over the printed QR of the result (on the merchandise),
+/// the guest scans it and gets that result's points. One claim per guest per mission (the first counts). Reset QR = qrVersion + 1 (old prints stop working).
+model PlayMission {
+  id        String          @id @default(cuid())
+  eventId   String
+  event     Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  nameTh    String
+  nameEn    String          @default("")
+  howTh     String          @default("")
+  howEn     String          @default("")
+  whereTh   String          @default("")
+  whereEn   String          @default("")
+  image     String          @default("")
+  on        Boolean         @default(true)
+  sortOrder Int             @default(0)
+  qrVersion Int             @default(1)
+  results   MissionResult[]
+  claims    MissionClaim[]
+
+  @@index([eventId])
+}
+
+/// One result of a mission (e.g. "under 4 seconds" = 50 points) — each has its own printed QR.
+model MissionResult {
+  id        String         @id @default(cuid())
+  missionId String
+  mission   PlayMission    @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  labelTh   String
+  labelEn   String         @default("")
+  points    Int            @default(0)
+  sortOrder Int            @default(0)
+  claims    MissionClaim[]
+}
+
+/// A guest's result for a mission (one per guest per mission). Points go to the event's ledger (PointEntry source mission:<id>).
+model MissionClaim {
+  id              String             @id @default(cuid())
+  missionId       String
+  mission         PlayMission        @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  resultId        String
+  result          MissionResult      @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  points          Int
+  at              DateTime           @default(now())
+
+  @@unique([missionId, participationId])
   @@index([participationId])
 }

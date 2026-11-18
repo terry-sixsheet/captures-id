@@ -249,6 +249,56 @@ with sync_playwright() as p:
     check('unique_viewers' in csvp and 'Nike Run Club' in csvp and '081' not in csvp, 'Export: the promotions file has the numbers and no guest data')
     check(act(staff, type='admin.promos.save', slug=NIKE, promos=orig)['ok'] and [{k: x[k] for k in KEYS} for x in staff.get(f'/api/admin/promotions?event={NIKE}').json()['promos']] == orig, 'Saved back as it was')
 
+    # ---- 18 Nov 2026: Play missions (offline games, printed result QR, Mission tab)
+    print('A9 · Play missions')
+    from urllib.parse import urlparse, parse_qs
+    tok = lambda url: parse_qs(urlparse(url).query)['c'][0]
+    MK = ['id', 'nameTh', 'nameEn', 'howTh', 'howEn', 'whereTh', 'whereEn', 'image', 'on']
+    plain = lambda ms: [{**{k: m[k] for k in MK}, 'results': [{k: r[k] for k in ['id', 'labelTh', 'labelEn', 'points']} for r in m['results']]} for m in ms]
+    ma = staff.get(f'/api/admin/missions?event={NIKE}').json()
+    mis = {m['nameEn']: m for m in ma['missions']}
+    dash, pk = mis.get('Speed Dash 20 m'), mis.get('Penalty Kick')
+    check(ma['ok'] and dash and pk and len(dash['results']) == 3 and all(f'/e/{NIKE}/missions/claim?c=' in r['url'] for r in dash['results']), 'Admin: Nike has 2 sample missions, 3 results each, every result has its QR link')
+    check(guest.get(f'/api/admin/missions?event={NIKE}').status in (401, 403) and team.get(f'/api/admin/missions?event={NIKE}').json()['ok'], 'Admin: the Nike team can open it; a guest cannot (the links are the prints)')
+    gm = {m['nameEn']: m for m in guest.get('/api/state').json()['missions'][NIKE]}
+    check(len(gm) == 2 and gm['Speed Dash 20 m']['claimed'] is None and [r['points'] for r in gm['Speed Dash 20 m']['results']] == [50, 30, 10], 'Guest: the Mission tab data has both missions with their points per result')
+    pts0 = guest.get('/api/state').json()['points'][NIKE]
+    mid = dash['results'][1]
+    r = act(guest, type='mission.claim', slug=NIKE, token=tok(mid['url']))
+    st = guest.get('/api/state').json()
+    check(r['ok'] and not r.get('already') and r['mission']['points'] == 30 and st['points'][NIKE] == pts0 + 30, f'Scan "4–6 seconds": +30 points ({pts0} → {st["points"][NIKE]})')
+    r = act(guest, type='mission.claim', slug=NIKE, token=tok(dash['results'][0]['url']))
+    st = guest.get('/api/state').json()
+    check(r['ok'] and r.get('already') and r['mission']['resultId'] == mid['id'] and st['points'][NIKE] == pts0 + 30, 'Scanning a better QR later changes nothing — the first result counts, no extra points')
+    check({m['nameEn']: m for m in st['missions'][NIKE]}['Speed Dash 20 m']['claimed']['resultId'] == mid['id'], 'The guest sees their result on the mission')
+    bad = tok(pk['results'][0]['url'])
+    check(act(guest, type='mission.claim', slug=NIKE, token=bad[:-2] + ('AA' if bad[-2:] != 'AA' else 'BB')).get('error') == 'qr' and act(guest, type='mission.claim', slug=NIKE, token='nonsense').get('error') == 'qr', 'A changed or made-up QR is refused')
+    out = p.request.new_context(base_url=BASE)
+    check(act(out, type='mission.claim', slug=NIKE, token=bad).get('error') in ('sign in first', 'not joined'), 'Someone who has not joined cannot claim')
+    check(act(staff, type='admin.missions.resetQr', slug=NIKE, id=pk['id'])['ok'] and act(guest, type='mission.claim', slug=NIKE, token=bad).get('error') == 'old', 'New QR codes: the old print of Penalty Kick stops working')
+    pk2 = {m['nameEn']: m for m in staff.get(f'/api/admin/missions?event={NIKE}').json()['missions']}['Penalty Kick']
+    r = act(guest, type='mission.claim', slug=NIKE, token=tok(pk2['results'][2]['url']))
+    check(pk2['qrVersion'] == pk['qrVersion'] + 1 and r['ok'] and r['mission']['points'] == 10, 'The new print works (+10, "took part")')
+    png = staff.get(f'/api/admin/missions/qr?event={NIKE}&mission={pk2["id"]}&result={pk2["results"][0]["id"]}')
+    check(png.status == 200 and png.headers['content-type'] == 'image/png' and png.body()[:4] == b'\x89PNG' and guest.get(f'/api/admin/missions/qr?event={NIKE}&mission={pk2["id"]}&result={pk2["results"][0]["id"]}').status in (401, 403), 'Export: a result QR downloads as a PNG (staff only)')
+    orig = plain(staff.get(f'/api/admin/missions?event={NIKE}').json()['missions'])
+    sv = lambda ms, who=staff, slug=NIKE: act(who, type='admin.missions.save', slug=slug, missions=ms)
+    d0 = orig[0]
+    check(not sv([{**d0, 'nameTh': ''}] + orig[1:])['ok'] and not sv([{**d0, 'results': []}] + orig[1:])['ok'] and not sv([{**d0, 'results': [{**d0['results'][0], 'points': -5}] + d0['results'][1:]}] + orig[1:])['ok']
+          and not sv([{**d0, 'image': 'javascript:x'}] + orig[1:])['ok'], 'Save: empty name, no results, negative points and a bad picture are refused')
+    check(not sv([{**d0, 'results': [x for x in d0['results'] if x['id'] != mid['id']]}] + orig[1:])['ok'] and not sv(orig[1:])['ok'], 'Save: a result or a mission guests already have cannot be removed (switch it off instead)')
+    check(not sv(orig, team, 'trailhead-2026')['ok'], 'Save: an event team cannot change another event')
+    new = {'id': 'new-x1', 'nameTh': 'ทดสอบ', 'nameEn': 'Test game', 'howTh': '', 'howEn': '', 'whereTh': '', 'whereEn': '', 'image': '', 'on': True, 'results': [{'id': 'newr-1', 'labelTh': 'ผ่าน', 'labelEn': 'Pass', 'points': 5}]}
+    check(sv([{**d0, 'on': False}] + orig[1:] + [new])['ok'], 'Save: switch Speed Dash off and add a new mission')
+    gm = [m['nameEn'] for m in guest.get('/api/state').json()['missions'][NIKE]]
+    check(gm == ['Penalty Kick', 'Test game'] and act(guest, type='mission.claim', slug=NIKE, token=tok(dash['results'][2]['url'])).get('error') == 'off', f'Switched off: guests no longer see it and its QR says "off" ({gm})')
+    check(sv(orig)['ok'] and plain(staff.get(f'/api/admin/missions?event={NIKE}').json()['missions']) == orig, 'Saved back as it was (the new one removed — nobody had played it)')
+    rp = {m['name']: m for m in staff.get(f'/api/admin/reports?event={NIKE}').json()['missions']}
+    check(rp['Speed Dash 20 m']['players'] >= 1 and any(x['n'] >= 1 for x in rp['Speed Dash 20 m']['results']), 'Reports: players per mission and per result')
+    csvm = staff.get(f'/api/admin/export?event={NIKE}&kind=missions').text()
+    check('Speed Dash 20 m' in csvm and '4–6 seconds' in csvm and 'scanned_at' in csvm, 'Export: the mission results file lists each guest result')
+    mission_url = dash['results'][0]['url']
+
     b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')
     pg = b.new_page(viewport={'width': 390, 'height': 844})
@@ -291,6 +341,13 @@ with sync_playwright() as p:
     pg.goto(BASE + '/booth/game', wait_until='networkidle')
     check(pg.url.endswith('/booth/attract'), 'Game Booth big screen (K4) is not there (lands on Attract)')
 
+    pg.goto(BASE + E + '/missions', wait_until='networkidle'); pg.wait_for_timeout(300)
+    check(pg.locator('nav.tabbar').get_by_role('link', name='ภารกิจ').count() == 1 and pg.get_by_text('Speed Dash 20 เมตร').count() == 1 and pg.get_by_text('Penalty Kick').count() >= 1, 'Mission tab: in the bottom menu, both missions listed')
+    pg.get_by_text('Penalty Kick').first.click(); pg.wait_for_url('**/missions/*'); pg.wait_for_timeout(300)
+    check(pg.get_by_text('ผลลัพธ์และแต้ม').count() == 1 and pg.get_by_text('+40 แต้ม').count() == 1 and pg.get_by_text('รับผลแล้ว').count() == 1, 'Mission page: results and points; this guest result is shown')
+    pg.goto(BASE + E + '/missions', wait_until='networkidle'); pg.get_by_text('Speed Dash 20 เมตร').first.click(); pg.wait_for_url('**/missions/*'); pg.wait_for_timeout(300)
+    pg.goto(mission_url.replace('http://localhost:3000', BASE), wait_until='networkidle'); pg.wait_for_timeout(800)
+    check(pg.get_by_text('คุณรับผลภารกิจนี้ไปแล้ว', exact=False).count() == 1 and pg.get_by_text('+30 แต้ม').count() >= 1, 'Opening a QR link again: the page shows the result already collected (+30)')
     pg.goto(BASE + E + '/profile', wait_until='networkidle'); pg.wait_for_timeout(300)
     check(pg.get_by_text('สำหรับคุณ').count() >= 1 and pg.locator('a[data-promo]').count() == 3 and pg.locator('a[data-promo]').first.get_attribute('target') == '_blank', 'Profile tab: สำหรับคุณ shows 3 promotions that open in a new tab')
     print('C · admin screens (1366×900)')
@@ -321,6 +378,13 @@ with sync_playwright() as p:
     t = ad.locator('main').inner_text()
     check('Quiz answers' not in t and 'Finished all 4 stages' in t and '03 Play' not in t, 'Reports: no quiz, Play or Game; finished all 4 stages')
 
+    ad.goto(BASE + A + '/missions', wait_until='networkidle'); ad.get_by_text('Speed Dash 20 เมตร').first.wait_for(timeout=15000)
+    side = ad.locator('nav[aria-label="Event workspace"]')
+    check(side.get_by_role('link', name='Play missions').count() == 1 and ad.get_by_role('link', name='Print all QR').count() == 1, 'Set up → Play missions: in the menu, with Print all QR')
+    ad.get_by_text('Penalty Kick').first.click()
+    check(ad.get_by_role('link', name='Download QR for 3 goals').count() == 1 and ad.get_by_role('button', name='Save missions').is_disabled(), 'Opening a mission shows its results with a QR download each')
+    ad.goto(BASE + A + '/missions/print', wait_until='networkidle'); ad.wait_for_timeout(1500)
+    check(ad.locator('.card').count() == 6 and ad.locator('.card svg').count() >= 6, 'Print all QR: 6 cards (2 missions × 3 results), each with its QR')
     ad.goto(BASE + A + '/promotions', wait_until='networkidle'); ad.get_by_text('Nike Pegasus 41').first.wait_for(timeout=15000)
     side = ad.locator('nav[aria-label="Event workspace"]')
     check(side.get_by_role('link', name='Promotions').count() == 1 and ad.get_by_role('button', name='New promotion').count() == 1 and ad.get_by_text('สำหรับคุณ').count() >= 1,

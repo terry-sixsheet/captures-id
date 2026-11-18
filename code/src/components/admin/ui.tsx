@@ -25,7 +25,7 @@ type NavItem = [label: string, path: string, phase2?: string]; // phase2 = the n
 const NAV: [string | null, NavItem[]][] = [
   [null, [['Overview', '']]],
   ['Set up', [['Event settings & theme', '/settings'], ['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Capture setup', '/journey/capture'],
-    ['Play setup', '/journey/play', 'Play (offline)'], ['Game setup', '/journey/game', 'Online game'], ['Points & coupons', '/points'], ['Promotions', '/promotions'], ['Guest actions', '/actions']]],
+    ['Play setup', '/journey/play', 'Play (offline)'], ['Game setup', '/journey/game', 'Online game'], ['Play missions', '/missions'], ['Points & coupons', '/points'], ['Promotions', '/promotions'], ['Guest actions', '/actions']]],
   ['Event day', [['Live Gallery', '/booths/live-gallery', 'Live Gallery'], ['Play Booth staff', '/booths/play-staff', 'Play Booth staff']]], // phase 2 only — Booth sessions and Coupon check were removed (Krit, 13 Nov 2026)
   ['Results', [['Profiles', '/participants'], ['Reports', '/reports'], ['Media gallery', '/reports/media'], ['Export', '/reports/export']]],
 ];

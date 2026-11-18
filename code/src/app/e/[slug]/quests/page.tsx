@@ -97,7 +97,7 @@ export default function Quests() {
           </ol>
         </div>
       </main>
-      <TabBar active="quests" slug={slug} />
+      <TabBar active="missions" slug={slug} />
     </Phone>
   );
 }

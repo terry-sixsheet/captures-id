@@ -62,11 +62,13 @@ export type DemoState = {
   extra: Record<string, unknown>;
   /** promotions picked for this guest per event slug (only with brand_marketing consent) — "สำหรับคุณ" in the Profile tab */
   promos: Record<string, import('@/data/promotions').GuestPromo[]>;
+  /** Play missions per event slug (offline games, Mission tab) with this guest's results */
+  missions: Record<string, import('@/data/missions').GuestMission[]>;
 };
 
 export const EMPTY: DemoState = {
   signedIn: false,
   member: { nickname: '', phone: '', email: '', birthYear: '', gender: 'ไม่ระบุ', memberCode: '' },
   joined: {}, captureStep: 1, liveGallery: { photo: null, consent: false, sent: false, onScreen: false },
-  points: {}, history: [], redemptions: [], playDone: false, quizAnswers: {}, aiDone: false, games: {}, claimStep: 1, coupons: {}, pointRules: {}, journey: {}, events: [], phase2: false, extra: {}, promos: {},
+  points: {}, history: [], redemptions: [], playDone: false, quizAnswers: {}, aiDone: false, games: {}, claimStep: 1, coupons: {}, pointRules: {}, journey: {}, events: [], phase2: false, extra: {}, promos: {}, missions: {},
 };

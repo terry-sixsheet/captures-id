@@ -3,12 +3,12 @@
  * (/e/<slug>/play/result?r=<token>); the token is signed here, lasts 2 minutes and can be used once.
  */
 import { createHmac, randomBytes } from 'crypto';
+import { playQrSecret } from './qrsecret';
 
-const SECRET = process.env.PLAY_QR_SECRET ?? 'captures-id-dev-play-qr';
 export const PLAY_QR_SECONDS = 120;
 export type PlayQr = { e: string; g: 'touch' | 'movement'; s: number; x: number; n: string };
 
-const sig = (body: string) => createHmac('sha256', SECRET).update(body).digest('base64url').slice(0, 16);
+const sig = (body: string) => createHmac('sha256', playQrSecret()).update(body).digest('base64url').slice(0, 16);
 
 export function signPlayQr(slug: string, game: 'touch' | 'movement', score: number) {
   const payload: PlayQr = { e: slug, g: game, s: score, x: Date.now() + PLAY_QR_SECONDS * 1000, n: randomBytes(6).toString('base64url') };

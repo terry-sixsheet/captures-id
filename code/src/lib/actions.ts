@@ -47,6 +47,9 @@ export type Action =
   | { type: 'admin.promos.save'; slug: string; promos: import('@/data/promotions').PromoInput[] } // Set up → Promotions: the whole list, in priority order
   | { type: 'promo.seen'; slug: string; ids: string[] } // the Profile tab showed these promotions (a view, at most once per 30 minutes)
   | { type: 'promo.tap'; slug: string; id: string } // the guest opened a promotion's link
+  | { type: 'admin.missions.save'; slug: string; missions: import('@/data/missions').MissionInput[] } // Set up → Play missions: the whole list, in order
+  | { type: 'admin.missions.resetQr'; slug: string; id: string } // new QR codes for one mission — the printed ones stop working
+  | { type: 'mission.claim'; slug: string; token: string } // the guest scanned a result QR (first claim per mission counts)
   | { type: 'admin.participant.remove'; slug: string; id: string; confirm: string } // R4: take a guest out of this event (Krit, 14 Nov 2026) — confirm = the guest's pass number
   | { type: 'admin.member.delete'; id: string; confirm: string } // A1, CAPTURES staff: delete a whole CAPTURES ID — confirm = its member code
   | { type: 'admin.staff.save'; staff: StaffInput } // A3 — add or change a team account
@@ -114,4 +117,6 @@ export type ActionResult = {
   slug?: string;
   /** admin.event.purge: how many guest records were removed */
   removed?: number;
+  /** mission.claim: the result this guest has for that mission (already = scanned before; the first one stays) */
+  mission?: { missionId: string; resultId: string; points: number };
 };

@@ -7,6 +7,7 @@ import { boothEventOf } from '../data/booth-events';
 import { actionKind, actionsOf, validActionUrl } from '../data/actions';
 import { allowedImageUrl } from './storage';
 import { cleanPromos, recordHits, savePromos } from './promotions';
+import { claimMission, saveMissions } from './missions';
 import { devShortcut, isMock, newCode, sendCode, sendInvite } from './messaging';
 
 /** What is wrong with an event look, or '' (colours #RRGGBB, a known mark, a short word, pictures only from our own store). */
@@ -280,6 +281,14 @@ export async function run(a: Action): Promise<ActionResult> {
       const prev = (((p as unknown as { prefs: Record<string, unknown> }).prefs ?? {}).actions ?? {}) as Record<string, string>;
       if (!prev[a.id]) await setPrefs(p.id, { actions: { ...prev, [a.id]: new Date().toISOString() } });
       return ok();
+    }
+    case 'mission.claim': { // a printed result QR (Play missions): the first claim per mission counts and earns its points
+      const p = await participation(need(), a.slug);
+      if (!p) return fail('not joined');
+      const r = await claimMission(p.id, a.slug, String(a.token ?? '').slice(0, 400), earn);
+      if (!r.ok) return fail(r.error);
+      if (!r.already) await db.auditLog.create({ data: { actor: p.memberId, action: 'mission.claim', detail: { slug: a.slug, missionId: r.missionId, resultId: r.resultId, points: r.points } } });
+      return ok({ already: r.already, mission: { missionId: r.missionId, resultId: r.resultId, points: r.points } });
     }
     case 'promo.seen':
     case 'promo.tap': { // counted only for promotions this guest is shown right now (consent + audience checked again here)
@@ -630,6 +639,21 @@ export async function run(a: Action): Promise<ActionResult> {
       const journey = { ...((event.journey ?? {}) as Record<string, unknown>), actions: list };
       await db.event.update({ where: { id: event.id }, data: { journey: journey as Prisma.InputJsonValue } });
       await db.auditLog.create({ data: { actor, action: 'admin.actions.save', detail: { slug: a.slug, what: `Guest actions: ${list.filter((x) => x.on).map((x) => x.en || x.th).join(', ') || 'none'}` } } });
+      return ok();
+    }
+    case 'admin.missions.save': { // Set up → Play missions
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      const bad = await saveMissions(event.id, a.missions);
+      if (bad) return fail(bad);
+      await db.auditLog.create({ data: { actor, action: 'admin.missions.save', detail: { slug: a.slug, what: `Play missions: ${(a.missions ?? []).map((m) => `${m.nameTh}${m.on === false ? ' (off)' : ''}`).join(', ') || 'none'}` } } });
+      return ok();
+    }
+    case 'admin.missions.resetQr': { // the printed QR codes of this mission stop working; print the new ones
+      const m = await db.playMission.findUnique({ where: { id: String(a.id) }, include: { event: true } });
+      if (!m || m.event.slug !== a.slug) return fail('mission');
+      await db.playMission.update({ where: { id: m.id }, data: { qrVersion: { increment: 1 } } });
+      await db.auditLog.create({ data: { actor, action: 'admin.missions.resetQr', detail: { slug: a.slug, what: `New QR codes for ${m.nameTh} — older prints no longer work` } } });
       return ok();
     }
     case 'admin.promos.save': { // Set up → Promotions: the whole list (order = priority); no approval step in this first version
