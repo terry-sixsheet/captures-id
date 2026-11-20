@@ -3,12 +3,16 @@
  * P6 — Captures booth tab = stage 04 Capture (Krit, 13 Nov 2026):
  *   top    — the event's name in the CAPTURES booth software, as linked in Capture setup (J4) — mock list until the booth API;
  *   1      — pick a frame (the linked booth event's frames that J4 left on, or no frame);
- *   2      — only then the QR is made: pass token + frame (no personal data) for the booth camera;
+ *   2      — only then the QR is made: pass token + frame (no personal data) for the booth camera; when the event is linked to the
+ *            Captures Booth (20 Nov 2026) it carries the Captures Booth event ID + customer ID + our session ID + frame instead
+ *            (lib/booth-qr.ts), the photos are pulled by session ID and the QR changes for the next round;
  *   photos — every finished booth session with its photos (from the booth API's media calls).
  * Design: design/project/P6-Moments.dc.html
  */
 import Link from 'next/link';
-import { CapturesLogo, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
+import { useEffect, useState } from 'react';
+import { CapturesLogo, Icon, Main, Phone, Sim, TabBar, ev } from '@/components/guest/ui';
+import { captureBoothQr, type BoothQrParts } from '@/lib/booth-qr';
 import { RealQR, boothQrValue } from '@/components/guest/RealQR';
 import { eventBySlug, eventVars } from '@/data/sample';
 import { FrameMock } from '@/components/FrameMock';
@@ -27,7 +31,7 @@ export default function CapturesBooth() {
   const { t, lang } = useLang();
   const slug = useSlug();
   const e = eventBySlug(slug); // logo and colours from Event settings
-  const { demo, act } = useDemo();
+  const { demo, act, refresh } = useDemo();
   const frames = framesOf(demo, slug);
   const frame = frameOf(demo, slug); // null = not picked yet
   const booth = boothEventFor(demo, slug);
@@ -45,6 +49,20 @@ export default function CapturesBooth() {
   const galleryOn = captureOn(demo, slug, 'gallery');
   const aiOn = captureOn(demo, slug, 'ai');
   const latest = shots[shots.length - 1]; // phase 2: the latest session's files — pick a photo for the Live Gallery, see the AI image + video
+  const bq = (demo.extra[`boothQr:${slug}`] as BoothQrParts | null | undefined) ?? null; // linked to the Captures Booth: this round's session
+  const [shooting, setShooting] = useState(false);
+  // linked: while the tab is open, look for this round's photos now and then (the server asks the Captures Booth at most every 10 s)
+  useEffect(() => {
+    if (!bq) return;
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 15000);
+    return () => window.clearInterval(id);
+  }, [bq, refresh]);
+  const mockShoot = async (qr: string) => { // BOOTH_CLOUD=mock: the pretend Captures Booth "takes the photos" for this QR
+    setShooting(true);
+    await fetch('/api/mock-booth-cloud/shoot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ qr }) }).catch(() => null);
+    await refresh();
+    setShooting(false);
+  };
 
   if (!demo.joined[slug]) return <NotJoined slug={slug} tab="captures" title="Captures booth" sub={t('เข้าร่วมก่อน แล้ว QR สำหรับตู้ถ่ายรูปจะขึ้นที่หน้านี้', 'Join first — your QR for the photo booth shows here')} />;
   const j = demo.joined[slug];
@@ -64,7 +82,7 @@ export default function CapturesBooth() {
         <h1 style={sx('margin: 0; font-weight: 500; font-size: 26px')}>Captures booth</h1>
         <span data-testid="booth-event" style={sx('display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-2); flex-wrap: wrap')}>
           <Icon name="camera" size={16} />
-          {booth ? <>{t('งานในตู้:', 'Booth event:')} <b style={{ fontWeight: 600, color: 'var(--fg)' }}>{booth.name}</b></> : t('ยังไม่ได้ผูกงานในตู้ CAPTURES', 'Not linked to a CAPTURES booth event yet')}
+          {booth?.name ? <>{t('งานในตู้:', 'Booth event:')} <b style={{ fontWeight: 600, color: 'var(--fg)' }}>{booth.name}</b></> : booth ? t('ต่อกับ Captures Booth แล้ว', 'Linked to the Captures Booth') : t('ยังไม่ได้ผูกงานในตู้ CAPTURES', 'Not linked to a CAPTURES booth event yet')}
         </span>
       </header>
       <Main pad="12px 20px 14px" gap={14}>
@@ -95,8 +113,10 @@ export default function CapturesBooth() {
         {step(2, t('ยื่น QR ให้กล้องตู้สแกน', 'Show your QR to the booth camera'))}
         {frame ? (
           <section aria-label={t('QR สำหรับตู้ถ่ายรูป', 'QR for the photo booth')} style={sx('background: var(--surface); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px')}>
-            <RealQR value={boothQrValue(j.passToken, frame.key)} size={200} label={t('QR สำหรับตู้ถ่ายรูป', 'QR for the photo booth')} />
+            <RealQR value={bq ? captureBoothQr(bq, frame.key) : boothQrValue(j.passToken, frame.key)} size={bq ? 260 : 200} label={t('QR สำหรับตู้ถ่ายรูป', 'QR for the photo booth')} />
             <span style={sx('font-size: 14px; color: var(--fg-2)')}>{frame.key === 'none' ? t('ไม่มีกรอบ', 'No frame') : t(`กรอบ ${name(frame)}`, `${name(frame)} frame`)} · {j.passNo}</span>
+            {bq && <span data-testid="booth-session" style={sx('font-size: 13px; color: var(--muted); text-align: center; line-height: 1.4')}>{t(`QR นี้ใช้ได้ 1 รอบ · ถ่ายเสร็จ รูปจะขึ้นด้านล่าง แล้ว QR จะเปลี่ยนเป็นรอบใหม่ · รหัสรอบ ${bq.sessionId.slice(-6)}`, `This QR is for one round · after the shoot your photos show below and the QR changes · round ${bq.sessionId.slice(-6)}`)}</span>}
+            {bq && demo.extra.boothCloud === 'mock' && <Sim onClick={() => { if (!shooting) void mockShoot(captureBoothQr(bq, frame.key)); }}>{shooting ? t('กำลังถ่าย…', 'Shooting…') : t('ตู้ Captures Booth ถ่ายเสร็จ', 'Captures Booth finished a shoot')}</Sim>}
           </section>
         ) : (
           <div style={sx('border: 1px dashed var(--line); border-radius: 24px; padding: 22px 16px; text-align: center; font-size: 14px; color: var(--muted)')}>

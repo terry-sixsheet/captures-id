@@ -37,7 +37,18 @@ export const BOOTH_EVENTS: BoothEvent[] = [
 /** The sample events' links (written by the seed, as an event team would in J4). */
 export const SAMPLE_BOOTH_LINKS: Record<string, string> = { 'nike-move-bkk': 'CB-2026-1024', 'trailhead-2026': 'CB-2026-1114', 'kinetic-night-run': 'CB-2026-1017' };
 
-export const boothEventOf = (id?: string | null) => BOOTH_EVENTS.find((b) => b.id === id) ?? null;
+/**
+ * The Captures Booth event linked in Capture setup (J4). Since 20 Nov 2026 the event team types the ID the Captures Booth gave them
+ * (any ID, e.g. a UUID); one of the sample IDs above also brings its sample frames. An unknown ID = linked, no frames until the booth API.
+ */
+export const boothEventOf = (id?: string | null): BoothEvent | null => (!id ? null : BOOTH_EVENTS.find((b) => b.id === id) ?? { id, name: '', frames: [] });
+
+/** A Captures Booth event ID as typed in Capture setup: letters, digits and . _ : - (no spaces or |), up to 200 characters. */
+export const BOOTH_ID_MAX = 200;
+export function cleanBoothEventId(raw: unknown): string | null {
+  const v = typeof raw === 'string' ? raw.trim() : '';
+  return v.length >= 1 && v.length <= BOOTH_ID_MAX && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(v) ? v : null;
+}
 
 /** The frames a guest can pick: the linked booth event's frames that J4 left on, then "no frame". */
 export function boothFramesOf(j: { boothEvent?: string; frames?: string[] } | undefined | null): BoothFrame[] {

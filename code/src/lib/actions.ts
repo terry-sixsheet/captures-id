@@ -55,6 +55,7 @@ export type Action =
   | { type: 'admin.staff.save'; staff: StaffInput } // A3 — add or change a team account
   | { type: 'admin.staff.remove'; id: string } // A3
   | { type: 'admin.journey.save'; slug: string; journey: JourneyInput } // J1–J7 switches
+  | { type: 'admin.boothCloud.pull'; slug: string } // Capture setup: ask the Captures Booth now for every open session of the event
   | { type: 'admin.form.save'; slug: string; form: FormQuestion[] } // R1 — the event's own questions
   | { type: 'admin.profileAsk.save'; slug: string; fields: string[] } // R1 — standard profile fields this event asks for (email, birthYear, gender)
   | { type: 'admin.quiz.save'; slug: string; quiz: QuizQuestion[] } // J3 — the Play quiz
@@ -109,6 +110,8 @@ export type ActionResult = {
   exists?: boolean;
   /** claim.*: were these photos already claimed before */
   already?: boolean;
+  /** admin.boothCloud.pull: how many sessions came back with photos */
+  pulled?: number;
   /** coupon.redeem: the code the guest got */
   code?: string;
   /** admin.participant.reveal / admin.member.reveal: the full phone number (the reveal is written to the audit log) */

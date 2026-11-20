@@ -100,6 +100,7 @@ model Event {
   media          Media[]
   promotions     Promotion[]
   missions       PlayMission[]
+  boothQrs       BoothQr[]
 }
 
 /// One per member per event. Everything the event knows about the guest hangs off this.
@@ -126,6 +127,7 @@ model EventParticipation {
   missionClaims MissionClaim[]
 
   @@unique([memberId, eventId])
+  boothQrs      BoothQr[]
 }
 
 /// share_with_brand (required to join) · brand_marketing (optional) · display (Live Gallery). Current state + version; changes are logged.
@@ -175,6 +177,27 @@ model BoothSession {
   claimedAt       DateTime?
   expiresAt       DateTime? // held sessions: 7 days
   media           Media[]
+}
+
+/// A Captures Booth session we issue (Krit, 20 Nov 2026): when the event has a Captures Booth event ID (Capture setup), the guest's booth QR
+/// carries that ID, a per-event customer ID (the participation id — never the CAPTURES ID shared across events) and this session ID.
+/// The Captures Booth keeps them; after the shoot we pull the result by session ID and it becomes a normal BoothSession (photos + points).
+model BoothQr {
+  id              String             @id @default(cuid())
+  sessionId       String             @unique // ours, random — the BoothSession made from the result gets the same id
+  eventId         String
+  event           Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participationId String
+  participation   EventParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  cloudEventId    String // the Captures Booth event ID when it was issued (a changed ID retires it)
+  status          String             @default("open") // open | done | void
+  issuedAt        DateTime           @default(now())
+  checkedAt       DateTime? // last time we asked the Captures Booth
+  doneAt          DateTime?
+  mockResult      Json? // BOOTH_CLOUD=mock only: what the pretend Captures Booth answers for this session
+
+  @@index([participationId, status])
+  @@index([eventId, status])
 }
 
 model Media {

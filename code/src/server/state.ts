@@ -4,6 +4,7 @@ import { EMPTY, type Coupon, type DemoState, type EventPublic, type JourneyConfi
 import { db } from './db';
 import { promosForGuest } from './promotions';
 import { missionsFor } from './missions';
+import { boothCloudMode, syncGuest } from './boothcloud';
 import type { Answers } from '@/data/form';
 import { canOpen, currentStaff } from './staff';
 const KIND_ORDER = ['photo', 'gif', 'ai', 'video']; // how a guest's booth files are listed
@@ -75,8 +76,9 @@ export async function buildState(memberId: string | null, also = ''): Promise<De
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
   const missions = await missionsFor(events.map((e) => e.slug), mineP.map((p) => p.id)); // Play missions of the events this browser may see
-  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), missions, extra: { [`leaderboards:${MAIN_EVENT}`]: lb } };
+  const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), missions, extra: { [`leaderboards:${MAIN_EVENT}`]: lb, boothCloud: boothCloudMode() } };
   if (!memberId) return base;
+  const boothQrs = await syncGuest(memberId); // Captures Booth: pull finished rounds first (their photos show below), then one open session per linked event
   const m = await db.member.findUnique({
     where: { id: memberId },
     include: {
@@ -111,6 +113,7 @@ export async function buildState(memberId: string | null, also = ''): Promise<De
     extra[`actions:${slug}`] = Object.keys((prefs.actions as Record<string, string> | undefined) ?? {}); // the action links this guest opened
     s.promos[slug] = await promosForGuest(p.eventId, slug, p.answers as Answers, consent('brand_marketing'));
     extra[`boothSessions:${slug}`] = p.sessions.length;
+    extra[`boothQr:${slug}`] = boothQrs[p.id] ?? null; // linked to the Captures Booth: event ID + customer ID + session ID for the booth QR
     // the photos this guest took, one entry per finished booth session (the files come from the booth API's media calls)
     extra[`shots:${slug}`] = p.sessions.map((x) => ({ at: hm(x.doneAt ?? x.startedAt), frame: x.frame, booth: x.boothCode,
       media: [...x.media].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.index - b.index).map((m) => ({ kind: m.kind, index: m.index, url: m.url })) }));

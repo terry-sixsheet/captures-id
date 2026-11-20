@@ -299,6 +299,50 @@ with sync_playwright() as p:
     check('Speed Dash 20 m' in csvm and '4–6 seconds' in csvm and 'scanned_at' in csvm, 'Export: the mission results file lists each guest result')
     mission_url = dash['results'][0]['url']
 
+    # ---- 20 Nov 2026: Captures Booth (cloud) — the event ID typed in Capture setup, our session ID in the QR, photos pulled by session ID
+    print('A10 · Captures Booth link')
+    SAMPLE_ID = 'CB-2026-1024'
+    st = guest.get('/api/state').json()
+    bq = st['extra'].get(f'boothQr:{NIKE}')
+    check(st['extra'].get('boothCloud') == 'mock', 'The app runs with BOOTH_CLOUD=mock (needed for the next checks)')
+    check(bq and bq['boothEventId'] == SAMPLE_ID and bq['sessionId'].startswith('cs_') and len(bq['sessionId']) >= 20 and bq['customerId'] and bq['customerId'] != st['member']['memberCode'],
+          'Linked event: the guest has a session for the booth QR — Captures Booth event ID, a per-event customer ID (not the CAPTURES ID), a random session ID')
+    check(guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}']['sessionId'] == bq['sessionId'], 'Loading again keeps the same session until it is used')
+    qr = '|'.join(['CAPID1', bq['boothEventId'], bq['customerId'], bq['sessionId'], 'speed'])
+    cl = staff.get(f'/api/admin/booth-cloud?event={NIKE}').json()
+    check(cl['ok'] and cl['boothEventId'] == SAMPLE_ID and cl['mode'] == 'mock' and cl['open'] >= 1, f'Capture setup: the link status shows the ID and {cl.get("open")} open session(s)')
+    check(guest.get(f'/api/admin/booth-cloud?event={NIKE}').status in (401, 403) and team.get(f'/api/admin/booth-cloud?event={NIKE}').json()['ok'], 'Capture setup status: the Nike team can see it, a guest cannot')
+    j0 = st['journey'][NIKE]
+    save_id = lambda who, v, slug=NIKE: act(who, type='admin.journey.save', slug=slug, journey={'stagesOff': j0.get('stagesOff'), 'captureOff': j0.get('captureOff'), 'boothEvent': v, 'frames': None})
+    check(not save_id(staff, 'has space')['ok'] and not save_id(staff, 'a|b')['ok'] and not save_id(staff, 'x' * 201)['ok'], 'Save ID: spaces, | and more than 200 characters are refused')
+    check(not save_id(team, SAMPLE_ID, 'trailhead-2026')['ok'], 'Save ID: an event team cannot change another event')
+    # the pretend Captures Booth scans the QR and finishes a shoot; the photos come back on the guest's next page load
+    rule = next(r for r in st['pointRules'][NIKE] if r['stage'] == '04')
+    n0, pts0, shots0 = st['extra'][f'boothSessions:{NIKE}'], st['points'][NIKE], len(st['extra'][f'shots:{NIKE}'])
+    bad = '|'.join(['CAPID1', bq['boothEventId'], 'someone-else', bq['sessionId'], 'speed'])
+    check(guest.post('/api/mock-booth-cloud/shoot', data={'qr': bad}).status == 409 and guest.post('/api/mock-booth-cloud/shoot', data={'qr': 'CID:abc'}).status == 409, 'Pretend booth: a QR with another customer or the old format is refused')
+    check(guest.post('/api/mock-booth-cloud/shoot', data={'qr': qr}).json()['ok'], 'Pretend booth: it reads the QR and finishes a shoot (3 photos + a GIF)')
+    st = guest.get('/api/state').json()
+    want = rule['points'] if (not rule['cap'] or n0 < rule['cap']) else 0
+    last = st['extra'][f'shots:{NIKE}'][-1]
+    check(len(st['extra'][f'shots:{NIKE}']) == shots0 + 1 and last['booth'] == 'SX-MOCK' and last['frame'] == 'speed' and len(last['media']) == 4, 'Pulled by session ID: the round shows in the guest’s photos (booth, frame, 4 files)')
+    check(st['points'][NIKE] == pts0 + want, f'Points from the Captures rule, once ({pts0} → {st["points"][NIKE]}, +{want})')
+    bq2 = st['extra'][f'boothQr:{NIKE}']
+    check(bq2['sessionId'] != bq['sessionId'] and bq2['customerId'] == bq['customerId'], 'Next round: a new session ID in the QR, same customer ID')
+    check(guest.post('/api/mock-booth-cloud/shoot', data={'qr': qr}).status == 409 and guest.get('/api/state').json()['points'][NIKE] == st['points'][NIKE], 'The used QR cannot be shot again; nothing is counted twice')
+    # staff "Check now" pulls without the guest opening the app
+    qr2 = '|'.join(['CAPID1', bq2['boothEventId'], bq2['customerId'], bq2['sessionId'], 'none'])
+    guest.post('/api/mock-booth-cloud/shoot', data={'qr': qr2})
+    r = act(staff, type='admin.boothCloud.pull', slug=NIKE)
+    check(r['ok'] and r['pulled'] == 1 and act(staff, type='admin.boothCloud.pull', slug=NIKE)['pulled'] == 0, 'Check now (staff): the finished round comes in once; asking again finds nothing new')
+    # a real Captures Booth ID (any ID, e.g. a UUID), then unlink, then back to the sample
+    UUID = '6f1c2a9e-1111-4c2b-9e1d-3a7b5c9d0e12'
+    check(save_id(staff, UUID)['ok'] and guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}']['boothEventId'] == UUID, 'Typing a new ID (a UUID): the guest’s QR carries it right away')
+    check(save_id(staff, None)['ok'] and guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}'] is None, 'Unlink: no Captures Booth QR (the old booth QR again)')
+    check(save_id(staff, SAMPLE_ID)['ok'] and guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}']['boothEventId'] == SAMPLE_ID, 'Linked back to the sample ID')
+    log = staff.get(f'/api/admin/events?event={NIKE}').json()['log']
+    check(any('Captures Booth event ID' in l['what'] for l in log), 'The change log records the Captures Booth event ID')
+
     b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')
     pg = b.new_page(viewport={'width': 390, 'height': 844})
@@ -319,7 +363,12 @@ with sync_playwright() as p:
     check('NIKE MOVE BKK' in pg.get_by_test_id('booth-event').inner_text() and pg.locator('[data-qr]').count() == 0, 'Captures booth: shows the linked booth event; no QR before a frame is picked')
     pg.get_by_role('radio').nth(1).click(); pg.wait_for_timeout(1200)
     qr = pg.locator('[data-qr]').first.get_attribute('data-qr') if pg.locator('[data-qr]').count() else ''
-    check(qr == 'CID:' + s['joined'][NIKE]['passToken'] + ':speed' and pg.locator('[data-qr] svg').count() == 1, f'Captures booth: picking a frame makes a real QR with the pass token + frame ({qr[:12]}…)')
+    bqb = guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}']
+    check(qr == '|'.join(['CAPID1', bqb['boothEventId'], bqb['customerId'], bqb['sessionId'], 'speed']) and pg.locator('[data-qr] svg').count() == 1, f'Captures booth (linked): picking a frame makes a real QR with event ID + customer ID + session ID + frame ({qr[:20]}…)')
+    shots_b = pg.get_by_text('ดูและดาวน์โหลด').count()
+    pg.get_by_role('button', name='ตู้ Captures Booth ถ่ายเสร็จ').click(); pg.wait_for_timeout(2500)
+    qr_b = pg.locator('[data-qr]').first.get_attribute('data-qr')
+    check(pg.get_by_text('ดูและดาวน์โหลด').count() == shots_b + 1 and qr_b != qr and qr_b.split('|')[3] != bqb['sessionId'], 'Demo: the pretend booth finishes a shoot → a new round in My photos and a new QR')
     pg.goto(BASE + E + '/points', wait_until='networkidle'); pg.wait_for_timeout(400)
     t = pg.locator('main').inner_text()
     how = t.split('ทำอะไรได้แต้ม')[-1]

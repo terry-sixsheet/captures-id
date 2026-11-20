@@ -3,7 +3,8 @@
  * docs/data-model.md live here: points only on success and once per source, consents per event, nothing crosses events.
  */
 import { randomInt } from 'crypto';
-import { boothEventOf } from '../data/booth-events';
+import { cleanBoothEventId } from '../data/booth-events';
+import { pullEvent } from './boothcloud';
 import { actionKind, actionsOf, validActionUrl } from '../data/actions';
 import { allowedImageUrl } from './storage';
 import { cleanPromos, recordHits, savePromos } from './promotions';
@@ -589,18 +590,24 @@ export async function run(a: Action): Promise<ActionResult> {
         if (j[k] === null) delete journey[k]; // back to "all on"
         else if (j[k]) journey[k] = clean(j[k] as string[]);
       }
-      if (j.boothEvent !== undefined) { // J4: link to an event in the booth software; its frames replace the old ones (all on)
-        if (j.boothEvent === null) delete journey.boothEvent;
-        else if (!boothEventOf(j.boothEvent)) return fail('unknown booth event');
-        else if (j.boothEvent !== journey.boothEvent) { journey.boothEvent = j.boothEvent; delete journey.frames; }
+      if (j.boothEvent !== undefined) { // J4: the Captures Booth event ID the event team typed (20 Nov 2026); a new ID brings its own frames (all on)
+        const id = j.boothEvent === null || j.boothEvent === '' ? null : cleanBoothEventId(j.boothEvent);
+        if (j.boothEvent !== null && j.boothEvent !== '' && !id) return fail('booth event ID: letters, digits and . _ : - only, up to 200 characters');
+        if (!id) { delete journey.boothEvent; delete journey.frames; }
+        else if (id !== journey.boothEvent) { journey.boothEvent = id; delete journey.frames; }
       }
       if (journey.frames && journey.frames.length === 0) return fail('at least one frame');
       if (journey.playGames && journey.playGames.length === 0) return fail('at least one booth game');
       if (journey.games && journey.games.length === 0) return fail('at least one game');
       await db.event.update({ where: { id: event.id }, data: { journey: JSON.parse(JSON.stringify(journey)) as Prisma.InputJsonValue } });
-      const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${captureOff.length ? ` · Capture without ${captureOff.join(', ')}` : ''}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}`;
+      const what = `Journey: ${stagesOff.length ? `stages off ${stagesOff.join(', ')}` : 'all stages on'}${captureOff.length ? ` · Capture without ${captureOff.join(', ')}` : ''}${journey.frames ? ` · frames ${journey.frames.join(', ')}` : ''}${journey.games ? ` · games ${journey.games.join(', ')}` : ''}${journey.playGames ? ` · booth games ${journey.playGames.join(', ')}` : ''}${j.boothEvent !== undefined ? ` · Captures Booth event ID ${journey.boothEvent ?? '(none)'}` : ''}`;
       await db.auditLog.create({ data: { actor, action: 'admin.journey.save', detail: { slug: a.slug, journey: journey as Prisma.InputJsonValue, what } } });
       return ok();
+    }
+    case 'admin.boothCloud.pull': {
+      const pulled = await pullEvent(a.slug);
+      if (pulled === null) return fail('event');
+      return ok({ pulled });
     }
     case 'admin.form.save': {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
