@@ -1,15 +1,13 @@
 'use client';
 /** J2 — 01 Attract: the landing headline (saved to Event.journey — P1 follows), the pages to check, the event's direct link + QR to share. Design: design/project/J2-AttractSetup.dc.html */
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, Btn, Field, Note, Section, Setting, TitleBlock, useEventHead } from '@/components/admin/ui';
+import { AdminShell, Btn, Field, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 import { attractOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import type { AttractText } from '@/lib/state';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
-import { SoftBtn } from '../_kit';
 
 const INPUT = 'height: 40px; border: 1px solid #E4E1DA; border-radius: 12px; background: #FFFFFF; padding: 0 12px; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box';
 
@@ -43,7 +41,6 @@ function HeadlineEditor({ slug }: { slug: string }) {
 export default function AttractSetup() {
   const a = useAe();
   const slug = useSlug();
-  const ev = useEventHead(slug);
   const [copied, setCopied] = useState(false);
   const [svg, setSvg] = useState('');
   const [origin, setOrigin] = useState('');

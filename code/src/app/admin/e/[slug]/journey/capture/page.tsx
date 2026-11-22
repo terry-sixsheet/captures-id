@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, ComingSoon, LINE, Note, QR, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, ComingSoon, LINE, Note, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
 import { useAe } from '@/data/admin-journey';
 import { BOOTH_EVENTS, boothEventOf } from '@/data/booth-events';
 import { useSlug } from '@/app/admin/events/_kit';
@@ -15,8 +15,9 @@ import { FrameMock } from '@/components/FrameMock';
 import type { Reports } from '@/server/admin';
 import { BOOTH_ID_MAX } from '@/data/booth-events';
 
-type Cloud = { mode: 'mock' | 'live' | 'off'; boothEventId: string | null; open: number; done: number; lastChecked: string | null };
-const MODE: Record<Cloud['mode'], string> = { mock: 'Photos come from a pretend Captures Booth (mock)', live: 'Captures Booth API — not connected yet', off: 'Photos are not pulled yet (BOOTH_CLOUD is off)' };
+type Cloud = { mode: 'mock' | 'live' | 'off'; boothEventId: string | null; open: number; done: number; lastChecked: string | null;
+  cloudEvent: { id: string; name: string; frames: { key: string; label: string }[]; kiosks: { code: string; online: boolean }[] } | null; lookupError: string | null };
+const MODE: Record<Cloud['mode'], string> = { mock: 'Pretend Captures Booth (mock data)', live: 'Captures Booth API', off: 'Photos are not pulled (BOOTH_CLOUD is off)' };
 const clock = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
 
 const n = (x: number) => x.toLocaleString('en-US');
@@ -39,6 +40,7 @@ export default function CaptureSetup() {
   const [idDraft, setIdDraft] = useState<string | null>(null); // the Captures Booth event ID being typed (null = as saved)
   const idNow = idDraft ?? j.boothEvent ?? '';
   const idDirty = idDraft !== null && idDraft.trim() !== (j.boothEvent ?? '');
+  const [idErr, setIdErr] = useState(''); // shown under the field, not only in the top bar
   const rule = (demo.pointRules[slug] ?? []).find((x) => x.stage === '04');
 
   const save = async (patch: Partial<typeof j>) => { const res = await act({ type: 'admin.journey.save', slug, journey: { ...j, ...patch } }); setMsg(res.ok ? 'Saved — guests see it right away' : `Could not save: ${res.error}`); };
@@ -46,6 +48,7 @@ export default function CaptureSetup() {
   const linkBooth = async (id: string) => {
     const res = await act({ type: 'admin.journey.save', slug, journey: { stagesOff: j.stagesOff, captureOff: j.captureOff, boothEvent: id.trim() || null, frames: null } });
     setMsg(res.ok ? (id.trim() ? 'Saved — guests get the Captures Booth QR right away' : 'Unlinked — guests get the old booth QR') : `Could not save: ${res.error}`);
+    setIdErr(res.ok ? '' : `Could not save: ${res.error}`);
     if (res.ok) { setIdDraft(null); loadCloud(); }
   };
   const checkNow = async () => { const res = await act({ type: 'admin.boothCloud.pull', slug }); setMsg(res.ok ? `Checked — ${res.pulled ?? 0} session${res.pulled === 1 ? '' : 's'} came back with photos` : `Could not check: ${res.error}`); loadCloud(); };
@@ -63,8 +66,9 @@ export default function CaptureSetup() {
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 320px', minWidth: 0 }}>
             <span style={{ fontSize: 12, color: '#5A5654' }}>Captures Booth event ID</span>
             <input type="text" aria-label="Captures Booth event ID" value={idNow} maxLength={BOOTH_ID_MAX} list="booth-samples" spellCheck={false} placeholder="e.g. 6f1c2a9e-…"
-              onChange={(e) => { setMsg(''); setIdDraft(e.target.value); }}
+              onChange={(e) => { setMsg(''); setIdErr(''); setIdDraft(e.target.value); }}
               style={sx(`height: 42px; padding: 0 12px; border: 1px solid ${LINE}; border-radius: 14px; background: #FFFFFF; font-size: 14px; min-width: 0; font-family: ui-monospace, Consolas, monospace`)} />
+            {idErr && <span role="alert" style={{ fontSize: 13, color: '#9B3B2F' }}>{idErr}</span>}
             <datalist id="booth-samples">{BOOTH_EVENTS.map((b) => <option key={b.id} value={b.id}>{`Sample · ${b.name}`}</option>)}</datalist>
           </label>
           <Btn kind="primary" icon="check" onClick={() => { if (idDirty) linkBooth(idNow); }} style={idDirty ? undefined : { opacity: 0.45, cursor: 'default' }}>Save ID</Btn>
@@ -73,9 +77,16 @@ export default function CaptureSetup() {
         </div>
         <div style={sx('display: flex; gap: 8px; align-items: center; flex-wrap: wrap')}>
           {j.boothEvent ? <Chip kind="ok">Linked to the Captures Booth</Chip> : <Chip kind="muted">Not linked</Chip>}
-          {booth?.name && <Chip kind="muted">Sample event · {booth.name}</Chip>}
           {cloud && <Chip kind="muted">{MODE[cloud.mode]}</Chip>}
+          {j.boothEvent && cloud?.boothEventId === j.boothEvent && (cloud.cloudEvent ? <Chip kind="ink">{cloud.cloudEvent.name || cloud.cloudEvent.id}</Chip>
+            : cloud.lookupError ? <Chip kind="warn">Could not ask the Captures Booth: {cloud.lookupError}</Chip>
+            : <Chip kind="warn">Not found in the Captures Booth — check the ID</Chip>)}
         </div>
+        {j.boothEvent && cloud?.cloudEvent && (
+          <span data-testid="booth-kiosks" style={sx('font-size: 13px; color: #5A5654')}>
+            {cloud.cloudEvent.frames.length} frame{cloud.cloudEvent.frames.length === 1 ? '' : 's'} · kiosks: {cloud.cloudEvent.kiosks.length ? cloud.cloudEvent.kiosks.map((k) => `${k.code} (${k.online ? 'online' : 'offline'})`).join(' · ') : 'none bound yet'}
+          </span>
+        )}
         {j.boothEvent && cloud && (
           <Setting label={`Sessions waiting for photos: ${n(cloud.open)} · finished: ${n(cloud.done)}`} sub={`Last asked the Captures Booth at ${clock(cloud.lastChecked)}. A guest’s page also asks for their own session (at most every 10 seconds).`}>
             <Btn onClick={checkNow}>Check now</Btn>

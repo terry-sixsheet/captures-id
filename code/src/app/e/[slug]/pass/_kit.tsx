@@ -2,8 +2,10 @@
 /** Small shared pieces for the guest event screens P1–P9 (not a route). */
 import { useParams } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { EVENT, OtpBoxes } from '@/components/guest/ui';
+import { EVENT, H1, OtpBoxes } from '@/components/guest/ui';
 import { sx } from '@/lib/sx';
+import type { EventInfo } from '@/data/sample';
+import { EventMark } from '../../../id/_kit/ui';
 
 /** The event slug from the URL (falls back to the sample event). */
 export function useSlug() {
@@ -39,4 +41,17 @@ export function OtpField({ value, onChange, label }: { value: string; onChange: 
 /** Small pill tag at the top of a register step (CAPTURES or Nike). */
 export function StepTag({ children }: { children: ReactNode }) {
   return <span style={sx('display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px 0 4px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 500')}>{children}</span>;
+}
+
+/** Header of an event tab (Missions, Captures booth, Profile — Krit, 22 Nov 2026): the title on the left and the event's logo on the right, in one row; `sub` goes underneath. */
+export function TabHeader({ e, title, sub }: { e: EventInfo; title: ReactNode; sub?: ReactNode }) {
+  return (
+    <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 8px')}>
+      <div style={sx('display: flex; justify-content: space-between; align-items: center; gap: 12px')}>
+        <h1 style={sx(`${H1}; font-size: 20px; line-height: 1.2`)}>{title}</h1>
+        <span role="img" aria-label={e.name} title={e.name} style={{ display: 'inline-flex', alignItems: 'center', flex: 'none' }}><EventMark e={e} size={26} color="var(--fg)" /></span>
+      </div>
+      {sub}
+    </header>
+  );
 }

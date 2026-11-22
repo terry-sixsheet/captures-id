@@ -25,7 +25,6 @@ export const ID_EVENT_META: Record<string, IdEventMeta> = {
   'kinetic-night-run': { brand: 'Kinetic Apparel', tile: 'Knt', shareVer: 'v2.0', mktVer: 'v1.2', passName: 'Pass', passPrefix: 'KNR', liveGallery: false, manageHref: '/id/past/kinetic-night-run' },
   'trailhead-2026': { brand: 'Kinetic Apparel', tile: 'Trl', shareVer: 'v2.0', mktVer: 'v1.2', passName: 'Pass', passPrefix: 'TRH', liveGallery: false, manageHref: '/id/me/events/trailhead-2026' },
 };
-export const idMeta = (slug: string) => ID_EVENT_META[slug] ?? ID_EVENT_META['nike-move-bkk'];
 
 /** H5 — Trailhead Expo's 2 event questions. */
 export const TRAIL_INTERESTS = [
@@ -34,22 +33,6 @@ export const TRAIL_INTERESTS = [
 export const TRAIL_TIMES = [
   { th: 'ยังไม่เคย', en: 'Never' }, { th: '1–3 ครั้ง', en: '1–3 times' }, { th: 'มากกว่า 3', en: 'More than 3' },
 ];
-
-/** H9 — what Best did at Kinetic Night Run. */
-export const PAST_PLAYS = [
-  { k: 'Volt Portrait', vTh: '4 รูป · 18:41', vEn: '4 photos · 18:41' },
-  { k: 'Finish Line Frame · AI', vTh: 'Neon Finish · 18:22', vEn: 'Neon Finish · 18:22' },
-  { k: '5K Lap Stamps', vTh: 'ครบ 5 จุด · 19:02', vEn: 'All 5 stamps · 19:02' },
-];
-export const PAST_MEDIA = [
-  { th: 'รูป 1', en: 'Photo 1' }, { th: 'รูป 2', en: 'Photo 2' }, { th: 'รูป 3', en: 'Photo 3' }, { th: 'รูป 4', en: 'Photo 4' },
-  { th: 'GIF', en: 'GIF' }, { th: 'AI', en: 'AI' },
-];
-
-/** demo.extra keys used by these pages */
-export const X_CLAIMED = 'idClaimDone';
-export const X_GALLERY = 'idLiveGallery';
-export const X_TRAIL_ANSWERS = 'idTrailheadAnswers';
 
 export const GENDERS = ['หญิง', 'ชาย', 'ไม่ระบุ'] as const;
 
@@ -68,11 +51,6 @@ export function enDate(th: string) {
   if (!m) return th;
   const i = TH_MONTHS.indexOf(m[2]);
   return i < 0 ? th : `${m[1]} ${EN_MONTHS[i]} ${Number(m[3]) - 543}`;
-}
-/** today as '25 ต.ค. 2569' */
-export function thaiToday() {
-  const d = new Date();
-  return `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
 }
 export function nowHM() {
   const d = new Date();

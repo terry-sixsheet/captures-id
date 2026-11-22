@@ -87,7 +87,7 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
   let head: string[] = [];
   let rows: unknown[][] = [];
   if (kind === 'guests') {
-    const form = formOf(event.journey as JourneyConfig, slug);
+    const form = formOf(event.journey as JourneyConfig);
     const askedAll = profileAskOf(event.journey as JourneyConfig); // the email column stays in the file, filled only when this event asks for email
     const asked = askedAll.filter((k) => k !== 'email'); // email is already a column; birth year and gender join it when this event asks for them
     head = ['pass_no', 'nickname', 'phone_masked', 'email', 'joined_at', 'source', 'group', 'zone', 'move_type', 'stages_done', 'points_earned', 'points_spent', 'share_with_brand', 'marketing', 'display', 'live_gallery', ...asked.map((k) => (k === 'birthYear' ? 'birth_year' : 'gender')), ...form.map((q) => q.en || q.th)]; // + one column per registration question (R1)
@@ -115,6 +115,9 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
   } else if (kind === 'redemptions') {
     head = ['redeemed_at', 'pass_no', 'nickname', 'coupon', 'code', 'points', 'status', 'used_by', 'used_at'];
     for (const p of ps) for (const r of p.redemptions) rows.push([iso(r.at), p.passNo, name(p), r.coupon.en, r.code.code, r.pointsSpent, r.code.status, r.code.usedBy ?? '', iso(r.code.usedAt)]);
+    // codes whose guest has since left the event or deleted their CAPTURES ID: the code stays (it may be in someone's hand), without the person
+    const left = await db.couponCode.findMany({ where: { coupon: { eventId: event.id }, redemption: null, status: { not: 'free' } }, include: { coupon: true } });
+    for (const c of left) rows.push([iso(c.issuedAt), '', '(guest removed)', c.coupon.en, c.code, '', c.status, c.usedBy ?? '', iso(c.usedAt)]);
     rows.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
   } else if (kind === 'missions') {
     head = ['pass_no', 'nickname', 'mission', 'result', 'points', 'scanned_at'];
@@ -123,7 +126,7 @@ export async function exportCsv(slug: string, kind: ExportKind, only: ExportOnly
     rows = claims.map((c) => { const p = byId.get(c.participationId)!; return [p.passNo, name(p), c.mission.nameEn || c.mission.nameTh, c.result.labelEn || c.result.labelTh, c.points, iso(c.at)]; });
   } else if (kind === 'promotions') {
     head = ['order', 'title', 'placement', 'status', 'start', 'end', 'who_sees_it', 'link', 'views', 'unique_viewers', 'taps', 'unique_tappers', 'tap_rate_pct'];
-    const qs = formOf(event.journey as JourneyConfig, slug);
+    const qs = formOf(event.journey as JourneyConfig);
     const list = await db.promotion.findMany({ where: { eventId: event.id }, orderBy: { sortOrder: 'asc' } });
     const stats = new Map((await promoReport(event.id)).map((x) => [x.id, x]));
     rows = list.map((p, i) => {
@@ -201,7 +204,7 @@ export async function checklistOf(slug: string) {
   const couponsOn = e.coupons.filter((c) => c.on).length;
   return [
     { ok: !!look.cover, text: look.cover ? 'Event look & cover picture set' : 'No cover picture yet', href: '/settings' },
-    { ok: e.isPublic, text: e.isPublic ? 'Listed on the CAPTURES ID events hub' : 'Private — link or QR only', href: '/settings' },
+    { ok: e.isPublic && e.status !== 'draft', text: !e.isPublic ? 'Private — link or QR only' : e.status === 'draft' ? 'Listed on the CAPTURES ID events hub once published' : 'Listed on the CAPTURES ID events hub', href: '/settings' },
     { ok: rules > 0, text: rules ? `Points on · ${rules} earn rule${rules === 1 ? '' : 's'}` : 'Points off (no earn rules yet)', href: '/points' },
     { ok: couponsOn > 0, text: `${couponsOn} coupon${couponsOn === 1 ? '' : 's'} showing to guests`, href: '/points/coupons' },
     { ok: !!e.retentionUntil, text: e.retentionUntil ? `Event data deleted on ${enDate(e.retentionUntil)}` : 'No delete date for event data', href: '/settings' },

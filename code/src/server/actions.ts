@@ -26,7 +26,7 @@ import type { Action, ActionResult, CouponInput } from '@/lib/actions';
 import { moveType, playGameOf, quizOf, type PlayResult } from '@/data/stage-screens';
 import { db } from './db';
 import { clearTicket, currentMemberId, setTicket, signIn, signOut, ticketPhone, token } from './session';
-import { MAIN_EVENT, hm } from './state';
+import { hm } from './state';
 import { seedBest } from './seed-data';
 import { LOOKS } from '@/data/admin-events';
 import { cleanAnswers, formOf, formProblem, missingAnswers, missingProfile, PROFILE_FIELDS, profileAskOf, validBirthYear, validEmail, type Answers } from '@/data/form';
@@ -108,16 +108,42 @@ async function join(memberId: string, slug: string, answers: Record<string, unkn
   await setConsent(p.id, 'brand_marketing', marketing, event.mktVersion);
   return p;
 }
-/** Move held booth sessions for a phone number into a participation; points once per session. */
+/** Move held booth sessions for a phone number into a participation; points once per session. Returns what moved. */
 async function attachHeld(phone: string, participationId: string, eventId: string) {
-  const held = await db.boothSession.findMany({ where: { heldPhone: phone, participationId: null, eventId, status: 'done' } });
+  const held = await db.boothSession.findMany({ where: { heldPhone: phone, participationId: null, eventId, status: 'done', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }, include: { _count: { select: { media: true } } } });
+  let files = 0, points = 0;
   for (const s of held) {
     await db.boothSession.update({ where: { id: s.id }, data: { participationId, heldPhone: null, claimedAt: new Date(), expiresAt: null } });
     await db.media.updateMany({ where: { boothSessionId: s.id }, data: { participationId } });
-    await earnBooth(participationId, s.sessionId, s.boothCode, true);
+    files += s._count.media;
+    if (await earnBooth(participationId, s.sessionId, s.boothCode, true))
+      points += (await db.pointEntry.findUnique({ where: { participationId_source: { participationId, source: `claim:${s.sessionId}` } } }))?.points ?? 0;
   }
-  return held.length;
+  return { sessions: held.length, files, points };
 }
+/** H10: the events that hold booth photos for this number (typed at the booth, not claimed yet, not expired). */
+async function heldEvents(phone: string) {
+  const rows = await db.boothSession.findMany({ where: { heldPhone: phone, participationId: null, status: 'done', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }, include: { event: true } });
+  const by = new Map<string, { id: string; slug: string; name: string; brand: string }>();
+  for (const r of rows) by.set(r.eventId, { id: r.eventId, slug: r.event.slug, name: r.event.name, brand: r.event.brand });
+  return [...by.values()];
+}
+/** H10: claim everything held for this number into the member's CAPTURES ID — one participation per event, joined if needed. */
+async function claimAll(memberId: string, phone: string, share: boolean, marketing: boolean) {
+  const out: NonNullable<ActionResult['claimed']> = [];
+  for (const e of await heldEvents(phone)) {
+    const p = await join(memberId, e.slug, {}, share, marketing, 'claim', true); // an existing registration is kept as it is
+    const got = await attachHeld(phone, p.id, e.id);
+    out.push({ slug: e.slug, name: e.name, ...got });
+  }
+  return out;
+}
+
+/**
+ * A guest leaves (or is removed / deleted): their coupon codes that were never used go back into stock (QA, 21 Nov 2026).
+ * Used codes stay — the coupon was handed over — without the person.
+ */
+const releaseUnusedCodes = (where: Prisma.EventParticipationWhereInput) => db.couponCode.deleteMany({ where: { status: 'issued', participation: where } });
 
 /** Input limits for what a guest stores (security review, 15 Nov 2026). */
 const GENDER_OK = ['หญิง', 'ชาย', 'ไม่ระบุ'];
@@ -168,6 +194,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const phone = digits(a.phone);
       if (phone.length < 9) return fail('phone');
       const purpose = a.purpose ?? 'sign_in';
+      if (purpose === 'change_phone' && await db.member.findUnique({ where: { phone } })) return fail('taken'); // QA 20 Nov: say so before an SMS goes out
       await db.otpCode.deleteMany({ where: { expiresAt: { lt: ago(24 * 3600 * 1000) } } }); // old codes are kept one day, then dropped
       const fresh = await db.otpCode.findFirst({ where: { phone, purpose, usedAt: null, tries: { lt: MAX_TRIES }, createdAt: { gt: ago(RESEND_S * 1000) } }, orderBy: { createdAt: 'desc' } });
       if (fresh) return ok({ ...(isMock() ? { devCode: fresh.code } : {}), resendIn: resendIn(fresh.createdAt) }); // asked again too soon: the same code, no new SMS
@@ -235,6 +262,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const m = await db.member.findUnique({ where: { id } });
       if (!m || phone !== m.phone) return fail('verify your phone first');
       await db.auditLog.create({ data: { actor: id, action: 'member.delete', detail: { memberCode: m.memberCode } } }); // the consent record stays, without personal data
+      await releaseUnusedCodes({ memberId: id });
       await db.member.delete({ where: { id } });
       await signOut();
       return ok();
@@ -246,7 +274,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const evj = await db.event.findUnique({ where: { slug: a.slug } });
       if (!evj) return fail('event');
       if (evj.status !== 'open' && evj.status !== 'live' && !(await participation(id, a.slug))) return fail('This event is not open for registration');
-      const form = formOf(evj.journey as JourneyConfig, a.slug);
+      const form = formOf(evj.journey as JourneyConfig);
       const given = cleanAnswers(form, (a.answers ?? {}) as Answers);
       const prevP = await participation(id, a.slug);
       if (!prevP && missingAnswers(form, given).length) return fail('answer the required questions');
@@ -262,7 +290,7 @@ export async function run(a: Action): Promise<ActionResult> {
     }
     case 'event.leave': {
       const p = await participation(need(), a.slug);
-      if (p) await db.eventParticipation.delete({ where: { id: p.id } });
+      if (p) { await releaseUnusedCodes({ id: p.id }); await db.eventParticipation.delete({ where: { id: p.id } }); }
       return ok();
     }
     case 'consent.set': {
@@ -507,8 +535,9 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       if (!event) return fail('event');
       const p = a.patch;
-      if (p.name !== undefined && !p.name.trim()) return fail('name');
+      if (p.name !== undefined && !p.name.trim()) return fail('Event name cannot be empty');
       if (p.status && !['draft', 'open', 'live', 'ended'].includes(p.status)) return fail('status');
+      if (p.retentionUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(p.retentionUntil) || Number.isNaN(new Date(p.retentionUntil).getTime()))) return fail('Delete date: use YYYY-MM-DD, e.g. 2027-01-24');
       if (p.look) { const bad = lookProblem({ ...(event.look as object), ...p.look }); if (bad) return fail(bad); }
       const data: Prisma.EventUpdateInput = {
         name: p.name?.trim(), dateTh: p.dateTh, dateEn: p.dateEn, placeTh: p.placeTh, placeEn: p.placeEn, status: p.status, isPublic: p.isPublic,
@@ -531,6 +560,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const p = event && await db.eventParticipation.findFirst({ where: { id: a.id, eventId: event.id }, include: { member: true } });
       if (!p) return fail('guest');
       if (a.confirm.trim().replace(/^#/, '').toUpperCase() !== p.passNo.replace(/^#/, '').toUpperCase()) return fail('Type the pass number to confirm');
+      await releaseUnusedCodes({ id: p.id });
       await db.eventParticipation.delete({ where: { id: p.id } });
       await db.auditLog.create({ data: { actor, action: 'admin.participant.remove', detail: { slug: a.slug, passNo: p.passNo, memberCode: p.member.memberCode, what: `Removed ${p.passNo} from the event` } } });
       return ok();
@@ -540,6 +570,7 @@ export async function run(a: Action): Promise<ActionResult> {
       if (!m) return fail('member');
       if (a.confirm.trim().toUpperCase() !== m.memberCode.toUpperCase()) return fail('Type the CAPTURES ID code to confirm');
       await db.auditLog.create({ data: { actor, action: 'admin.member.delete', detail: { memberCode: m.memberCode, what: `Deleted CAPTURES ID ${m.memberCode}` } } }); // no personal data in the log
+      await releaseUnusedCodes({ memberId: m.id });
       await db.member.delete({ where: { id: m.id } });
       return ok();
     }
@@ -702,7 +733,7 @@ export async function run(a: Action): Promise<ActionResult> {
       const event = await db.event.findUnique({ where: { slug: a.slug } });
       const p = event ? await db.eventParticipation.findFirst({ where: { id: a.id, eventId: event.id } }) : null;
       if (!event || !p) return fail('participant');
-      const form = formOf(event.journey as JourneyConfig, a.slug);
+      const form = formOf(event.journey as JourneyConfig);
       // the form's questions take what staff sent (an empty one is cleared); answers to questions no longer on the form stay
       const old = Object.entries((p.answers ?? {}) as Answers).filter(([k]) => !form.some((q) => q.id === k));
       const answers = { ...Object.fromEntries(old), ...cleanAnswers(form, a.answers ?? {}) };
@@ -752,31 +783,28 @@ export async function run(a: Action): Promise<ActionResult> {
       return ok({ removed: n });
     }
 
+    // H10 (made real 21 Nov 2026): the number typed at the booth → SMS code → every event holding photos for it, any event
     case 'claim.verify': {
       const phone = digits(a.phone);
       const r = await run({ type: 'auth.verify', phone, code: a.code, purpose: 'claim' });
       if (!r.ok) return r;
-      const event = await db.event.findUnique({ where: { slug: MAIN_EVENT } });
       const member = await db.member.findUnique({ where: { phone } });
-      if (!member || !event) return ok({ exists: false });
-      const p = await join(member.id, MAIN_EVENT, {}, false, false, 'claim', true); // an existing registration is kept; a new one shares nothing until the guest says so
-      const n = await attachHeld(phone, p.id, event.id);
+      const waiting = await heldEvents(phone);
+      if (!member) return ok({ exists: false, waiting: waiting.map((e) => ({ slug: e.slug, name: e.name, brand: e.brand })) }); // next: a short sign-up (claim.create)
+      const claimed = await claimAll(member.id, phone, false, false); // a new registration shares nothing until the guest says so
       await signIn(member.id);
-      return ok({ exists: true, already: n === 0 });
+      return ok({ exists: true, claimed, already: claimed.length === 0 });
     }
     case 'claim.create': {
       const phone = await ticketPhone('claim');
       if (!phone) return fail('verify your phone first');
-      const event = await db.event.findUnique({ where: { slug: MAIN_EVENT } });
-      if (!event) return fail('event');
       let member = await db.member.findUnique({ where: { phone } });
       if (!member && (!a.nickname.trim() || a.nickname.trim().length > NICK_MAX)) return fail('nickname');
       if (!member) member = await db.member.create({ data: { phone, nickname: a.nickname.trim(), memberCode: newMemberCode(), consents: { create: { kind: 'captures_privacy', version: 'v1.0' } } } });
-      const p = await join(member.id, MAIN_EVENT, {}, a.share, a.marketing, 'claim');
-      const n = await attachHeld(phone, p.id, event.id);
+      const claimed = await claimAll(member.id, phone, a.share, a.marketing);
       await clearTicket();
       await signIn(member.id);
-      return ok({ exists: true, already: n === 0 });
+      return ok({ exists: true, claimed, already: claimed.length === 0 });
     }
 
     case 'reset': { // demo tools: wipes test guests / re-seeds Best — only where DEMO_TOOLS=on (local testing), never on a real server
@@ -786,6 +814,7 @@ export async function run(a: Action): Promise<ActionResult> {
         const best = await seedBest(db);
         await signIn(best.id);
       } else {
+        await releaseUnusedCodes({ member: { isSeed: false } });
         await db.member.deleteMany({ where: { isSeed: false } }); // guests created while trying the app
       }
       return ok();

@@ -13,6 +13,11 @@ import { sx } from '@/lib/sx';
 import { useSlug } from '../../pass/_kit';
 import { rememberPending } from '../_kit';
 
+/** The event a mission QR was printed for (read only — the server checks the signature). */
+function tokenEvent(tok: string): string | null {
+  try { return (JSON.parse(atob(tok.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))) as { e?: string }).e ?? null; } catch { return null; }
+}
+
 type Out = { state: 'busy' } | { state: 'done'; already: boolean; missionId: string; resultId: string; points: number } | { state: 'error'; error: string };
 
 function ClaimInner() {
@@ -26,6 +31,8 @@ function ClaimInner() {
   useEffect(() => {
     if (!ready || sent.current) return;
     if (!token) { setOut({ state: 'error', error: 'qr' }); return; }
+    const forEvent = tokenEvent(token);
+    if (forEvent && forEvent !== slug) { setOut({ state: 'error', error: 'qr' }); return; } // a QR of another event: say so, even before joining
     if (!joined) { rememberPending(slug, token); return; }
     sent.current = true;
     act({ type: 'mission.claim', slug, token }).then((r) => {
@@ -47,7 +54,12 @@ function ClaimInner() {
     <Phone>
       <BackHeader href={ev('/missions', slug)} eyebrow={t('ภารกิจ', 'Missions')} />
       <Main>
-        {ready && !joined ? (
+        {out.state === 'error' ? (
+          <Card gap={10}>
+            <b style={{ fontSize: 18, fontWeight: 600 }}>{t(...(ERR[out.error] ?? ['รับผลไม่สำเร็จ ลองใหม่อีกครั้ง', 'Could not get your result — try again']))}</b>
+            <Btn href={ev('/missions', slug)} kind="secondary">{t('ไปที่ภารกิจ', 'Go to missions')}</Btn>
+          </Card>
+        ) : ready && !joined ? (
           <Card gap={10}>
             <b style={{ fontSize: 18, fontWeight: 600 }}>{t('เข้าร่วมงานก่อน แล้วรับผลได้เลย', 'Join the event, then your result comes in')}</b>
             <span style={sx('font-size: 15px; color: var(--fg-2); line-height: 1.5')}>{t('เราจำ QR นี้ไว้ในมือถือเครื่องนี้แล้ว — สมัครเสร็จ เปิดแท็บภารกิจ ผลจะเข้าเอง', 'We kept this QR on this phone — once you have joined, open the Missions tab and the result comes in')}</span>
@@ -55,11 +67,6 @@ function ClaimInner() {
           </Card>
         ) : out.state === 'busy' ? (
           <Card><span>{t('กำลังรับผล…', 'Getting your result…')}</span></Card>
-        ) : out.state === 'error' ? (
-          <Card gap={10}>
-            <b style={{ fontSize: 18, fontWeight: 600 }}>{t(...(ERR[out.error] ?? ['รับผลไม่สำเร็จ ลองใหม่อีกครั้ง', 'Could not get your result — try again']))}</b>
-            <Btn href={ev('/missions', slug)} kind="secondary">{t('ไปที่ภารกิจ', 'Go to missions')}</Btn>
-          </Card>
         ) : (
           <div style={sx('display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-top: 12px')}>
             <SuccessIcon name={out.already ? 'check' : 'star'} />

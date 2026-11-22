@@ -101,7 +101,6 @@ export function rowOf(p: Full, passName: string, on: string[]) {
     last: lastActivity(p, passName, on), points: earned - spent, earned, spent,
   };
 }
-export type ParticipantRow = ReturnType<typeof rowOf>;
 
 /** R3 — every participation of the event + the counts for the saved views. */
 export async function participantsOf(slug: string) {
@@ -177,7 +176,7 @@ export async function participantDetail(slug: string, id: string) {
     }),
     answers: { distance: dist?.label ?? '—', freq: freq?.longEn ?? '—', interests: ans.interests ?? [] },
     // R4: every question of this event's form with the guest's answer (raw values too, so staff can correct them)
-    form: formOf(event.journey as JourneyConfig, slug),
+    form: formOf(event.journey as JourneyConfig),
     raw: (p.answers ?? {}) as FormAnswers,
     line: prefs.line === true,
     timeline,
@@ -212,6 +211,8 @@ export async function reportsOf(slug: string) {
   const guestsWithPoints = ps.filter((p) => p.points.length > 0).length;
   const spent = ps.flatMap((p) => p.redemptions).reduce((s, r) => s + r.pointsSpent, 0);
   const codes = await db.couponCode.findMany({ where: { coupon: { eventId: event.id } } });
+  // the same count as the Coupons page (stock − left): codes in this database (also those of guests who left) + codes given out before it (issuedBase)
+  const issuedBefore = (await db.coupon.aggregate({ where: { eventId: event.id }, _sum: { issuedBase: true } }))._sum.issuedBase ?? 0;
 
   // 02 Register: runner groups · 03 Play: Move Types + top quiz answer per question
   const groups = DISTANCES.map((d) => { const n = ps.filter((p) => ((p.answers ?? {}) as Answers).distance === d.key).length; return { name: d.name, n, pct: pct(n, registered) }; });
@@ -245,10 +246,10 @@ export async function reportsOf(slug: string) {
     media: { total: allMedia.length, photos: count('photo'), gifs: count('gif'), ai: count('ai'), videos: count('video') },
     liveGallery: lg,
     points: { given: pointsGiven, fromBooth, guests: guestsWithPoints, spent, average: guestsWithPoints ? Math.round(pointsGiven / guestsWithPoints) : 0 },
-    coupons: { issued: codes.length, used: codes.filter((c) => c.status === 'used').length },
+    coupons: { issued: issuedBefore + codes.length, used: codes.filter((c) => c.status === 'used').length },
     groups, moveTypes, quizTop, perHour,
     // R1: how guests answered each choice question of the form
-    answers: formOf(event.journey as JourneyConfig, slug).filter((q) => q.type !== 'text').map((q) => ({
+    answers: formOf(event.journey as JourneyConfig).filter((q) => q.type !== 'text').map((q) => ({
       id: q.id, q: q.en || q.th,
       rows: q.options.map((o) => { const n = ps.filter((p) => { const v = ((p.answers ?? {}) as FormAnswers)[q.id]; return Array.isArray(v) ? v.includes(o.key) : v === o.key; }).length; return { label: o.en || o.th, n, pct: pct(n, registered) }; }),
     })),

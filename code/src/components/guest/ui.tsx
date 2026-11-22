@@ -76,16 +76,6 @@ export function Actions({ children, gap = 10 }: { children: ReactNode; gap?: num
   return <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap }}>{children}</div>;
 }
 
-export function Segs({ done, total = 5, current }: { done: number; total?: number; current?: number }) {
-  return (
-    <div style={{ display: 'flex', gap: 4 }}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} style={{ flex: 1, height: 6, borderRadius: 999, background: i < done ? 'var(--prog)' : current === i ? 'var(--lime)' : 'var(--track)' }} />
-      ))}
-    </div>
-  );
-}
-
 export function QR({ size = 196, label = 'QR', pad = 0 }: { size?: number; label?: string; pad?: number }) {
   return (
     <span style={{ background: '#FFFFFF', padding: pad, display: 'inline-flex', flex: 'none', borderRadius: 12 }}>
@@ -166,21 +156,6 @@ export function BackHeader({ href, eyebrow, right, label }: { href: string; eyeb
   );
 }
 
-/** Header of the 4 event tabs: event name + swoosh, big title, optional right element. */
-export function TabHeader({ title, right, eventName = 'Nike Move Bangkok' }: { title: ReactNode; right?: ReactNode; eventName?: string }) {
-  return (
-    <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 14px')}>
-      <div style={sx('display: flex; justify-content: space-between; align-items: flex-end; gap: 12px')}>
-        <div style={sx('display: flex; flex-direction: column; gap: 2px')}>
-          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><NikeLogo size={22} />{eventName}</span>
-          <h1 style={sx(`${H1}; font-size: 28px`)}>{title}</h1>
-        </div>
-        {right}
-      </div>
-    </header>
-  );
-}
-
 /** Bottom menu inside an event: บัตร · Quest · Captures booth · โปรไฟล์ (no Quest map in the MVP: src/lib/phase.ts). */
 /** The event's bottom menu. Mission (Play missions, 18 Nov 2026) took the place of the phase 2 Quest tab; the journey map is linked from it in phase 2. */
 export function TabBar({ active, slug = EVENT }: { active: 'pass' | 'missions' | 'quests' | 'captures' | 'profile'; slug?: string }) {
@@ -201,6 +176,16 @@ export function TabBar({ active, slug = EVENT }: { active: 'pass' | 'missions' |
         );
       })}
     </nav>
+  );
+}
+
+/** A quiet way back to the CAPTURES ID events hub, at the bottom of an event's Profile tab only (Krit, 22 Nov 2026: not on every page — event owners would not like it). */
+export function OtherEvents() {
+  const { t } = useLang();
+  return (
+    <Link href="/id" data-testid="hub-back" style={sx('align-self: center; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; text-decoration: none')}>
+      {t('ดูงานอื่นใน CAPTURES ID', 'See other events in CAPTURES ID')}<Icon name="chev" size={12} />
+    </Link>
   );
 }
 

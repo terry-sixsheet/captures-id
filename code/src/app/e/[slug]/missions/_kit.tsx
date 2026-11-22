@@ -10,9 +10,9 @@ export const pendingKey = (slug: string) => `captures:pendingMission:${slug}`;
 export const rememberPending = (slug: string, token: string) => { try { sessionStorage.setItem(pendingKey(slug), token); } catch { /* private mode */ } };
 export const takePending = (slug: string) => { try { const t = sessionStorage.getItem(pendingKey(slug)); sessionStorage.removeItem(pendingKey(slug)); return t; } catch { return null; } };
 
-export function MissionPic({ src, size = 56 }: { src: string; size?: number }) {
-  if (src) return <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, objectFit: 'cover', borderRadius: 16, flex: 'none' }} />;
-  return <span style={{ width: size, height: size, borderRadius: 16, flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-soft, #EFF8C6)', color: '#231F20' }}><Icon name="flag" size={Math.round(size * 0.42)} /></span>;
+export function MissionPic({ src, size = 56, radius = 16 }: { src: string; size?: number; radius?: number }) {
+  if (src) return <img src={src} alt="" width={size} height={size} style={{ width: size, height: size, objectFit: 'cover', borderRadius: radius, flex: 'none' }} />;
+  return <span style={{ width: size, height: size, borderRadius: radius, flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-soft, #EFF8C6)', color: '#231F20' }}><Icon name="flag" size={Math.round(size * 0.42)} /></span>;
 }
 
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };

@@ -26,7 +26,7 @@ const NAV: [string | null, NavItem[]][] = [
   [null, [['Overview', '']]],
   ['Set up', [['Event settings & theme', '/settings'], ['Landing page', '/journey/attract'], ['Registration', '/registration'], ['Capture setup', '/journey/capture'],
     ['Play setup', '/journey/play', 'Play (offline)'], ['Game setup', '/journey/game', 'Online game'], ['Play missions', '/missions'], ['Points & coupons', '/points'], ['Promotions', '/promotions'], ['Guest actions', '/actions']]],
-  ['Event day', [['Live Gallery', '/booths/live-gallery', 'Live Gallery'], ['Play Booth staff', '/booths/play-staff', 'Play Booth staff']]], // phase 2 only — Booth sessions and Coupon check were removed (Krit, 13 Nov 2026)
+  ['Event day', [['Coupon check', '/points/redemptions'], ['Live Gallery', '/booths/live-gallery', 'Live Gallery'], ['Play Booth staff', '/booths/play-staff', 'Play Booth staff']]], // Coupon check back on 21 Nov 2026 (Krit); the other two are phase 2
   ['Results', [['Profiles', '/participants'], ['Reports', '/reports'], ['Media gallery', '/reports/media'], ['Export', '/reports/export']]],
 ];
 /** Which sidebar item a page belongs to — worked out from its address, so a page can't point at the wrong item. */
@@ -41,6 +41,24 @@ export function useEventHead(slug: string) {
   const [ev, setEv] = useState<EventHead | null>(null);
   useEffect(() => { fetch(`/api/admin/events?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) setEv(r); }).catch(() => {}); }, [slug]);
   return ev;
+}
+/**
+ * Unsaved changes on this page: closing the tab or following a link asks first (QA, 21 Nov 2026 — an added registration question
+ * was lost without a word). Links inside the app are plain <a> tags, so a click guard covers them as well.
+ */
+export function useLeaveGuard(dirty: boolean, text = 'You have changes that are not saved. Leave this page anyway?') {
+  useEffect(() => {
+    if (!dirty) return;
+    const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    const click = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target === '_blank' || a.hasAttribute('download') || e.defaultPrevented) return;
+      if (!window.confirm(text)) { e.preventDefault(); e.stopPropagation(); }
+    };
+    window.addEventListener('beforeunload', unload);
+    document.addEventListener('click', click, true);
+    return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', click, true); };
+  }, [dirty, text]);
 }
 export type StaffMe = { name: string; email: string; role: string; events: string[] };
 /** Who is signed in to the admin side (A2). Signed out or expired → back to the sign-in page. */
@@ -230,20 +248,6 @@ export function Field({ label, value, mono, hint, wide = true, onChange }: { lab
   );
 }
 
-export function Select({ label, value, options, hint }: { label: string; value: string; options?: string[]; hint?: string }) {
-  const [v, setV] = useState(value);
-  const opts = options && options.length ? options : [value];
-  return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 0 }}>
-      {label && <span style={{ fontSize: 12, color: MUTED }}>{label}</span>}
-      <select value={v} onChange={(e) => setV(e.target.value)} style={sx(`height: 42px; padding: 0 12px; border: 1px solid ${BORDER}; border-radius: 14px; background: ${BG}; font-size: 13px; min-width: 0`)}>
-        {opts.map((o) => <option key={o}>{o}</option>)}
-      </select>
-      {hint && <span style={{ fontSize: 12, color: MUTED }}>{hint}</span>}
-    </label>
-  );
-}
-
 /** Interactive switch. Controlled (on + onChange) or uncontrolled (initial). */
 export function Toggle({ on, initial = true, onChange, label }: { on?: boolean; initial?: boolean; onChange?: (v: boolean) => void; label?: string }) {
   const [inner, setInner] = useState(initial);
@@ -334,10 +338,6 @@ export function PhonePreview({ label = 'Guest preview', children, href }: { labe
       <div style={sx(`width: 300px; align-self: center; background: #F5F4EF; border: 8px solid ${INK}; border-radius: 28px; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; color: #231F20`)}>{children}</div>
     </div>
   );
-}
-
-export function SoftCard({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <div style={sx('background: #FFFFFF; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px', style)}>{children}</div>;
 }
 
 export { QR, Icon };

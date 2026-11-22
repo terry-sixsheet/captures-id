@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Btn, CapturesLogo, Chip, H1, HubTabBar, Icon, LangSwitch, Main, NikeLogo, Phone } from '@/components/guest/ui';
+import { CapturesLogo, Chip, H1, HubTabBar, Icon, LangSwitch, Main, NikeLogo, Phone } from '@/components/guest/ui';
 import { enDate, maskPhone } from '@/data/id-screens';
 import { coverBg, eventBySlug } from '@/data/sample';
 import SignIn from '../sign-in/page';
@@ -21,7 +21,7 @@ function ProfileRow({ k, v, last }: { k: string; v: ReactNode; last?: boolean })
 }
 
 export default function MyCapturesId() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { demo, act } = useDemo();
   const router = useRouter();
   const m = demo.member;
@@ -84,7 +84,7 @@ export default function MyCapturesId() {
         </Panel>
 
         <Panel title={t('ความเป็นส่วนตัว')} gap={8}>
-          <ProfileRow k={t('นโยบาย CAPTURES ID')} v={t('v1.0 · ยอมรับ 17 ต.ค. 2569')} />
+          <ProfileRow k={t('นโยบาย CAPTURES ID')} v={t('v1.0 · ยอมรับแล้ว', 'v1.0 · accepted')} />
           <div style={sx('display: flex; gap: 8px; padding-top: 4px')}>
             <Link href="/id/me/delete" style={sx('flex: 1; height: 48px; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--fg); text-decoration: none; font-size: 14px; font-weight: 500')}>{t('ลบ CAPTURES ID')}</Link>
           </div>

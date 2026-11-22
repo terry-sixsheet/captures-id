@@ -3,12 +3,11 @@
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import { AdminShell, Btn, Chip, INK, LINE, MUTED, Note, Section, Setting, SoftCard, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
+import { AdminShell, Btn, Chip, INK, LINE, MUTED, Note, Section, Stats, TitleBlock, Toggle } from '@/components/admin/ui';
 import { MOVE_TYPES, PLAY_GAMES, quizOf } from '@/data/stage-screens';
 import type { QuizQuestion } from '@/lib/state';
 import { useAe } from '@/data/admin-journey';
 import { useSlug } from '@/app/admin/events/_kit';
-import { SoftBtn } from '../_kit';
 import type { Reports } from '@/server/admin';
 
 const n = (x: number) => x.toLocaleString('en-US');

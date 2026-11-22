@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { CapturesLogo, ConsentRow, FIELD, H1, Hl, Icon, MONO, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
-import { DISTANCES, maskPhone, nowHM } from '@/data/event-screens';
+import { Btn, CapturesLogo, ConsentRow, FIELD, H1, Hl, Icon, MONO, Note, Phone, QR, Row, ev } from '@/components/guest/ui';
+import { DISTANCES, maskPhone } from '@/data/event-screens';
 import { formOf, missingAnswers, type Answers, type FormQuestion, profileAskOf, validBirthYear, validEmail } from '@/data/form';
 import { eventBySlug, eventVars, passNameOf, type EventInfo } from '@/data/sample';
 import { EventMark } from '../../../id/_kit/ui';
@@ -14,6 +14,7 @@ import { useDemo, type DemoState } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { OtpField, StepTag, useSlug } from '../pass/_kit';
+import { guestError } from '@/lib/guest-errors';
 
 /** Running-track progress: one dot per step, a bolt runner and a finish flag. */
 function Track({ step, total }: { step: number; total: number }) {
@@ -138,20 +139,22 @@ export default function Register() {
   const { demo, act } = useDemo();
   const already = demo.joined[slug];
 
-  const [step, setStep] = useState(1);
-  const [phone, setPhone] = useState(demo.signedIn ? demo.member.phone : '');
+  const pending = demo.signedIn ? undefined : (demo.extra.signUpPhone as string | undefined); // verified, then reloaded: back to "create your CAPTURES ID"
+  const [step, setStep] = useState(pending ? 3 : 1);
+  const [phone, setPhone] = useState(demo.signedIn ? demo.member.phone : pending ?? '');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
   const [wrong, setWrong] = useState(''); // '' | code | locked | too_many
   const [nextAt, setNextAt] = useState(0); // when a new code may be sent
   const wait = useSecondsLeft(wrong === 'locked' ? 0 : nextAt);
-  const [mode, setMode] = useState<'welcome' | 'create'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'create'>(pending ? 'create' : 'welcome');
   const [nick, setNick] = useState('');
   const [email, setEmail] = useState('');
   const [birth, setBirth] = useState('');
   const [gender, setGender] = useState<DemoState['member']['gender']>('ไม่ระบุ');
   const [policy, setPolicy] = useState(false);
-  const form = formOf(demo.journey[slug], slug);
+  const [err, setErr] = useState(''); // what the server refused, in words
+  const form = formOf(demo.journey[slug]);
   // R1: the standard profile fields this event asks for (email, birth year, gender) — asked here only when the CAPTURES ID lacks them
   const ask = profileAskOf(demo.journey[slug]);
   const need = profileNeed(demo.journey[slug], demo.member);
@@ -178,8 +181,8 @@ export default function Register() {
     setMarketing(demo.joined[slug]?.marketing ?? false);
   }, [demo.signedIn, demo.member.phone, regKey, demo.joined[slug]?.marketing]);
 
-  const next = () => setStep((s) => Math.min(TOTAL, s + 1));
-  const back = () => setStep((s) => Math.max(1, s - 1));
+  const next = () => { setErr(''); setStep((s) => Math.min(TOTAL, s + 1)); };
+  const back = () => { setErr(''); setStep((s) => Math.max(1, s - 1)); };
 
   // already signed in → straight to "welcome back"; otherwise the SMS code decides: known number signs in, new number creates a CAPTURES ID
   const sendCode = async () => {
@@ -196,21 +199,35 @@ export default function Register() {
   };
   const createAccount = async () => {
     const r = await act({ type: 'member.create', nickname: nick.trim(), email: email.trim(), birthYear: birth.trim(), gender });
-    if (r.ok) next();
+    if (r.ok) next(); else setErr(guestError(r.error, t));
   };
   // a new CAPTURES ID: the fields this event asks for are part of the sign-up itself
   const createOk = !!nick.trim() && policy && (!ask.includes('email') || validEmail(email)) && (!ask.includes('birthYear') || validBirthYear(birth));
   // a returning member: save what this event asks for and the profile lacks, then go on
   const confirmProfile = async () => {
-    if (need.length) { const r = await act({ type: 'member.update', ...draftPatch(need, draft) }); if (!r.ok) return; }
+    if (need.length) { const r = await act({ type: 'member.update', ...draftPatch(need, draft) }); if (!r.ok) { setErr(guestError(r.error, t)); return; } }
     next();
   };
   const finish = async () => {
     const r = await act({ type: 'event.join', slug, answers: ans, share, marketing, source: 'link' }); // the same pass is kept if already joined
-    if (r.ok) router.push(ev('/pass', slug));
+    if (r.ok) router.push(ev('/pass', slug)); else setErr(guestError(r.error, t));
   };
 
   const phoneOk = phone.replace(/\D/g, '').length >= 9;
+
+  // an event that has ended takes no new guests (QA, 20 Nov 2026: the flow used to run to the end and then fail silently)
+  if (evt.status === 'ended' && !already) {
+    return (
+      <Phone>
+        <main style={sx('flex: 1; padding: 72px 20px 24px; display: flex; flex-direction: column; gap: 14px')}>
+          <EventMark e={evt} size={40} color="var(--fg)" />
+          <Title>{t('งานนี้ปิดรับลงทะเบียนแล้ว', 'Registration for this event is closed')}</Title>
+          <Sub>{t(`${evt.name} จบไปแล้ว ดูงานอื่นที่กำลังเปิดได้ใน CAPTURES ID`, `${evt.name} has ended. See the events that are open in CAPTURES ID.`)}</Sub>
+          <Btn href="/id">{t('ดูงานอื่น', 'See other events')}</Btn>
+        </main>
+      </Phone>
+    );
+  }
 
   return (
     <Phone>
@@ -244,14 +261,14 @@ export default function Register() {
             {already && (
               <Note icon="pass">{t(`คุณเข้าร่วมงานนี้แล้ว (${already.passNo}) — ได้ ${pass} ใบเดิม`, `You've already joined (${already.passNo}) — same ${pass}`)}</Note>
             )}
-            <Nav onNext={next} next="Let’s go" />
+            <Nav onNext={next} next={t('เริ่มเลย', 'Let’s go')} />
           </Step>
         )}
 
         {step === 2 && (
           <Step>
             <CapTag />
-            <Title>Sign in with CAPTURES ID</Title>
+            <Title>{t('เข้าสู่ระบบด้วย CAPTURES ID', 'Sign in with CAPTURES ID')}</Title>
             <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
               <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เบอร์มือถือ')}</span>
               <input type="tel" inputMode="tel" autoComplete="tel" value={phone} placeholder="08x-xxx-xxxx" onChange={(e) => setPhone(e.target.value)} readOnly={demo.signedIn} style={sx(`${FIELD}; ${MONO}`)} />
@@ -272,14 +289,14 @@ export default function Register() {
               </>
             )}
             <Note>{t('เบอร์เดียว ใช้ได้ทุกงานที่ใช้ CAPTURES ID · ยังไม่มีบัญชี? ระบบสร้างให้ในขั้นถัดไป')}</Note>
-            <Nav onBack={back} onNext={afterSignIn} next="Next" disabled={!phoneOk || (!demo.signedIn && code.length < 6)} />
+            <Nav onBack={back} onNext={afterSignIn} next={t('ถัดไป', 'Next')} disabled={!phoneOk || (!demo.signedIn && code.length < 6)} />
           </Step>
         )}
 
         {step === 3 && mode === 'welcome' && (
           <Step>
             <CapTag />
-            <Title>Welcome back, {demo.member.nickname}</Title>
+            <Title>{t(`ยินดีต้อนรับกลับ ${demo.member.nickname}`, `Welcome back, ${demo.member.nickname}`)}</Title>
             <Sub>{demo.joined['kinetic-night-run'] ? t('ข้อมูลจาก CAPTURES ID ของคุณ (เคยใช้ที่ Kinetic Night Run) — ไม่ต้องกรอกซ้ำ') : t('ข้อมูลจาก CAPTURES ID ของคุณ — ไม่ต้องกรอกซ้ำ', 'From your CAPTURES ID — no need to type it again')}</Sub>
             <section style={sx('background: var(--surface); border-radius: 24px; padding: 12px 16px; display: flex; flex-direction: column')}>
               <Row first k={t('ชื่อเล่น')} v={demo.member.nickname} />
@@ -297,7 +314,7 @@ export default function Register() {
         {step === 3 && mode === 'create' && (
           <Step>
             <CapTag />
-            <Title>Create your CAPTURES ID</Title>
+            <Title>{t('สร้าง CAPTURES ID ของคุณ', 'Create your CAPTURES ID')}</Title>
             <Sub>{t('ยังไม่มี CAPTURES ID สำหรับเบอร์นี้ — กรอกครั้งเดียว ใช้ได้ทุกงาน', 'No CAPTURES ID for this number yet — fill this in once and use it at every event')}</Sub>
             <label style={sx('display: flex; flex-direction: column; gap: 6px')}>
               <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('ชื่อเล่น')}</span>
@@ -323,7 +340,7 @@ export default function Register() {
               text={t('ยอมรับนโยบาย CAPTURES ID', 'I accept the CAPTURES ID policy')}
               sub={t('ครั้งเดียว ใช้กับทุกงาน · แต่ละงานขอความยินยอมของตัวเองแยกกัน · v1.0', 'Once, for every event · each event asks for its own consent separately · v1.0')} />
             {ask.some((k) => k !== 'gender') && <Note>{t(`งานนี้ขอ ${ask.filter((k) => k !== 'gender').map((k) => (k === 'email' ? 'อีเมล' : 'ปีเกิด')).join(' และ ')} ด้วย`, `This event also asks for your ${ask.filter((k) => k !== 'gender').map((k) => (k === 'email' ? 'email' : 'birth year')).join(' and ')}`)}</Note>}
-            <Nav onBack={back} onNext={createAccount} next="Next" disabled={!createOk} />
+            <Nav onBack={back} onNext={createAccount} next={t('ถัดไป', 'Next')} disabled={!createOk} />
           </Step>
         )}
 
@@ -333,7 +350,7 @@ export default function Register() {
             <Step key={q.id}>
               <EventTag e={evt} />
               <Question q={q} value={ans[q.id]} onChange={(v) => setAns({ ...ans, [q.id]: v })} />
-              <Nav onBack={back} onNext={next} next="Next" disabled={missingAnswers([q], ans).length > 0} />
+              <Nav onBack={back} onNext={next} next={t('ถัดไป', 'Next')} disabled={missingAnswers([q], ans).length > 0} />
             </Step>
           );
         })()}
@@ -341,7 +358,7 @@ export default function Register() {
         {step === CONSENTS && (
           <Step>
             <EventTag e={evt} />
-            <Title>One last step</Title>
+            <Title>{t('อีกขั้นเดียว', 'One last step')}</Title>
             <Sub>{t('ความยินยอมของงานนี้ 2 ข้อแยกกัน ข้อที่สองไม่บังคับ')}</Sub>
             <ConsentRow required checked={share} onChange={setShare}
               text={<>{t(`แชร์ข้อมูลของฉันให้ ${brand} สำหรับงานนี้ (`, `Share my details with ${brand} for this event (`)}<Link href={ev('/privacy', slug)} style={{ textDecoration: 'underline' }}>{t(`นโยบายของ ${brand}`, `${brand}'s policy`)}</Link>)</>}
@@ -353,6 +370,7 @@ export default function Register() {
             <Nav onBack={back} onNext={finish} next={t(`สร้าง ${pass}`, `Create my ${pass}`)} disabled={!share} />
           </Step>
         )}
+        {err && <p role="alert" style={sx('margin: 12px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--warn-bg, #FBF1E2); color: var(--warn-fg); font-size: 14px; line-height: 1.45')}>{err}</p>}
       </main>
     </Phone>
   );

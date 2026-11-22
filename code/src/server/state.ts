@@ -7,6 +7,7 @@ import { missionsFor } from './missions';
 import { boothCloudMode, syncGuest } from './boothcloud';
 import type { Answers } from '@/data/form';
 import { canOpen, currentStaff } from './staff';
+import { ticketPhone } from './session';
 const KIND_ORDER = ['photo', 'gif', 'ai', 'video']; // how a guest's booth files are listed
 
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -77,7 +78,12 @@ export async function buildState(memberId: string | null, also = ''): Promise<De
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
   const missions = await missionsFor(events.map((e) => e.slug), mineP.map((p) => p.id)); // Play missions of the events this browser may see
   const base: DemoState = { ...structuredClone(EMPTY), coupons, pointRules, journey, events, phase2: phase2On(), missions, extra: { [`leaderboards:${MAIN_EVENT}`]: lb, boothCloud: boothCloudMode() } };
-  if (!memberId) return base;
+  if (!memberId) {
+    // a number verified by SMS in the last 15 minutes with no CAPTURES ID yet: a reload goes back to "create your CAPTURES ID", not to the phone step
+    const pending = await ticketPhone('sign_in');
+    if (pending && !(await db.member.findUnique({ where: { phone: pending }, select: { id: true } }))) base.extra.signUpPhone = fmtPhone(pending);
+    return base;
+  }
   const boothQrs = await syncGuest(memberId); // Captures Booth: pull finished rounds first (their photos show below), then one open session per linked event
   const m = await db.member.findUnique({
     where: { id: memberId },
@@ -115,7 +121,8 @@ export async function buildState(memberId: string | null, also = ''): Promise<De
     extra[`boothSessions:${slug}`] = p.sessions.length;
     extra[`boothQr:${slug}`] = boothQrs[p.id] ?? null; // linked to the Captures Booth: event ID + customer ID + session ID for the booth QR
     // the photos this guest took, one entry per finished booth session (the files come from the booth API's media calls)
-    extra[`shots:${slug}`] = p.sessions.map((x) => ({ at: hm(x.doneAt ?? x.startedAt), frame: x.frame, booth: x.boothCode,
+    const sessionPts = (sid: string) => p.points.find((e) => e.source === `booth:${sid}` || e.source === `claim:${sid}`)?.points ?? 0;
+    extra[`shots:${slug}`] = p.sessions.map((x) => ({ at: hm(x.doneAt ?? x.startedAt), frame: x.frame, booth: x.boothCode, points: sessionPts(x.sessionId),
       media: [...x.media].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.index - b.index).map((m) => ({ kind: m.kind, index: m.index, url: m.url })) }));
     extra[`profileDone:${slug}`] = p.attempts.some((a) => a.stage === '06');
     idGallery[slug] = consent('display');

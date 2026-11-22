@@ -2,7 +2,7 @@
   "name": "captures-id-web",
   "version": "0.1.0",
   "private": true,
-  "description": "CAPTURES ID — local clickable app (no database yet). Sample data in src/data, guest clicks kept in the browser.",
+  "description": "CAPTURES ID — event-first engagement platform (Next.js + Prisma + PostgreSQL).",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

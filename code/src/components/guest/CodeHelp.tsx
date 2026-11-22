@@ -19,6 +19,7 @@ export function CodeProblem({ error, codeText }: { error: string; codeText?: str
   const text = error === 'locked' ? t('ใส่รหัสผิดหลายครั้งแล้ว — ขอรหัสใหม่', 'Too many wrong tries — ask for a new code')
     : error === 'too_many' ? t('ขอรหัสให้เบอร์นี้หลายครั้งเกินไป ลองใหม่ภายใน 1 ชั่วโมง', 'Too many codes for this number — try again within the hour')
     : error === 'phone' ? t('เบอร์มือถือไม่ถูกต้อง', 'That phone number does not look right')
+    : error === 'taken' ? t('เบอร์นี้มี CAPTURES ID อยู่แล้ว ใช้เบอร์อื่น', 'That number already has a CAPTURES ID — use another one')
     : codeText ?? t('รหัสไม่ถูกต้อง ลองอีกครั้ง', 'That code is not right — try again');
   return <Note icon="warn">{text}</Note>;
 }

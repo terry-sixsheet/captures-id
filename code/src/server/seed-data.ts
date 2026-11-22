@@ -108,6 +108,7 @@ export const STAFF = [
 
 /** Best: joined Nike Move Bangkok and Kinetic Night Run, 70 points (2 booth sessions, Play, 3 games), photos, one held booth session to claim (H10). */
 export async function seedBest(db: PrismaClient) {
+  await db.couponCode.deleteMany({ where: { status: 'issued', participation: { member: { phone: BEST_PHONE } } } }); // her unused codes go back into stock
   await db.member.deleteMany({ where: { phone: BEST_PHONE } });
   await db.boothSession.deleteMany({ where: { sessionId: DEMO_HELD_SESSION } });
   const ev = await db.event.findUniqueOrThrow({ where: { slug: 'nike-move-bkk' } });

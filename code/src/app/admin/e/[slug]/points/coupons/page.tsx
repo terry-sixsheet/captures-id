@@ -13,6 +13,8 @@ type Draft = { th: string; en: string; cost: string; stock: string; perPerson: s
 const EMPTY: Draft = { th: '', en: '', cost: '50', stock: '100', perPerson: '1', whereTh: '', whereEn: '' };
 const LINK = { all: 'unset', cursor: 'pointer', fontSize: 13, textDecoration: 'underline', minHeight: 44, display: 'inline-flex', alignItems: 'center' } as const;
 const num = (s: string) => Math.max(0, Math.floor(Number(s.replace(/[^\d]/g, '')) || 0));
+/** A whole number as typed: 12, 1,000 or 1 000 — not -5 or 2.5 (QA, 21 Nov 2026: -5 used to save as 5 without a word). */
+const wholeOk = (s: string) => /^\s*\d[\d, ]*\s*$/.test(s);
 
 export default function Coupons() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,7 +32,8 @@ export default function Coupons() {
     setFormKey((k) => k + 1);
   };
   const set = (k: keyof Draft) => (v: string) => setDraft((d) => ({ ...d, [k]: v }));
-  const ok = draft.th.trim() !== '' && num(draft.cost) > 0 && num(draft.stock) > 0;
+  const numbersOk = wholeOk(draft.cost) && wholeOk(draft.stock) && (draft.perPerson.trim() === '' || wholeOk(draft.perPerson));
+  const ok = draft.th.trim() !== '' && numbersOk && num(draft.cost) > 0 && num(draft.stock) > 0;
 
   const submit = () => {
     if (!ok) return;
@@ -75,12 +78,12 @@ export default function Coupons() {
             <Field label="Where to use (Thai)" value={draft.whereTh} onChange={set('whereTh')} />
             <Field label="Where to use (English)" value={draft.whereEn} onChange={set('whereEn')} />
           </div>
-          <Note>Each redemption makes a one-time code of 6 random characters (e.g. 7K2MQ9). Staff check and mark it used in Redemptions &amp; code check.</Note>
+          <Note>Each redemption makes a one-time code of 6 random characters (e.g. 7K2MQ9). Guests show it to your staff when they collect; staff check it and mark it used in Event day → Coupon check.</Note>
           <div style={{ display: 'flex', gap: 8 }}>
             <Btn kind="primary" icon="check" onClick={submit} style={ok ? undefined : { opacity: 0.45, cursor: 'not-allowed' }}>{editing === 'new' ? 'Add coupon' : 'Save'}</Btn>
             <Btn onClick={() => setEditing(null)}>Cancel</Btn>
           </div>
-          {!ok && <span style={{ fontSize: 12, color: '#5A5654' }}>Fill in the Thai name, points and how many.</span>}
+          {!ok && <span style={{ fontSize: 12, color: numbersOk ? '#5A5654' : '#9B3B2F' }}>{numbersOk ? 'Fill in the Thai name, points and how many.' : 'Points, how many and per-guest limit must be whole numbers above 0.'}</span>}
         </Section>
       )}
 

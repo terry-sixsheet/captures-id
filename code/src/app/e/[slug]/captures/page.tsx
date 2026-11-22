@@ -11,21 +11,20 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { CapturesLogo, Icon, Main, Phone, Sim, TabBar, ev } from '@/components/guest/ui';
+import { Icon, Main, Phone, Sim, TabBar, ev } from '@/components/guest/ui';
 import { captureBoothQr, type BoothQrParts } from '@/lib/booth-qr';
 import { RealQR, boothQrValue } from '@/components/guest/RealQR';
-import { eventBySlug, eventVars } from '@/data/sample';
+import { eventBySlug } from '@/data/sample';
 import { FrameMock } from '@/components/FrameMock';
 import { frameByKey } from '@/data/booth-events';
-import { EventMark } from '../../../id/_kit/ui';
 import { boothEventFor, captureOn, captureRuleOf, frameOf, framesOf, type Frame } from '@/data/event-screens';
 import { NotJoined } from '@/components/guest/NotJoined';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
-import { useSlug } from '../pass/_kit';
+import { TabHeader, useSlug } from '../pass/_kit';
 
-type Shot = { at: string; frame: string; booth: string; media: { kind: string; index: number; url: string }[] };
+type Shot = { at: string; frame: string; booth: string; points?: number; media: { kind: string; index: number; url: string }[] };
 
 export default function CapturesBooth() {
   const { t, lang } = useLang();
@@ -36,8 +35,8 @@ export default function CapturesBooth() {
   const frame = frameOf(demo, slug); // null = not picked yet
   const booth = boothEventFor(demo, slug);
   const lg = demo.liveGallery;
-  const pts = demo.points[slug] ?? 0;
   const rule = captureRuleOf(demo, slug); // W1: points per session + max sessions
+  const hasRule = (demo.pointRules[slug] ?? []).some((r) => r.stage === '04'); // points switched on for the booth at this event
   const shots = (demo.extra[`shots:${slug}`] as Shot[] | undefined) ?? [];
   const text = { name: demo.member.nickname, place: e.name, no: demo.joined[slug]?.passNo, brand: e.brand }; // printed on the frame mocks
   const name = (f: Frame) => (lang === 'en' ? f.labelEn : f.label);
@@ -74,27 +73,22 @@ export default function CapturesBooth() {
 
   return (
     <Phone>
-      <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 8px')}>
-        <div style={sx('display: flex; justify-content: space-between; align-items: center')}>
-          <CapturesLogo size={32} />
-          <span style={sx('font-size: 14px; color: var(--muted); font-weight: 500; display: inline-flex; align-items: center; gap: 6px')}>× <EventMark e={e} size={25} color="var(--fg)" /></span>
-        </div>
-        <h1 style={sx('margin: 0; font-weight: 500; font-size: 26px')}>Captures booth</h1>
-        <span data-testid="booth-event" style={sx('display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-2); flex-wrap: wrap')}>
-          <Icon name="camera" size={16} />
-          {booth?.name ? <>{t('งานในตู้:', 'Booth event:')} <b style={{ fontWeight: 600, color: 'var(--fg)' }}>{booth.name}</b></> : booth ? t('ต่อกับ Captures Booth แล้ว', 'Linked to the Captures Booth') : t('ยังไม่ได้ผูกงานในตู้ CAPTURES', 'Not linked to a CAPTURES booth event yet')}
-        </span>
-      </header>
-      <Main pad="12px 20px 14px" gap={14}>
-        <Link href={ev('/points', slug)} style={{ ...eventVars(e), ...sx('border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none') }}>
-          <span style={sx('width: 44px; height: 44px; border-radius: 999px; background: var(--lime); color: var(--bg); display: flex; align-items: center; justify-content: center; flex: none')}><Icon name="star" size={20} /></span>
-          <span style={sx('flex: 1; display: flex; flex-direction: column')}>
-            <span style={sx('font-size: 13px; color: var(--muted)')}>{t('แต้มของงานนี้', 'Your points at this event')}</span>
-            <span style={sx('font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15')}>{pts} <span style={sx('font-size: 15px; font-weight: 500')}>{t('แต้ม')}</span></span>
-            <span style={sx('font-size: 13px; color: var(--fg-2)')}>{t(`ถ่ายแล้ว ${Math.min(shots.length, rule.max)}/${rule.max} รอบ`, `${Math.min(shots.length, rule.max)}/${rule.max} sessions`)}</span>
+      <TabHeader e={e} title="Captures booth" sub={
+          <span data-testid="booth-event" style={sx('display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-2); flex-wrap: wrap')}>
+            <Icon name="camera" size={16} />
+            {booth?.name ? <>{t('งานในตู้:', 'Booth event:')} <b style={{ fontWeight: 600, color: 'var(--fg)' }}>{booth.name}</b></> : booth ? t('ต่อกับ Captures Booth แล้ว', 'Linked to the Captures Booth') : t('ยังไม่ได้ผูกงานในตู้ CAPTURES', 'Not linked to a CAPTURES booth event yet')}
           </span>
-          <Icon name="chev" size={16} />
-        </Link>
+      } />
+      <Main pad="12px 20px 14px" gap={14}>
+        {hasRule && rule.points > 0 && (
+          <div data-testid="capture-rule" style={sx('background: var(--surface); border-radius: 20px; padding: 12px 16px; display: flex; align-items: center; gap: 12px')}>
+            <span style={sx('width: 40px; height: 40px; border-radius: 999px; background: var(--lime); color: #231F20; display: flex; align-items: center; justify-content: center; flex: none')}><Icon name="star" size={18} /></span>
+            <span style={sx('flex: 1; display: flex; flex-direction: column; gap: 2px')}>
+              <b style={sx('font-size: 16px; font-weight: 600')}>{t(`ถ่าย 1 รอบ ได้ +${rule.points} แต้ม`, `Each round = +${rule.points} points`)}</b>
+              <span style={sx('font-size: 13px; color: var(--fg-2)')}>{rule.max ? t(`ได้แต้มสูงสุด ${rule.max} รอบ · ได้แล้ว ${Math.min(shots.length, rule.max)} รอบ`, `Points for up to ${rule.max} rounds · ${Math.min(shots.length, rule.max)} so far`) : t(`ได้แต้มทุกรอบ · ถ่ายแล้ว ${shots.length} รอบ`, `Points every round · ${shots.length} so far`)}</span>
+            </span>
+          </div>
+        )}
 
         {step(1, t('เลือกกรอบรูป'))}
         <div role="radiogroup" aria-label={t('เลือกกรอบรูป')} style={sx('display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px')}>
@@ -134,7 +128,7 @@ export default function CapturesBooth() {
               <Link key={`${x.at}-${n}`} href={ev(`/captures/result/${no}`, slug)} style={sx('display: flex; gap: 12px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); text-decoration: none; color: var(--fg)')}>
                 <FrameMock f={f} width={300} text={text} shot={no} style={{ width: 76, height: 'auto', flex: 'none', borderRadius: 6 }} />
                 <span style={sx('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px')}>
-                  <b style={sx('font-size: 15px; font-weight: 600')}>{t(`รอบที่ ${no}`, `Session ${no}`)} · {x.at}</b>
+                  <b style={sx('font-size: 15px; font-weight: 600')}>{t(`รอบที่ ${no}`, `Session ${no}`)} · {x.at}{x.points ? <span style={{ color: 'var(--fg-2)' }}> · {t(`ได้ +${x.points} แต้ม`, `+${x.points} points`)}</span> : null}</b>
                   <span style={sx('font-size: 13px; color: var(--muted)')}>{x.booth} · {name(f)} · {t(`${x.media.length} ไฟล์`, `${x.media.length} files`)}</span>
                   <span style={sx('font-size: 13px; font-weight: 600; padding-top: 2px')}>{t('ดูและดาวน์โหลด', 'View and download')} →</span>
                 </span>

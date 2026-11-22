@@ -50,7 +50,7 @@ export default function EventsOverview() {
             {all.map((e) => (
               <div key={e.slug} style={sx('display: grid; grid-template-columns: 150px minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 12px')}>
                 <span style={{ color: '#77726F', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
-                <span style={{ height: 8, background: '#F2F8D9', display: 'flex' }}><span style={{ width: `${hero.registered ? Math.round((Math.min(e.registered, hero.registered) / hero.registered) * 100) : 0}%`, background: e.slug === hero.slug ? '#DEFF4C' : '#77726F' }} /></span>
+                <span style={{ height: 8, background: '#ECEAE4', borderRadius: 4, overflow: 'hidden', display: 'flex' }}><span style={{ width: `${hero.registered ? Math.round((Math.min(e.registered, hero.registered) / hero.registered) * 100) : 0}%`, background: e.slug === hero.slug ? '#DEFF4C' : '#77726F' }} /></span>
                 <span style={sx('font-variant-numeric: tabular-nums; text-align: right')}>{n(e.registered)}</span>
               </div>
             ))}
@@ -76,7 +76,7 @@ export default function EventsOverview() {
           rows={list.map((e) => [
             <Link key="n" href={ae('', e.slug)} style={{ fontWeight: 600, color: '#231F20' }}>{e.name}</Link>,
             <Status key="s" text={e.statusWord} />, e.dateEn, <span key="w" style={{ color: '#5A5654' }}>{e.placeEn}</span>, `${n(e.registered)} registered`,
-            <span key="j" title={`captures.id/e/${e.slug}`} style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>/{e.slug} · {e.isPublic ? 'public' : 'private'}</span>,
+            <span key="j" title={`captures.id/e/${e.slug}`} style={{ color: '#5A5654', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>/{e.slug} · {e.status === 'draft' ? 'draft · not public yet' : e.isPublic ? 'public' : 'private'}</span>,
             <span key="a" style={sx('display: flex; gap: 6px; justify-content: flex-end')}>
               <Btn href={ae('/settings', e.slug)} style={{ height: 34, padding: '0 12px', fontSize: 13 }}>Edit</Btn>
               {staff && e.registered === 0 && <button type="button" aria-label={`Delete ${e.name}`} onClick={() => remove(e)} style={sx('height: 34px; padding: 0 12px; background: #FFFFFF; color: #9B3B2F; border: 1px solid #9B3B2F; border-radius: 999px; font-weight: 500; font-size: 13px; cursor: pointer')}>Delete</button>}

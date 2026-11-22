@@ -6,7 +6,6 @@ import { BackHeader, Chip, Icon, Main, Phone, TabBar, ev } from '@/components/gu
 import { eventBySlug, eventVars } from '@/data/sample';
 import { EventMark } from '../../../id/_kit/ui';
 import { earnRulesOf } from '@/data/event-screens';
-import { COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
 import { redemptionsOf, useCoupons } from '@/data/coupons';
 import { NotJoined } from '@/components/guest/NotJoined';
 import { useDemo } from '@/lib/demo';
@@ -46,7 +45,7 @@ export default function PointsPage() {
             <span style={sx('font-size: 17px; font-weight: 500')}>{t('แต้ม')}</span>
           </span>
           <span style={sx('font-size: 14px; color: var(--muted)')}>
-            {t(`แลกได้ถึง ${COUPON_VALID_TH}`, `Redeem until ${COUPON_VALID_EN}`)}
+            {t('แต้มใช้ได้เฉพาะงานนี้', 'Points count at this event only')}
           </span>
         </section>
 

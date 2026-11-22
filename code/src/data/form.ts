@@ -17,14 +17,17 @@ export const QUESTION_TYPES: { type: QuestionType; label: string }[] = [
   { type: 'single', label: 'Single choice' }, { type: 'multi', label: 'Multiple choice' }, { type: 'text', label: 'Short text' },
 ];
 
+/** Thai labels for the Nike interests (the key and English stay as they were, so saved answers still match). */
+const INTEREST_TH: Record<string, string> = { Running: 'วิ่ง', Sneakers: 'รองเท้า', Football: 'ฟุตบอล', Training: 'เทรนนิ่ง', 'Nike events': 'อีเวนต์ Nike' };
+
 /** Sample registration questions for the seeded events — written into each event's config by the seed (R1), never read by the pages. */
 export const SAMPLE_FORMS: Record<string, FormQuestion[]> = {
   'nike-move-bkk': [
-    { id: 'distance', th: 'What’s your distance?', en: 'What’s your distance?', type: 'single', required: true, helpTh: 'เราจะจัดกลุ่มนักวิ่งให้คุณ — เปลี่ยนได้ทีหลัง', helpEn: 'We put you in a runner group — you can change it later',
+    { id: 'distance', th: 'คุณวิ่งระยะไหน?', en: 'What’s your distance?', type: 'single', required: true, helpTh: 'เราจะจัดกลุ่มนักวิ่งให้คุณ — เปลี่ยนได้ทีหลัง', helpEn: 'We put you in a runner group — you can change it later',
       options: DISTANCES.map((d) => ({ key: d.key, th: d.label, en: d.label })) },
     { id: 'freq', th: 'วิ่งบ่อยแค่ไหน?', en: 'How often do you run?', type: 'single', required: true, options: FREQS.map((f) => ({ key: f.key, th: f.th, en: f.en })) },
-    { id: 'interests', th: 'What do you want to see?', en: 'What do you want to see?', type: 'multi', required: false, helpTh: 'เลือกได้หลายข้อ — ช่วยให้ Nike รู้ว่าคุณสนใจอะไร', helpEn: 'Pick as many as you like — it helps Nike know what you’re into',
-      options: INTERESTS.map((i) => ({ key: i, th: i, en: i })) },
+    { id: 'interests', th: 'อยากเห็นอะไรจาก Nike?', en: 'What do you want to see?', type: 'multi', required: false, helpTh: 'เลือกได้หลายข้อ — ช่วยให้ Nike รู้ว่าคุณสนใจอะไร', helpEn: 'Pick as many as you like — it helps Nike know what you’re into',
+      options: INTERESTS.map((i) => ({ key: i, th: INTEREST_TH[i] ?? i, en: i })) },
   ],
   'trailhead-2026': [
     { id: 'interests', th: 'สนใจกิจกรรมไหน · เลือกได้หลายข้อ', en: 'What interests you · pick any', type: 'multi', required: true, options: TRAIL_INTERESTS.map((o) => ({ key: o.th, th: o.th, en: o.en })) },
@@ -34,7 +37,7 @@ export const SAMPLE_FORMS: Record<string, FormQuestion[]> = {
 
 /** The questions this event asks — its saved config (R1) only (13 Nov 2026: no code defaults). `slug` is kept for old calls. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function formOf(journey: JourneyConfig | undefined | null, slug?: string): FormQuestion[] {
+export function formOf(journey: JourneyConfig | undefined | null): FormQuestion[] {
   return journey?.form ?? [];
 }
 

@@ -78,6 +78,7 @@ export const GROUPS: Group[] = [
   { name: 'Admin — points, results, settings', side: 'admin', screens: [
     { code: 'W1', title: 'Points — rules', route: `${A}/points`, design: 'W1-PointRules' },
     { code: 'W2', title: 'Coupons', route: `${A}/points/coupons`, design: 'W2-Coupons' },
+    { code: 'W3', title: 'Coupon check — mark a code used (back 21 Nov 2026)', route: `${A}/points/redemptions`, design: 'W3-Redemptions' },
     { code: 'M1', title: 'Promotions — สำหรับคุณ (17 Nov 2026)', route: `${A}/promotions`, design: 'M1-Promotions' },
     { code: 'J3m', title: 'Play missions — setup + QR export (18 Nov 2026)', route: `${A}/missions`, design: 'J3m-PlayMissions' },
     { code: 'J3p', title: 'Play missions — print all QR', route: `${A}/missions/print`, design: 'J3p-PrintQr' },
@@ -86,7 +87,7 @@ export const GROUPS: Group[] = [
     { code: 'D3', title: 'Export center', route: `${A}/reports/export`, design: 'D3-ExportCenter' },
   ] },
   { name: 'Overview & design docs', side: 'docs', screens: [
-    { code: 'Main', title: 'Admin cover — one Move Pass, eight stages', route: '/admin/overview', design: 'Main' },
+    { code: 'Main', title: 'Admin cover — one CAPTURES ID, the MVP journey', route: '/admin/overview', design: 'Main' },
     { code: 'IA', title: 'Connected flow', route: '/admin/flow', design: 'IA-ConnectedFlow' },
     { code: 'J0', title: 'Customer journey map', route: '/design/journey', design: 'J0-CustomerJourney' },
     { code: 'DS', title: 'Participant design tokens', route: '/design/tokens', design: 'DS-ParticipantThemes' },

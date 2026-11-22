@@ -12,9 +12,6 @@ export const couponsOf = (d: DemoState, slug: string): Coupon[] => d.coupons[slu
 /** Redemptions made at this event. */
 export const redemptionsOf = (d: DemoState, slug: string): Redemption[] => d.redemptions.filter((r) => r.slug === slug);
 
-/** Points spent on coupons at this event. */
-export const spentAt = (d: DemoState, slug: string) => redemptionsOf(d, slug).reduce((s, r) => s + r.cost, 0);
-
 /** Short code prefix from a coupon name, e.g. "Free drink" → "FREE". */
 export const prefixFrom = (name: string) => (name.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase() || 'CPN') + '-';
 

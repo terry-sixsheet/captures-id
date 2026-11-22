@@ -2,8 +2,8 @@
 /** C3 — My coupon code: code, copy, QR, status. Design: design/project/C3-CouponCode.dc.html */
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { BackHeader, Btn, Chip, H1, Icon, Main, Note, Phone, QR, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
-import { COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
+import { BackHeader, Btn, Chip, H1, Icon, Main, Note, Phone, SuccessIcon, TabBar, ev } from '@/components/guest/ui';
+import { RealQR } from '@/components/guest/RealQR';
 import { useCoupons } from '@/data/coupons';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -12,7 +12,7 @@ import { sx } from '@/lib/sx';
 function CouponCode() {
   const { slug } = useParams<{ slug: string }>();
   const params = useSearchParams();
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { demo } = useDemo();
   const [copied, setCopied] = useState<'no' | 'yes' | 'fail'>('no');
   const code = params.get('code') ?? '';
@@ -60,13 +60,13 @@ function CouponCode() {
             <Icon name={copied === 'yes' ? 'check' : 'link'} size={16} />
             {copied === 'yes' ? t('คัดลอกแล้ว', 'Copied') : copied === 'fail' ? t('คัดลอกไม่ได้ — กดค้างที่โค้ดเพื่อคัดลอก', 'Could not copy — press and hold the code to copy') : t('คัดลอกโค้ด')}
           </button>
-          <span style={{ opacity: r.used ? 0.35 : 1 }}><QR size={150} pad={6} label={t('QR ของโค้ดคูปอง (ตัวอย่าง)')} /></span>
+          <span style={{ opacity: r.used ? 0.35 : 1 }}><RealQR value={r.code} size={150} label={t('QR ของโค้ดคูปอง', 'Coupon code QR')} /></span>
           <span style={sx('font-size: 14px; color: var(--muted); text-align: center')}>{t('ให้พนักงานสแกน หรือพิมพ์โค้ดตอนสั่งออนไลน์')}</span>
           {r.used
             ? <Chip kind="info">{t(`ใช้แล้ว · ${r.at}`, `Used · ${r.at}`)}</Chip>
-            : <Chip kind="ok">{t(`ยังไม่ใช้ · หมดอายุ ${COUPON_VALID_TH}`, `Not used · expires ${COUPON_VALID_EN}`)}</Chip>}
+            : <Chip kind="ok">{t('ยังไม่ใช้', 'Not used')}</Chip>}
         </section>
-        <Note>{t('โค้ดอยู่ใน “แต้มและคูปอง” ตลอด · ใช้แล้วสถานะจะเปลี่ยนเป็น “ใช้แล้ว”')}</Note>
+        <Note>{t('โค้ดอยู่ใน “แต้มและคูปอง” ตลอด · แสดงโค้ดนี้ให้พนักงานตอนรับของ แล้วสถานะจะเปลี่ยนเป็น “ใช้แล้ว”', 'Your code stays in “Points & coupons” · show it to the staff when you collect — then it shows “Used”')}</Note>
         <div style={sx('margin-top: auto; display: flex; flex-direction: column; gap: 10px')}>
           <Btn href={back} kind="secondary">{t('กลับไปแต้มและคูปอง')}</Btn>
         </div>

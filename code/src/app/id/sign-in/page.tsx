@@ -12,6 +12,7 @@ import { GENDERS, maskPhone } from '@/data/id-screens';
 import { CodeProblem, ResendCode, resendAt } from '@/components/guest/CodeHelp';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
+import { guestError } from '@/lib/guest-errors';
 import { sx } from '@/lib/sx';
 import { Choice, Lead, OtpInput, TextField, Title } from '../_kit/ui';
 
@@ -30,8 +31,9 @@ export default function SignIn() {
   const { t } = useLang();
   const { demo, act } = useDemo();
   const router = useRouter();
-  const [step, setStep] = useState(1);
-  const [phone, setPhone] = useState('');
+  const pending = demo.extra.signUpPhone as string | undefined; // verified a moment ago, then reloaded: carry on at step 3
+  const [step, setStep] = useState(pending ? 3 : 1);
+  const [phone, setPhone] = useState(pending ?? '');
   const [code, setCode] = useState('');
   const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
@@ -41,6 +43,7 @@ export default function SignIn() {
   const [devCode, setDevCode] = useState('');
   const [wrong, setWrong] = useState(''); // '' | code | locked | too_many
   const [nextAt, setNextAt] = useState(0); // when a new code may be sent
+  const [err, setErr] = useState(''); // sign-up refused by the server, in words
 
   // the demo store loads from the browser after the first render: prefill with the member's number if there is one
   useEffect(() => { if (demo.member.phone) setPhone(demo.member.phone); }, [demo.member.phone]);
@@ -59,7 +62,7 @@ export default function SignIn() {
   };
   const create = async () => {
     const r = await act({ type: 'member.create', nickname: nickname.trim(), email: email.trim(), birthYear: birthYear.trim(), gender });
-    if (r.ok) router.push('/id/me');
+    if (r.ok) router.push('/id/me'); else setErr(guestError(r.error, t));
   };
 
   return (
@@ -111,6 +114,7 @@ export default function SignIn() {
             </div>
             <ConsentRow required checked={policy} onChange={setPolicy} text={t('ฉันยอมรับนโยบายความเป็นส่วนตัวของ CAPTURES ID')}
               sub={t('ครั้งเดียวสำหรับบัญชี · v1.0 · แต่ละงานจะขอแยกอีกครั้งว่าจะแชร์อะไร')} />
+            {err && <p role="alert" style={sx('margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; line-height: 1.45')}>{err}</p>}
             <Actions onBack={() => setStep(2)}>
               <Btn onClick={create} disabled={!policy || !nickname.trim()}>{t('สร้าง CAPTURES ID')}</Btn>
             </Actions>

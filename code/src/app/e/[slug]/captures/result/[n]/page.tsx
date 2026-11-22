@@ -83,7 +83,7 @@ export default function SessionResult() {
             {msg && <span role="status" style={sx('font-size: 13px; color: #BDBDBD; text-align: center')}>{msg}</span>}
             <button type="button" onClick={() => setQr(!qr)} aria-expanded={qr}
               style={sx('background: none; border: 0; color: #FFFFFF; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px')}>
-              <Icon name="scan" size={18} />{qr ? t('ซ่อน QR', 'Hide QR') : 'Show QR'}
+              <Icon name="scan" size={18} />{qr ? t('ซ่อน QR', 'Hide QR') : t('แสดง QR', 'Show QR')}
             </button>
             {qr && url && (
               <div style={sx('display: flex; flex-direction: column; align-items: center; gap: 8px')}>

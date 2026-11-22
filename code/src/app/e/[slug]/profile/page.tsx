@@ -4,10 +4,9 @@ import { answerText, formOf, type Answers } from '@/data/form';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Btn, Card, Chip, EB, H1, Hl, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
+import { Btn, Card, Hl, Icon, Main, OtherEvents, Phone, TabBar, ev } from '@/components/guest/ui';
 import { captureOn, distanceOf, maskPhone, moveTypeOf, regOf, stageOn, stagesDone } from '@/data/event-screens';
-import { GAMES, STAGES, eventBySlug, eventVars, passNameOf } from '@/data/sample';
-import { EventMark } from '../../../id/_kit/ui';
+import { GAMES, STAGES, eventBySlug, passNameOf } from '@/data/sample';
 import { actionsOf } from '@/data/actions';
 import { ActionBadge } from '@/components/ActionBadge';
 import { PromoCards } from '@/components/PromoCards';
@@ -15,7 +14,7 @@ import { quizOf } from '@/data/stage-screens';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
-import { useSlug } from '../pass/_kit';
+import { useSlug, TabHeader } from '../pass/_kit';
 
 function Box({ title, right, children, pad = '12px 16px 12px' }: { title: string; right?: ReactNode; children: ReactNode; pad?: string }) {
   return (
@@ -63,14 +62,13 @@ export default function Profile() {
   const j = demo.joined[slug];
   const reg = regOf(demo, slug);
   const dist = distanceOf(reg.distance);
-  const form = formOf(demo.journey[slug], slug);
+  const form = formOf(demo.journey[slug]);
   const answers = (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {};
   const done = stagesDone(demo, slug);
   const onStages = STAGES.filter((st) => stageOn(demo, slug, st.code)); // the MVP has 4 stages on
   const count = onStages.filter((st) => (done as Record<string, boolean>)[st.key]).length;
   const quiz = quizOf(demo.journey[slug]);
   const mt = moveTypeOf(demo, quiz);
-  const pts = demo.points[slug] ?? 0;
   const aiReady = captureOn(demo, slug, 'ai') && demo.aiDone;
   const galleryLine = !captureOn(demo, slug, 'gallery') ? '' : demo.liveGallery.onScreen ? t('ขึ้นจอแล้ว') : demo.liveGallery.sent ? t('ส่งแล้ว · รอทีมงานเลือก') : ''; // Live Gallery is part of 04 Capture
   const quizBits = quiz.map((_, i) => demo.quizAnswers[i]).filter(Boolean).slice(0, 2).map((a) => t(a)).join(' · ');
@@ -82,16 +80,14 @@ export default function Profile() {
   if (!j) {
     return (
       <Phone>
-        <header style={sx('padding: 52px 20px 0; display: flex; flex-direction: column; gap: 2px')}>
-          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><EventMark e={e} size={22} color="var(--fg)" />{e.name}</span>
-          <h1 style={sx(`${H1}; font-size: 28px`)}>{t('โปรไฟล์ของฉัน')}</h1>
-        </header>
+        <TabHeader e={e} title={t('โปรไฟล์ของฉัน')} />
         <Main>
           <Card gap={12}>
             <b style={{ fontSize: 18, fontWeight: 600 }}>{t('ยังไม่ได้เข้าร่วมงานนี้', "You haven't joined this event yet")}</b>
             <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เข้าร่วมแล้ว ผลทุก Quest จะรวมอยู่ที่นี่', 'Once you join, every quest result collects here')}</span>
             <Btn href={ev('/register', slug)} icon="arrow">{t('เข้าร่วมงาน', 'Join this event')}</Btn>
           </Card>
+          <OtherEvents />
         </Main>
         <TabBar active="profile" slug={slug} />
       </Phone>
@@ -100,13 +96,7 @@ export default function Profile() {
 
   return (
     <Phone>
-      <header style={sx('padding: 52px 20px 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap')}>
-        <div style={sx('display: flex; flex-direction: column; gap: 2px')}>
-          <span style={sx(`${EB}; display: inline-flex; align-items: center; gap: 8px`)}><EventMark e={e} size={22} color="var(--fg)" />{e.name}</span>
-          <h1 style={sx(`${H1}; font-size: 28px`)}>{t('โปรไฟล์ของฉัน')}</h1>
-        </div>
-        {(stageOn(demo, slug, '03') || reg.distance) && <Chip kind="accent">{[stageOn(demo, slug, '03') && mt.type, reg.distance && dist.label].filter(Boolean).join(' · ')}</Chip>}
-      </header>
+      <TabHeader e={e} title={t('โปรไฟล์ของฉัน')} />
       <Main pad="14px 20px 16px" gap={12}>
         <Box title={t('ข้อมูลกลาง · CAPTURES ID')}
           right={<Link href="/id/me/edit" style={sx('display: inline-flex; align-items: center; gap: 4px; color: var(--fg-2); min-height: 44px; min-width: 44px; justify-content: flex-end')}>{t('แก้ไข')}<Icon name="chev" size={13} /></Link>}>
@@ -119,14 +109,6 @@ export default function Profile() {
           {form.map((q) => <Line key={q.id} k={lang === 'en' ? q.en || q.th : q.th} v={answerText(q, answers[q.id], lang === 'en')} />)}
           {reg.distance && <Line k={t('กลุ่ม · โซนปล่อยตัว')} v={t(`${dist.group} · โซน ${dist.zone}`, `${dist.group} · Zone ${dist.zone}`)} />}
         </Box>
-
-        <Link href={ev('/points', slug)} style={{ ...eventVars(e), ...sx('border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-decoration: none') }}>
-          <span style={sx('flex: 1; display: flex; flex-direction: column')}>
-            <span style={sx('font-size: 13px; color: var(--muted)')}>{t('แต้มของงานนี้')}</span>
-            <span style={sx('font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums')}>{pts} <span style={sx('font-size: 15px; font-weight: 500')}>{t('แต้ม')}</span></span>
-          </span>
-          <span style={sx('min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--cta-bg); color: var(--cta-fg); display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500')}>{t('แลกคูปอง')}<Icon name="chev" size={14} /></span>
-        </Link>
 
         {promos.length > 0 && (
           <Box title={t('สำหรับคุณ', 'For you')} right={t(`จาก ${e.brand}`, `From ${e.brand}`)} pad="12px 16px 16px">
@@ -169,6 +151,7 @@ export default function Profile() {
         </Box>
         )}
 
+        <OtherEvents />
       </Main>
       <TabBar active="profile" slug={slug} />
     </Phone>

@@ -2,7 +2,7 @@
 /** P3 — the event pass (its name, logo and colours from Event settings): the QR for every booth. Design: design/project/P3-Pass.dc.html */
 import Link from 'next/link';
 import { useState } from 'react';
-import { Btn, Card, EB, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
+import { Btn, Card, Icon, Main, Phone, TabBar, ev } from '@/components/guest/ui';
 import { RealQR, boothQrValue } from '@/components/guest/RealQR';
 import { answerText, formOf, type Answers } from '@/data/form';
 import { eventBySlug, eventVars, passNameOf } from '@/data/sample';
@@ -10,7 +10,7 @@ import { EventMark } from '../../../id/_kit/ui';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
-import { useSlug } from './_kit';
+import { TabHeader, useSlug } from './_kit';
 
 export default function MovePass() {
   const { t, lang } = useLang();
@@ -19,24 +19,14 @@ export default function MovePass() {
   const e = eventBySlug(slug);
   const j = demo.joined[slug];
   const pass = passNameOf(e);
-  const form = formOf(demo.journey[slug], slug); // this event's registration questions (R1)
+  const form = formOf(demo.journey[slug]); // this event's registration questions (R1)
   const answers = (demo.extra[`reg:${slug}`] as Answers | undefined) ?? {}; // what this guest answered
   const [saved, setSaved] = useState(false);
   const [bright, setBright] = useState(false);
 
   return (
     <Phone>
-      <header style={sx('padding: 52px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px')}>
-        <div style={sx('display: flex; flex-direction: column')}>
-          <span style={sx(EB)}>{e.name}</span>
-          <span style={sx('font-size: 24px; font-weight: 600; line-height: 1.25')}>
-            {j ? (demo.signedIn ? `You’re in, ${demo.member.nickname}.` : 'You’re in.') : pass}
-          </span>
-        </div>
-        <Link href={ev('/help', slug)} aria-label={t('ช่วยเหลือและกู้คืนบัตร')} style={sx('width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); flex: none')}>
-          <Icon name="help" size={18} />
-        </Link>
-      </header>
+      <TabHeader e={e} title={j ? (demo.signedIn ? t(`เข้างานแล้ว ${demo.member.nickname}`, `You’re in, ${demo.member.nickname}.`) : t('เข้างานแล้ว', 'You’re in.')) : pass} />
       {j ? (
         <Main pad="12px 20px 16px" gap={14}>
           <section style={{ ...eventVars(e), ...sx('border-radius: 28px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px') }}>
@@ -68,6 +58,10 @@ export default function MovePass() {
               ))}
             </Card>
           )}
+          {/* help and pass recovery: a quiet link here; the logo took the header corner (Krit, 22 Nov 2026) */}
+          <Link href={ev('/help', slug)} data-testid="pass-help" style={sx('align-self: center; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; text-decoration: none')}>
+            <Icon name="help" size={14} />{t('ช่วยเหลือและกู้คืนบัตร', 'Help and pass recovery')}
+          </Link>
         </Main>
       ) : (
         <Main pad="12px 20px 16px" gap={14}>

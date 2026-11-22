@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, Setting, TitleBlock } from '@/components/admin/ui';
 import { Status } from '../kit';
 import { FrameThumb } from '@/components/FrameMock';
 import { sx } from '@/lib/sx';

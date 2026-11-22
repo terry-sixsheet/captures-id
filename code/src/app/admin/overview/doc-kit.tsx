@@ -61,12 +61,12 @@ export function FlowStep({ code, title, sub, stem, dark }: { code: string; title
   return stem ? <Link href={route(stem)} style={st}>{inner}</Link> : <div style={st}>{inner}</div>;
 }
 
-/** (code, stage, guest screens, admin screens, done when) — stage → screens map used by Main and IA. */
+/** (code, stage, guest screens, admin screens, done when) — the MVP journey (21 Nov 2026), used by Main and IA. Phase 2 (online games, AI, Live Gallery) is not listed. */
 export const JOURNEY_MAP: [string, string, [string, string, string][], [string, string, string][], string][] = [
-  ['01', 'Attract', [['P1-Landing', 'P1', 'Landing'], ['K1-Attract', 'K1', 'LED']], [['J2-AttractSetup', 'J2', 'Landing & LED']], 'Landing opened'],
-  ['02', 'Register', [['P2-Register', 'P2', 'Register'], ['P3-Pass', 'P3', 'Move Pass']], [['R1-FormBuilder', 'R1', 'Form'], ['R2-RegistrationSettings', 'R2', 'Pass & SMS']], 'Move Pass issued'],
-  ['03', 'Play', [['T5a-Quiz-Intro', 'T5', 'Play'], ['T5c-Quiz-Result', 'T5c', 'Scan']], [['J3-PlaySetup', 'J3', 'Games & quiz'], ['B7-PlayBoothStaff', 'B7', 'Staff phone']], 'Staff QR scanned'],
-  ['04', 'Capture', [['P6-Moments', 'P6', 'Captures booth: photos, AI, Live Gallery']], [['J4-CaptureSetup', 'J4', 'Frames, AI, Live Gallery'], ['B6-LiveGallery', 'B6', 'Choose & export']], 'First photo ready'],
-  ['05', 'Game', [['T6a-Game-Intro', 'T6', 'Games'], ['K4-Game', 'K4', 'Booth']], [['J6-GameSetup', 'J6', 'Games']], 'One game played'],
-  ['06', 'Profile', [['P7-Rewards', 'P7', 'Profile']], [], 'Profile opened'],
+  ['01', 'Landing', [['H1-EventsHub', 'H1', 'Events hub'], ['P1-Landing', 'P1', 'Landing']], [['E4-EventSettings', 'E4', 'Settings & theme'], ['J2-AttractSetup', 'J2', 'Landing page']], 'Landing opened'],
+  ['02', 'Register & pass', [['P2-Register', 'P2', 'Register'], ['P3-Pass', 'P3', 'Pass']], [['R1-FormBuilder', 'R1', 'Registration']], 'Pass issued'],
+  ['03', 'Play missions', [['P4m-Missions', 'P4m', 'Missions tab']], [['J3m-PlayMissions', 'J3m', 'Missions + QR'], ['J3p-PrintQr', 'J3p', 'Print QR']], 'Result QR scanned'],
+  ['04', 'Capture', [['P6-Moments', 'P6', 'Captures booth tab'], ['H10-ClaimPhotos', 'H10', 'Claim by phone']], [['J4-CaptureSetup', 'J4', 'Captures Booth ID & frames']], 'First photo ready'],
+  ['Pts', 'Points & coupons', [['C1-Points', 'C1', 'Points & coupons']], [['W1-PointRules', 'W1', 'Rules'], ['W2-Coupons', 'W2', 'Coupons'], ['W3-Redemptions', 'W3', 'Coupon check']], 'Coupon redeemed'],
+  ['06', 'Profile', [['P7-Rewards', 'P7', 'Profile + For you']], [['M1-Promotions', 'M1', 'Promotions']], 'Profile opened'],
 ];

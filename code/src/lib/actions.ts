@@ -109,6 +109,10 @@ export type ActionResult = {
   /** auth.verify / claim.verify: does a CAPTURES ID exist for that phone */
   exists?: boolean;
   /** claim.*: were these photos already claimed before */
+  /** claim.verify (no CAPTURES ID yet): the events holding photos for that number */
+  waiting?: { slug: string; name: string; brand: string }[];
+  /** claim.*: what came into the CAPTURES ID, per event */
+  claimed?: { slug: string; name: string; sessions: number; files: number; points: number }[];
   already?: boolean;
   /** admin.boothCloud.pull: how many sessions came back with photos */
   pulled?: number;

@@ -47,4 +47,4 @@ export async function readStored(key: string[]): Promise<{ bytes: Buffer; mime: 
 }
 
 /** A picture address an event may use: one of ours (stored upload or a built-in cover), or none. */
-export const allowedImageUrl = (u: unknown) => u === '' || (typeof u === 'string' && (/^\/api\/files\/[a-z0-9-]{1,60}\/[a-z0-9]+-[a-f0-9]{12}\.(png|jpg|webp)$/.test(u) || /^\/covers\/[a-z0-9-]+\.svg$/.test(u)));
+export const allowedImageUrl = (u: unknown) => u === '' || (typeof u === 'string' && (/^\/api\/files\/[a-z0-9-]{1,60}\/[a-z0-9]+-[a-f0-9]{12}\.(png|jpg|webp)$/.test(u) || /^\/covers\/[a-z0-9-]+\.svg$/.test(u) || /^\/missions\/[a-z0-9-]+\.svg$/.test(u))); // sample art in public/ (covers, mission pictures)

@@ -36,7 +36,6 @@ export function regOf(demo: DemoState, slug: string): RegAnswers {
   return r ?? REG_EMPTY;
 }
 export const distanceOf = (key: string) => DISTANCES.find((d) => d.key === key) ?? DISTANCES[1];
-export const freqOf = (key: string) => FREQS.find((f) => f.key === key) ?? FREQS[1];
 
 /** 04 Capture — frames on the Captures booth tab come from the booth event J4 linked (src/data/booth-events.ts), plus "no frame". */
 export type Frame = BoothFrame;
@@ -76,12 +75,16 @@ export const playGamesOn = (demo: DemoState, slug: string) => journeyOf(demo, sl
 /** W1 earn rules as the guest reads them on C1 / P6 (from `demo.pointRules[slug]`; the sample wording when the event has none). */
 export function earnRulesOf(demo: DemoState, slug: string) {
   const rules = demo.pointRules[slug] ?? [];
-  if (!rules.length) return [] as typeof EARN_RULES; // points are off for this event (no earn rules yet)
+  // Play missions give the points printed on each result QR (QA 20 Nov: they were missing from "how to earn")
+  const pts = (demo.missions?.[slug] ?? []).flatMap((m) => m.results.map((x) => x.points)).filter((n) => n > 0);
+  const missions = pts.length ? { th: 'ภารกิจ Play (สแกน QR ผลลัพธ์)', en: 'Play missions (scan your result QR)', points: `+${Math.min(...pts)}–${Math.max(...pts)} / ภารกิจ`, pointsEn: `+${Math.min(...pts)}–${Math.max(...pts)} / mission` } : null;
+  if (!rules.length) return (missions ? [missions] : []) as typeof EARN_RULES; // no earn rules yet: only the missions, if any
   const r = (stage: string) => rules.find((x) => x.stage === stage);
   const out: typeof EARN_RULES = [];
   const cap = r('04'); if (cap) out.push({ th: 'ถ่ายรูปที่ตู้ CAPTURES', en: 'Photos at the CAPTURES booth', points: `+${cap.points} / รอบ${cap.cap ? ` · สูงสุด ${cap.cap} รอบ` : ''}`, pointsEn: `+${cap.points} / session${cap.cap ? ` · max ${cap.cap}` : ''}` });
   const play = stageOn(demo, slug, '03') && r('03'); if (play) out.push({ th: 'เล่นที่ Play Booth', en: 'Play at the Play Booth', points: `+${play.points}`, pointsEn: `+${play.points}` });
   const game = stageOn(demo, slug, '05') && r('05'); if (game) out.push({ th: 'เล่นเกม', en: 'Play a game', points: `+${game.points} / เกม${game.cap ? ` · สูงสุด ${game.cap}` : ''}`, pointsEn: `+${game.points} / game${game.cap ? ` · max ${game.cap}` : ''}` });
+  if (missions) out.push(missions);
   return out;
 }
 /** 04 Capture rule for P6: points per session and the session cap (sample 20 / 3 until W1 is set). */

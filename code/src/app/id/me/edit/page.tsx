@@ -8,6 +8,7 @@ import { Note as HintNote } from '@/components/guest/ui';
 import { CodeProblem, ResendCode, resendAt } from '@/components/guest/CodeHelp';
 import { useDemo, type DemoState } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
+import { guestError } from '@/lib/guest-errors';
 import { sx } from '@/lib/sx';
 import { Choice, Lead, OtpInput, StepActions, StepBody, TextField, Title } from '../../_kit/ui';
 
@@ -22,13 +23,18 @@ export default function EditProfile() {
   const [devCode, setDevCode] = useState('');
   const [wrong, setWrong] = useState(''); // '' | code | locked | too_many | taken
   const [nextAt, setNextAt] = useState(0);
+  const [err, setErr] = useState(''); // the profile form: what the server refused
   // the state arrives from the server after the first render
   useEffect(() => { setForm(demo.member); }, [demo.member]);
 
   const set = <K extends keyof DemoState['member']>(k: K, v: DemoState['member'][K]) => setForm((f) => ({ ...f, [k]: v }));
-  const save = async () => { await act({ type: 'member.update', nickname: form.nickname.trim() || demo.member.nickname, email: form.email, birthYear: form.birthYear, gender: form.gender }); router.push('/id/me'); };
+  const save = async () => {
+    const r = await act({ type: 'member.update', nickname: form.nickname.trim() || demo.member.nickname, email: form.email, birthYear: form.birthYear, gender: form.gender });
+    if (r.ok) router.push('/id/me'); else setErr(guestError(r.error, t));
+  };
+  const openPhone = () => { setMode('phone'); setNewPhone(''); setCode(''); setDevCode(''); setWrong(''); }; // the code goes out only after a number is typed
   const startPhone = async () => {
-    setCode(''); setMode('phone');
+    setCode('');
     const r = await act({ type: 'auth.request', phone: newPhone, purpose: 'change_phone' });
     if (!r.ok) { setWrong(r.error ?? 'code'); return; }
     setWrong(''); setDevCode(r.devCode ?? ''); setNextAt(resendAt(r.resendIn));
@@ -51,7 +57,7 @@ export default function EditProfile() {
               <span style={sx('font-size: 15px; color: var(--fg-2)')}>{t('เบอร์มือถือ')}</span>
               <div style={sx('display: flex; gap: 8px; align-items: center')}>
                 <span style={sx(`${FIELD}; font-variant-numeric: tabular-nums; display: flex; align-items: center; flex: 1; min-width: 0`)}>{maskPhone(demo.member.phone)}</span>
-                <button type="button" onClick={startPhone}
+                <button type="button" onClick={openPhone}
                   style={sx('height: 52px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap')}>{t('เปลี่ยนเบอร์')}</button>
               </div>
             </div>
@@ -63,6 +69,7 @@ export default function EditProfile() {
                 {GENDERS.map((g) => <Choice key={g} selected={form.gender === g} onClick={() => set('gender', g)}>{t(g)}</Choice>)}
               </div>
             </div>
+            {err && <p role="alert" style={sx('margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; line-height: 1.45')}>{err}</p>}
             <StepActions><Btn onClick={save} disabled={!form.nickname.trim()}>{t('บันทึก')}</Btn></StepActions>
           </StepBody>
         )}

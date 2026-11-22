@@ -22,14 +22,6 @@ export const J_STAGES: { code: string; stage: string; name: string; does: string
   { code: '06', stage: 'Profile', name: 'Your Nike profile', does: 'Always on · the guest’s answers + one result card per stage that is on + points & coupons', doneWhen: 'Profile opened', setup: '', setupLabel: '', canOff: false },
 ];
 
-/** J4 frames: key (= what the guest's P6 and the booth use), label, kind, band colour, text colour. */
-export const FRAMES: { key: string; label: string; kind: 'band' | 'border' | 'white' | 'none'; bg: string; fg: string }[] = [
-  { key: 'half', label: 'Half 21K', kind: 'band', bg: '#DEFF4C', fg: '#111111' },
-  { key: 'speed', label: 'Speed', kind: 'border', bg: '#111111', fg: '#DEFF4C' },
-  { key: 'move', label: 'Nike Move', kind: 'white', bg: '#FFFFFF', fg: '#111111' },
-  { key: 'none', label: 'No frame', kind: 'none', bg: '', fg: '' },
-];
-
 /** J6 games: key (= the guest's T6 routes), name, icon, type, Thai type, result, better. */
 export const J_GAMES = [
   { key: 'tap', name: 'Tap challenge', icon: 'bolt', type: 'Speed', th: 'ความเร็ว', res: 'Taps in 10 s', better: 'Higher' },
@@ -37,10 +29,5 @@ export const J_GAMES = [
   { key: 'memory', name: 'Memory', icon: 'quiz', type: 'Memory', th: 'ความจำ', res: 'Time to match all', better: 'Lower' },
   { key: 'spin', name: 'Spin wheel', icon: 'game', type: 'Fun', th: 'เล่นสนุก', res: 'No score', better: '—' },
 ];
-
-/** Booths & Media sub-tabs (B5, D2, B6, B7). */
-export function boothTabs(a: (p?: string) => string): [string, string][] {
-  return [['Media gallery', a('/reports/media')], ['Live Gallery', a('/booths/live-gallery')], ['Play Booth staff', a('/booths/play-staff')]];
-}
 
 export type LgState = 'waiting' | 'approved' | 'hidden' | 'withdrawn';

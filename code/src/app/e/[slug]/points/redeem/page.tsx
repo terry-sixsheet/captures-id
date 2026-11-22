@@ -3,7 +3,7 @@
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { BackHeader, Btn, H1, Icon, Main, Note, Phone, Row, ev } from '@/components/guest/ui';
-import { COUPON_EXTRA, COUPON_VALID_EN, COUPON_VALID_TH } from '@/data/stage-screens';
+import { COUPON_EXTRA } from '@/data/stage-screens';
 import { redemptionsOf, useCoupons } from '@/data/coupons';
 import { useDemo } from '@/lib/demo';
 import { useLang } from '@/lib/i18n';
@@ -61,16 +61,15 @@ function Redeem() {
         </section>
         <section style={sx('background: var(--surface); border-radius: 24px; padding: 8px 16px; display: flex; flex-direction: column')}>
           <Row first k={t('ใช้แต้ม')} v={t(`${c.cost} แต้ม`, `${c.cost} points`)} />
-          <Row k={t('แต้มคงเหลือหลังแลก')} v={after >= 0 ? t(`${after} แต้ม`, `${after} points`) : '—'} />
-          <Row k={t('ใช้ได้ถึง')} v={lang === 'en' ? COUPON_VALID_EN : COUPON_VALID_TH} />
+          {!limitHit && <Row k={t('แต้มคงเหลือหลังแลก')} v={after >= 0 ? t(`${after} แต้ม`, `${after} points`) : '—'} />}
           <Row k={t('จำกัด')} v={extra ? t(extra.limitTh, extra.limitEn) : t(`${c.perPerson} โค้ดต่อคน · เหลือ ${c.left}`, `${c.perPerson} per person · ${c.left} left`)} />
         </section>
-        {soldOut ? (
+        {limitHit ? ( /* QA 20 Nov: "already redeemed" comes first — it used to say "not enough points" */
+          <Note icon="warn" color="var(--warn-fg)">{t('คุณแลกคูปองนี้ครบจำนวนแล้ว', 'You have already redeemed this coupon')}</Note>
+        ) : soldOut ? (
           <Note icon="warn" color="var(--warn-fg)">{t('คูปองนี้หมดแล้ว', 'This coupon is gone')}</Note>
         ) : after < 0 ? (
           <Note icon="warn" color="var(--warn-fg)">{t(`แต้มไม่พอ — มี ${balance} แต้ม ขาดอีก ${-after} แต้ม`, `Not enough points — you have ${balance}, ${-after} more to go`)}</Note>
-        ) : limitHit ? (
-          <Note icon="warn" color="var(--warn-fg)">{t('คุณแลกคูปองนี้ครบจำนวนแล้ว', 'You have already redeemed this coupon')}</Note>
         ) : (
           <Note>{t('แลกแล้วได้โค้ด 1 ชุด ใช้ได้ครั้งเดียว · แลกแล้วคืนแต้มไม่ได้')}</Note>
         )}
@@ -78,9 +77,9 @@ function Redeem() {
           {limitHit && mine.length ? (
             <Btn href={ev(`/points/code?code=${encodeURIComponent(mine[mine.length - 1].code)}`, slug)}>{t('ดูโค้ดของฉัน', 'See my code')}</Btn>
           ) : (
-            <Btn onClick={confirm} icon="check" disabled={!canRedeem || busy}>{canRedeem ? t(`แลก ${c.cost} แต้ม`, `Redeem ${c.cost} points`) : t(`ขาดอีก ${Math.max(0, -after)} แต้ม`, `${Math.max(0, -after)} more points to go`)}</Btn>
+            <Btn onClick={confirm} icon="check" disabled={!canRedeem || busy}>{canRedeem ? t(`แลก ${c.cost} แต้ม`, `Redeem ${c.cost} points`) : soldOut ? t('หมดแล้ว', 'Gone') : t(`ขาดอีก ${Math.max(0, -after)} แต้ม`, `${Math.max(0, -after)} more points to go`)}</Btn>
           )}
-          <Btn href={back} kind="secondary">{t('ยังไม่แลก')}</Btn>
+          <Btn href={back} kind="secondary">{t('กลับ', 'Back')}</Btn>
         </div>
       </Main>
     </Phone>

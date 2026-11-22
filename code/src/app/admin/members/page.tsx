@@ -30,7 +30,7 @@ export default function Members() {
   const aside = m ? (
     <>
       <Section title={m.nick} sub={`${m.cid} · since ${m.since}`}>
-        {([['Nickname', m.nick], ['Phone', phone ?? m.phone], ['Email', m.email || 'Not given'], ['Birth year', m.birthYear || 'Not given'], ['Gender', m.gender || 'Not given']] as const).map(([k, v]) => (
+        {([['Nickname', m.nick], ['Phone', phone ?? m.phone], ['Email', m.email || 'Not given'], ['Birth year', m.birthYear || 'Not given'], ['Gender', ({ 'หญิง': 'Female', 'ชาย': 'Male', 'ไม่ระบุ': 'Prefer not to say' } as Record<string, string>)[m.gender] ?? (m.gender || 'Not given')]] as const).map(([k, v]) => (
           <Setting key={k} label={k}><span style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{v}</span></Setting>
         ))}
         <Btn icon="eye" onClick={reveal}>{phone ? 'Hide number' : 'Show full phone (logged)'}</Btn>

@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
-import type { EventCreate } from '@/lib/actions';
 import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock } from '@/components/admin/ui';
 
 const WIZ = ['Basics', 'Look', 'Review & publish'];
@@ -98,7 +97,7 @@ export default function CreateEvent() {
             <H2>Review & publish</H2>
             {([['Basics', `${f.name.trim()} · ${f.dateEn}${f.placeEn ? ` · ${f.placeEn}` : ''}`, basicsOk ? 'Done' : 'Missing', basicsOk ? 'ok' : 'warn'],
               ['Pass', `${f.passName || 'Pass'} · #${prefix || 'XXX'}-·····`, 'Done', 'ok'], ['Look', LOOKS.find((l) => l.key === lookKey)!.name, 'Done', 'ok'],
-              ['Stages', 'Every stage that is live on the platform is on', 'Default', 'ok'], ['Points & coupons', 'Off until you add earn rules (W1)', 'Off', 'warn']] as [string, string, string, 'ok' | 'warn'][]).map(([a, b, c, k]) => (
+              ['Stages', 'Every stage that is live on the platform is on', 'Default', 'ok'], ['Points & coupons', 'Off until you add earn rules in Points & coupons', 'Off', 'warn']] as [string, string, string, 'ok' | 'warn'][]).map(([a, b, c, k]) => (
               <Setting key={a} label={a} sub={b}><Chip kind={k}>{c}</Chip></Setting>
             ))}
             {err && <span style={{ fontSize: 13, color: '#9B3B2F' }}>{err}</span>}

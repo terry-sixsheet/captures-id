@@ -105,8 +105,6 @@ export const COUPON_EXTRA: Record<string, { descTh: string; descEn: string; limi
   drink: { descTh: 'แสดงโค้ดให้ทีมงานที่ Register Booth เพื่อรับเครื่องดื่ม', descEn: 'Show the code to staff at the Register Booth to collect your drink', limitTh: 'แลกได้หลายครั้ง · ของมีจำนวนจำกัด', limitEn: 'Redeem more than once · While stocks last', perPerson: 99 },
   tee: { descTh: 'แสดงโค้ดให้ทีมงานที่ Register Booth เพื่อรับเสื้อ เลือกไซซ์ได้ที่บูธ', descEn: 'Show the code to staff at the Register Booth to collect your tee — pick your size there', limitTh: '1 โค้ดต่อคน · ของมีจำนวนจำกัด', limitEn: '1 code per person · While stocks last', perPerson: 1 },
 };
-export const COUPON_VALID_TH = '30 พ.ย. 2569';
-export const COUPON_VALID_EN = '30 Nov 2026';
 
 /** Current time as HH:MM (24 h). */
 export function clock(withSeconds = false) {

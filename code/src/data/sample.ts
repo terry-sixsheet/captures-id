@@ -87,12 +87,4 @@ export const GAMES = [
   { key: 'spin', route: 'spin', icon: 'refresh', name: 'Spin wheel', typeTh: 'เล่นสนุก', typeEn: 'Just for fun', result: '—' },
 ];
 
-export const BOOTHS = [
-  { id: 'K1', name: 'K1 LED portal', stage: '01 Attract', status: 'Online' },
-  { id: 'B-06', name: 'B-06 Play Booth', stage: '03 Play', status: 'Online' },
-  { id: 'B-04', name: 'B-04 Captures booth', stage: '04 Capture', status: 'Online' },
-  { id: 'K4', name: 'K4 Game Booth', stage: '05 Game', status: 'Online' },
-  { id: 'B-07', name: 'B-07 Register kiosk', stage: 'Not assigned', status: 'Spare' },
-];
-
 /** Make a coupon code like NMV20-7K2M-Q9 (mock — the real one comes from the brand list or the server). */

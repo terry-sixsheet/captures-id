@@ -31,7 +31,8 @@ export default function DeleteId() {
   const names = Object.keys(demo.joined).map((s) => eventBySlug(s).name).join(', ');
   const eventsLine = names === 'Nike Move Bangkok, Kinetic Night Run'
     ? t('ออกจากทุกงาน: Nike Move Bangkok, Kinetic Night Run — บัตร รูป และผลการเล่นถูกลบ')
-    : t(`ออกจากทุกงาน: ${names || '—'} — บัตร รูป และผลการเล่นถูกลบ`, `Leaves every event: ${names || '—'} — passes, photos and results are deleted`);
+    : names ? t(`ออกจากทุกงาน: ${names} — บัตร รูป และผลการเล่นถูกลบ`, `Leaves every event: ${names} — passes, photos and results are deleted`)
+    : t('ยังไม่ได้เข้าร่วมงานใด — ลบแค่ CAPTURES ID', 'You have not joined any event — only your CAPTURES ID is deleted');
   const masked = maskPhone(demo.member.phone);
 
   const sendCode = async () => {

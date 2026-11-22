@@ -22,10 +22,10 @@ export const MAX_RESULTS = 8;
 export const SAMPLE_MISSIONS: Record<string, Omit<MissionInput, 'id'>[]> = {
   'nike-move-bkk': [
     { nameTh: 'Speed Dash 20 เมตร', nameEn: 'Speed Dash 20 m', howTh: 'วิ่งสปรินต์ 20 เมตร จับเวลาด้วยเซนเซอร์ เล่นได้คนละ 1 รอบ', howEn: 'Sprint 20 metres, timed by sensors. One run each.',
-      whereTh: 'โซน A · ข้างเวที', whereEn: 'Zone A · next to the stage', image: '', on: true,
+      whereTh: 'โซน A · ข้างเวที', whereEn: 'Zone A · next to the stage', image: '/missions/speed-dash.svg', on: true,
       results: [{ id: '', labelTh: 'ต่ำกว่า 4 วินาที', labelEn: 'Under 4 seconds', points: 50 }, { id: '', labelTh: '4–6 วินาที', labelEn: '4–6 seconds', points: 30 }, { id: '', labelTh: 'ร่วมสนุก', labelEn: 'Took part', points: 10 }] },
     { nameTh: 'Penalty Kick', nameEn: 'Penalty Kick', howTh: 'ยิงจุดโทษ 3 ลูก นับลูกที่เข้าประตู', howEn: 'Take 3 penalties — count the goals.',
-      whereTh: 'โซน C · สนามหญ้าเทียม', whereEn: 'Zone C · the turf pitch', image: '', on: true,
+      whereTh: 'โซน C · สนามหญ้าเทียม', whereEn: 'Zone C · the turf pitch', image: '/missions/penalty-kick.svg', on: true,
       results: [{ id: '', labelTh: 'เข้า 3 ลูก', labelEn: '3 goals', points: 40 }, { id: '', labelTh: 'เข้า 1–2 ลูก', labelEn: '1–2 goals', points: 20 }, { id: '', labelTh: 'ร่วมสนุก', labelEn: 'Took part', points: 10 }] },
   ],
 };

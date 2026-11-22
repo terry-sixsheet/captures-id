@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { sx } from '@/lib/sx';
 import { useDemo } from '@/lib/demo';
 import { AdminShell, BORDER, Btn, Icon, INK, LINE, MUTED, TitleBlock } from '@/components/admin/ui';
-import { useAe, type LgState } from '@/data/admin-journey';
+import type { LgState } from '@/data/admin-journey';
 
 type Filter = 'all' | LgState;
 type Item = { id: string; name: string; time: string; kind: 'booth' | 'upload' | 'ai'; source: string; band?: string; photo: number; state: LgState; consentVersion: string; hiddenNote?: string };
@@ -14,7 +14,6 @@ const MEDIA = { booth: '#F2F8D9', upload: '#3D3D44', ai: '#2F3550' };
 const TAG = { booth: ['Booth', '#FFFFFF', INK], upload: ['Upload', '#FFF1D6', '#9A5B00'], ai: ['AI', '#E3EAFF', '#1F4FD6'] } as const;
 
 export default function LiveGallery() {
-  const a = useAe();
   const { slug } = useParams<{ slug: string }>();
   const { act } = useDemo();
   const [items, setItems] = useState<Item[] | null>(null);

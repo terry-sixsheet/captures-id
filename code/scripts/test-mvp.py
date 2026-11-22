@@ -311,6 +311,13 @@ with sync_playwright() as p:
     qr = '|'.join(['CAPID1', bq['boothEventId'], bq['customerId'], bq['sessionId'], 'speed'])
     cl = staff.get(f'/api/admin/booth-cloud?event={NIKE}').json()
     check(cl['ok'] and cl['boothEventId'] == SAMPLE_ID and cl['mode'] == 'mock' and cl['open'] >= 1, f'Capture setup: the link status shows the ID and {cl.get("open")} open session(s)')
+    ce = cl.get('cloudEvent') or {}
+    check(ce.get('name') == 'NIKE MOVE BKK · 24 OCT' and len(ce.get('frames', [])) == 3 and [k['code'] for k in ce.get('kiosks', [])] == ['SX-0012', 'SX-0013'], 'Capture setup: the (pretend) Captures Booth answers with the event name, 3 frames and its kiosks')
+    me = guest.get(f'/api/mock-booth-cloud/v1/events/{SAMPLE_ID}')
+    ms = guest.get(f'/api/mock-booth-cloud/v1/sessions/{bq["sessionId"]}?event={SAMPLE_ID}')
+    check(me.status == 200 and me.json()['kiosks'][0] == {'code': 'SX-0012', 'online': True} and guest.get('/api/mock-booth-cloud/v1/events/nope').status == 404
+          and ms.status == 200 and ms.json() == {'status': 'waiting'} and guest.get(f'/api/mock-booth-cloud/v1/sessions/{bq["sessionId"]}?event=other').status == 404,
+          'Pretend Captures Booth API (draft partner paths): event with frames + kiosks, session waiting; unknown ones 404')
     check(guest.get(f'/api/admin/booth-cloud?event={NIKE}').status in (401, 403) and team.get(f'/api/admin/booth-cloud?event={NIKE}').json()['ok'], 'Capture setup status: the Nike team can see it, a guest cannot')
     j0 = st['journey'][NIKE]
     save_id = lambda who, v, slug=NIKE: act(who, type='admin.journey.save', slug=slug, journey={'stagesOff': j0.get('stagesOff'), 'captureOff': j0.get('captureOff'), 'boothEvent': v, 'frames': None})
@@ -325,7 +332,7 @@ with sync_playwright() as p:
     st = guest.get('/api/state').json()
     want = rule['points'] if (not rule['cap'] or n0 < rule['cap']) else 0
     last = st['extra'][f'shots:{NIKE}'][-1]
-    check(len(st['extra'][f'shots:{NIKE}']) == shots0 + 1 and last['booth'] == 'SX-MOCK' and last['frame'] == 'speed' and len(last['media']) == 4, 'Pulled by session ID: the round shows in the guest’s photos (booth, frame, 4 files)')
+    check(len(st['extra'][f'shots:{NIKE}']) == shots0 + 1 and last['booth'] == 'SX-0012' and last['frame'] == 'speed' and len(last['media']) == 4, 'Pulled by session ID: the round shows in the guest’s photos (booth, frame, 4 files)')
     check(st['points'][NIKE] == pts0 + want, f'Points from the Captures rule, once ({pts0} → {st["points"][NIKE]}, +{want})')
     bq2 = st['extra'][f'boothQr:{NIKE}']
     check(bq2['sessionId'] != bq['sessionId'] and bq2['customerId'] == bq['customerId'], 'Next round: a new session ID in the QR, same customer ID')
@@ -338,10 +345,84 @@ with sync_playwright() as p:
     # a real Captures Booth ID (any ID, e.g. a UUID), then unlink, then back to the sample
     UUID = '6f1c2a9e-1111-4c2b-9e1d-3a7b5c9d0e12'
     check(save_id(staff, UUID)['ok'] and guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}']['boothEventId'] == UUID, 'Typing a new ID (a UUID): the guest’s QR carries it right away')
+    c2 = staff.get(f'/api/admin/booth-cloud?event={NIKE}').json()
+    check(c2['boothEventId'] == UUID and c2['cloudEvent'] is None and c2['lookupError'] is None, 'An ID the Captures Booth does not know: saved, and Capture setup says it was not found there')
+    DEMO_UUID = 'a3f5c2d1-7b4e-4c9a-9e21-5d8f0b6c1a42'
+    c3 = save_id(staff, DEMO_UUID)['ok'] and staff.get(f'/api/admin/booth-cloud?event={NIKE}').json()
+    gs = guest.get('/api/state').json()
+    check(c3 and (c3['cloudEvent'] or {}).get('name') == 'CAPTURES POP-UP · SIAM PARAGON' and gs['extra'][f'boothQr:{NIKE}']['boothEventId'] == DEMO_UUID, 'The demo UUID is found: its name and frames come back, the guest QR carries it')
     check(save_id(staff, None)['ok'] and guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}'] is None, 'Unlink: no Captures Booth QR (the old booth QR again)')
     check(save_id(staff, SAMPLE_ID)['ok'] and guest.get('/api/state').json()['extra'][f'boothQr:{NIKE}']['boothEventId'] == SAMPLE_ID, 'Linked back to the sample ID')
     log = staff.get(f'/api/admin/events?event={NIKE}').json()['log']
     check(any('Captures Booth event ID' in l['what'] for l in log), 'The change log records the Captures Booth event ID')
+
+    # ---- 20 Nov 2026: fixes from the QA pass
+    print('A11 · QA fixes')
+    r = act(staff, type='admin.event.save', slug=NIKE, patch={'retentionUntil': '24/01/2027'})
+    check(not r['ok'] and 'YYYY-MM-DD' in r['error'], 'Event settings: a wrong delete date says to use YYYY-MM-DD')
+    check(act(staff, type='admin.event.save', slug=NIKE, patch={'name': '  '})['error'] == 'Event name cannot be empty', 'Event settings: an empty name gets a readable message')
+    st = guest.get('/api/state').json()
+    r = act(guest, type='auth.request', phone=st['member']['phone'], purpose='change_phone')
+    check(not r['ok'] and r['error'] == 'taken', 'Change number: a number that already has a CAPTURES ID is refused before any code is sent')
+    rep = staff.get(f'/api/admin/reports?event={NIKE}').json()
+    want = sum(c['stock'] - c['left'] for c in st['coupons'][NIKE])
+    check(rep['coupons']['issued'] == want, f'Coupons: Reports and the Coupons page count the same ({rep["coupons"]["issued"]} = stock − left {want})')
+    check('CAPTURES staff only' in team.get('/admin/project').text() and 'CAPTURES staff only' not in staff.get('/admin/project').text(),
+          'Project overview: CAPTURES staff only (an event team gets a short page)')
+
+    # ---- 21 Nov 2026 (Krit): Coupon check back, claim by phone made real, stock back on delete, sign-up survives a reload, Thai questions
+    print('A12 · Coupon check, claim by phone, stock, sign-up reload')
+    rd = staff.get(f'/api/admin/redemptions?event={NIKE}').json()
+    check(rd['ok'] and guest.get(f'/api/admin/redemptions?event={NIKE}').status in (401, 403) and team.get(f'/api/admin/redemptions?event={NIKE}').json()['ok'], 'Coupon check: staff and the Nike team can open it, a guest cannot')
+    # a fresh guest redeems, staff mark it used, the guest sees "used"
+    cp = '06' + str(int(time.time()))[-8:]
+    cg = p.request.new_context(base_url=BASE)
+    act(cg, type='auth.request', phone=cp); act(cg, type='auth.verify', phone=cp, code=CODE)
+    check(cg.get('/api/state').json()['extra'].get('signUpPhone', '').replace('-', '') == cp, 'Sign-up: after the SMS code, a reload still knows the verified number (back to "create your CAPTURES ID")')
+    act(cg, type='member.create', nickname='CouponQA')
+    act(cg, type='event.join', slug=NIKE, answers={'distance': '10k', 'freq': '3-4', 'interests': []}, share=True, marketing=False)
+    cheap = min((c for c in cg.get('/api/state').json()['coupons'][NIKE] if c['on'] and c['left'] > 0), key=lambda c: c['cost'])
+    sid = f'qa-cp-{cp}'
+    cg.post('/api/booth/identify', data={'boothCode': 'B-09', 'event': NIKE, 'sessionId': sid, 'token': cg.get('/api/state').json()['joined'][NIKE]['passToken']})
+    cg.post(f'/api/booth/session/{sid}/media', data={'kind': 'photo', 'index': 1}); cg.post(f'/api/booth/session/{sid}/done')
+    for k in (2, 3):  # enough points for the cheapest coupon
+        cg.post('/api/booth/identify', data={'boothCode': 'B-09', 'event': NIKE, 'sessionId': f'{sid}-{k}', 'token': cg.get('/api/state').json()['joined'][NIKE]['passToken']})
+        cg.post(f'/api/booth/session/{sid}-{k}/media', data={'kind': 'photo', 'index': 1}); cg.post(f'/api/booth/session/{sid}-{k}/done')
+    pts = cg.get('/api/state').json()['points'][NIKE]
+    if pts >= cheap['cost']:
+        left0 = cheap['left']
+        rr = act(cg, type='coupon.redeem', slug=NIKE, couponId=cheap['id'])
+        st = cg.get('/api/state').json()
+        left1 = next(c for c in st['coupons'][NIKE] if c['id'] == cheap['id'])['left']
+        check(rr['ok'] and left1 == left0 - 1 and any(r_['code'] == rr['code'] for r_ in staff.get(f'/api/admin/redemptions?event={NIKE}').json()['rows']), f'Coupon check lists the new code ({rr.get("code")}); stock {left0} → {left1}')
+        check(act(staff, type='code.used', code=rr['code'].lower())['ok'] and next(r_ for r_ in cg.get('/api/state').json()['redemptions'] if r_['code'] == rr['code'])['used'], 'Mark as used: the guest sees "used" right away')
+        rr2 = act(cg, type='coupon.redeem', slug=NIKE, couponId=cheap['id']) if cheap['perPerson'] > 1 else {'ok': False}
+        mid_left = next(c for c in cg.get('/api/state').json()['coupons'][NIKE] if c['id'] == cheap['id'])['left']
+        mem = next(m for m in staff.get('/api/admin/members').json()['rows'] if m['nick'] == 'CouponQA')
+        act(staff, type='admin.member.delete', id=mem['id'], confirm=mem['cid'])
+        left2 = next(c for c in guest.get('/api/state').json()['coupons'][NIKE] if c['id'] == cheap['id'])['left']
+        check(left2 == left1 and (not rr2.get('ok') or mid_left == left1 - 1), f'Guest deleted: the used code stays out of stock, the unused one comes back ({mid_left} → {left2})')
+    else:
+        check(False, f'CouponQA has {pts} points — not enough for the cheapest coupon ({cheap["cost"]})')
+    # claim by phone: a new number typed at the booth → SMS code → short sign-up → photos + points
+    hp = '07' + str(int(time.time()))[-8:]
+    hs = f'qa-held-{hp}'
+    guest.post('/api/booth/identify', data={'boothCode': 'B-04', 'event': NIKE, 'sessionId': hs, 'phone': hp})
+    guest.post(f'/api/booth/session/{hs}/media', data={'kind': 'photo', 'index': 1}); guest.post(f'/api/booth/session/{hs}/media', data={'kind': 'gif', 'index': 1}); guest.post(f'/api/booth/session/{hs}/done')
+    hc = p.request.new_context(base_url=BASE)
+    act(hc, type='auth.request', phone=hp, purpose='claim')
+    rv = act(hc, type='claim.verify', phone=hp, code=CODE)
+    check(rv['ok'] and rv['exists'] is False and [w['slug'] for w in rv['waiting']] == [NIKE], 'Claim by phone: the code is right, no CAPTURES ID yet → it says which event holds photos')
+    rc = act(hc, type='claim.create', nickname='ClaimQA', share=True, marketing=False)
+    got = (rc.get('claimed') or [{}])[0]
+    check(rc['ok'] and got.get('slug') == NIKE and got.get('sessions') == 1 and got.get('files') == 2 and got.get('points', 0) > 0 and hc.get('/api/state').json()['signedIn'], f'Claim: CAPTURES ID made, 1 round with 2 files and +{got.get("points")} points came in')
+    act(hc, type='auth.request', phone=hp, purpose='claim')
+    again = act(hc, type='claim.verify', phone=hp, code=CODE)
+    check(again['ok'] and again['exists'] and again['claimed'] == [] and again['already'], 'Claim again: nothing waiting any more, no points twice')
+    m2 = next(m for m in staff.get('/api/admin/members').json()['rows'] if m['nick'] == 'ClaimQA')
+    act(staff, type='admin.member.delete', id=m2['id'], confirm=m2['cid'])
+    fq = {q['id']: q for q in guest.get('/api/state').json()['journey'][NIKE]['form']}
+    check(fq['distance']['th'] != fq['distance']['en'] and fq['interests']['th'] != fq['interests']['en'], 'Nike questions: Thai and English text both there')
 
     b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')
@@ -349,6 +430,12 @@ with sync_playwright() as p:
     pg.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in guest.storage_state()['cookies']])
     pg.goto(BASE + E + '/pass', wait_until='networkidle'); pg.wait_for_timeout(400)
     bar = pg.locator('nav.tabbar')
+    hb = [pg.get_by_test_id('hub-back').count()]
+    for path in ['/missions', '/captures', '/profile']:
+        pg.goto(BASE + E + path, wait_until='networkidle'); pg.wait_for_timeout(200); hb.append(pg.get_by_test_id('hub-back').count())
+    pg.get_by_test_id('hub-back').click(); pg.wait_for_url('**/id'); pg.wait_for_timeout(200)
+    check(hb == [0, 0, 0, 1] and pg.url.endswith('/id'), 'Back to the events hub: only a quiet link at the bottom of Profile (not on Pass, Missions or Captures booth)')
+    pg.goto(BASE + E + '/pass', wait_until='networkidle'); pg.wait_for_timeout(300)
     check(bar.get_by_role('link', name='Quest').count() == 0 and bar.get_by_role('link', name='Captures booth').count() == 1, 'Bottom menu: Pass · Captures booth · Profile, no Quest')
     check(pg.locator(f'a[href="{E}/captures"]').filter(has_text='Captures booth').count() >= 1 and pg.locator(f'a[href="{E}/play"]').count() == 0, 'Pass: the next step is the Captures booth, not Play')
     for path in ['/play', '/play/quiz', '/games', '/games/tap', '/games/results']:
@@ -356,7 +443,17 @@ with sync_playwright() as p:
         check(pg.url.endswith(E + '/pass'), f'{path} is not there in the MVP (lands on the pass)')
     pg.goto(BASE + E + '/captures', wait_until='networkidle'); pg.wait_for_timeout(400)
     t = pg.locator('main').inner_text()
-    check('ถ่ายแล้ว' in t and 'วิดีโอ 0:06' not in t and 'Live Gallery' not in t, 'Captures booth: photos only, no AI video or Live Gallery')
+    check('รอบที่ 1' in t and 'วิดีโอ 0:06' not in t and 'Live Gallery' not in t, 'Captures booth: photos only, no AI video or Live Gallery')
+    rule04 = next(r for r in guest.get('/api/state').json()['pointRules'][NIKE] if r['stage'] == '04')
+    check(f"ถ่าย 1 รอบ ได้ +{rule04['points']} แต้ม" in t and f"ได้ +{rule04['points']} แต้ม" in t.split('รูปของฉัน')[-1] and 'แลกคูปอง' not in t and pg.get_by_test_id('points-card').count() == 0,
+          f"Captures booth: says each round = +{rule04['points']} points (from the config) and the points per round; no points total here")
+    pg.goto(BASE + E + '/missions', wait_until='networkidle'); pg.wait_for_timeout(300)
+    bal = guest.get('/api/state').json()['points'][NIKE]
+    check(pg.get_by_test_id('points-card').count() == 1 and f'{bal} แต้ม' in pg.get_by_test_id('points-card').inner_text() and 'แลกคูปอง' in pg.get_by_test_id('points-card').inner_text(), f'Missions: the event points ({bal}) and "Redeem coupon" on top')
+    pg.goto(BASE + E + '/profile', wait_until='networkidle'); pg.wait_for_timeout(300)
+    check(pg.get_by_test_id('points-card').count() == 0 and 'แลกคูปอง' not in pg.locator('main').inner_text(), 'Profile: no points or redeem card any more')
+    pg.goto(BASE + E + '/captures', wait_until='networkidle'); pg.wait_for_timeout(300)
+    t = pg.locator('main').inner_text()
     # booth tab (13 Nov 2026): the booth event's name on top; no QR until a frame is picked; then a real QR with the pass token + frame
     pg.request.post(BASE + '/api/act', data={'type': 'pref.set', 'slug': NIKE, 'key': 'frame', 'value': ''})
     pg.goto(BASE + E + '/captures', wait_until='networkidle'); pg.wait_for_timeout(500)
@@ -372,7 +469,12 @@ with sync_playwright() as p:
     pg.goto(BASE + E + '/points', wait_until='networkidle'); pg.wait_for_timeout(400)
     t = pg.locator('main').inner_text()
     how = t.split('ทำอะไรได้แต้ม')[-1]
+    check('ภารกิจ Play' in how and 'แลกได้ถึง' not in t, 'Points: Play missions are listed under how to earn; no made-up redeem-until date')
     check('ตู้ CAPTURES' in how and 'Play Booth' not in how and 'เล่นเกม' not in how and '05 Game' not in t and '03 Play' not in t, 'Points: earn only from the CAPTURES booth; Best has no Play or Game points in the MVP')
+    pg.goto(BASE + '/e/does-not-exist', wait_until='networkidle'); pg.wait_for_timeout(400)
+    check(pg.get_by_text('ไม่พบงานนี้').count() == 1 and pg.get_by_text('Nike').count() == 0, 'An unknown event link says "event not found" (it used to show Nike)')
+    pg.goto(BASE + E + '/quests', wait_until='networkidle')
+    check(pg.url.endswith(E + '/missions'), 'The old Quest page lands on Missions in the MVP')
     pg.goto(BASE + E + '/profile', wait_until='networkidle'); pg.wait_for_timeout(400)
     t = pg.locator('main').inner_text()
     check('ไปเล่นเกม' not in t and 'Play Booth' not in t, 'Profile: no Play or Game cards')
@@ -391,7 +493,7 @@ with sync_playwright() as p:
     check(pg.url.endswith('/booth/attract'), 'Game Booth big screen (K4) is not there (lands on Attract)')
 
     pg.goto(BASE + E + '/missions', wait_until='networkidle'); pg.wait_for_timeout(300)
-    check(pg.locator('nav.tabbar').get_by_role('link', name='ภารกิจ').count() == 1 and pg.get_by_text('Speed Dash 20 เมตร').count() == 1 and pg.get_by_text('Penalty Kick').count() >= 1, 'Mission tab: in the bottom menu, both missions listed')
+    check(pg.locator('nav.tabbar').get_by_role('link', name='ภารกิจ').count() == 1 and pg.get_by_text('Speed Dash 20 เมตร').count() >= 1 and pg.get_by_text('Penalty Kick').count() >= 1, 'Mission tab: in the bottom menu, both missions listed')
     pg.get_by_text('Penalty Kick').first.click(); pg.wait_for_url('**/missions/*'); pg.wait_for_timeout(300)
     check(pg.get_by_text('ผลลัพธ์และแต้ม').count() == 1 and pg.get_by_text('+40 แต้ม').count() == 1 and pg.get_by_text('รับผลแล้ว').count() == 1, 'Mission page: results and points; this guest result is shown')
     pg.goto(BASE + E + '/missions', wait_until='networkidle'); pg.get_by_text('Speed Dash 20 เมตร').first.click(); pg.wait_for_url('**/missions/*'); pg.wait_for_timeout(300)
@@ -405,11 +507,11 @@ with sync_playwright() as p:
     ad.goto(BASE + A, wait_until='networkidle'); ad.get_by_text('Coming soon · phase 2').first.wait_for(timeout=15000)
     side = ad.locator('nav[aria-label="Event workspace"]')
     soon = side.get_by_role('group', name='Coming soon')
-    check([side.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results', 'Coming soon')] == [1, 0, 1, 1], 'Sidebar by function: Set up · Results, then Coming soon (no Event day group in the MVP)')
+    check([side.get_by_role('group', name=g).count() for g in ('Set up', 'Event day', 'Results', 'Coming soon')] == [1, 1, 1, 1], 'Sidebar by function: Set up · Event day (Coupon check) · Results, then Coming soon')
     check(soon.inner_text().split('\n')[1:] == ['Play (offline)', 'Online game', 'Live Gallery', 'Play Booth staff'] and soon.get_by_role('link').count() == 0 and all(side.get_by_role('link', name=n, exact=True).count() == 0 for n in ['Play setup', 'Play Booth staff', 'Live Gallery', 'Game setup']),
           'Coming soon: Play, Online game, Live Gallery, Play Booth staff — greyed, not links')
-    check(side.get_by_role('link', name='Event settings & theme', exact=True).count() == 1 and side.get_by_role('link', name='Coupon check', exact=True).count() == 0 and side.get_by_role('link', name='Booth sessions', exact=True).count() == 0, 'Sidebar: the theme is in "Event settings & theme"; Booth sessions and Coupon check are gone')
-    check(ad.request.get(BASE + A + '/booths/sessions').status == 404 and ad.request.get(BASE + A + '/points/redemptions').status == 404, 'Booth sessions and Coupon check pages are removed')
+    check(side.get_by_role('link', name='Event settings & theme', exact=True).count() == 1 and side.get_by_role('link', name='Coupon check', exact=True).count() == 1 and side.get_by_role('link', name='Booth sessions', exact=True).count() == 0, 'Sidebar: the theme is in "Event settings & theme"; Coupon check is back (21 Nov), Booth sessions stays gone')
+    check(ad.request.get(BASE + A + '/booths/sessions').status == 404 and ad.request.get(BASE + A + '/points/redemptions').status == 200, 'Booth sessions stays removed; Coupon check opens')
     check(side.get_by_role('link', name='Capture setup', exact=True).count() == 1 and side.get_by_role('link', name='Points & coupons', exact=True).count() == 1, 'Sidebar: Captures and Points & coupons work')
     check(ad.locator('main').get_by_text('Coming soon · phase 2').count() == 2, 'Overview: Play and Game stages say "Coming soon"')
     check(ad.get_by_text('Points on · 1 earn rule', exact=True).count() == 1, 'Overview checklist counts only the Captures point rule')
@@ -452,23 +554,23 @@ with sync_playwright() as p:
     ph2 = '09' + str(int(time.time()) + 7)[-8:]
     g2 = b.new_page(viewport={'width': 390, 'height': 844})
     g2.goto(BASE + E + '/register', wait_until='networkidle')
-    g2.get_by_role('button', name='Let’s go').click()
+    g2.get_by_role('button', name='เริ่มเลย').click()
     g2.locator('input[type=tel]').fill(ph2)
     with g2.expect_response(lambda r: '/api/act' in r.url): g2.get_by_role('button', name='ส่งรหัส').click()
     g2.locator('input[autocomplete=one-time-code]').first.fill(CODE)
-    with g2.expect_response(lambda r: '/api/act' in r.url): g2.get_by_role('button', name='Next').click()
-    g2.get_by_text('Create your CAPTURES ID').wait_for(timeout=15000)
+    with g2.expect_response(lambda r: '/api/act' in r.url): g2.get_by_role('button', name='ถัดไป').click()
+    g2.get_by_text('สร้าง CAPTURES ID ของคุณ').wait_for(timeout=15000)
     g2.locator('input[autocomplete=nickname]').fill('AskUi'); g2.locator('input[type=checkbox]').first.check()
-    check(g2.get_by_role('button', name='Next').is_disabled() and 'งานนี้ขอ อีเมล ด้วย' in g2.locator('main').inner_text(), 'P2 (new guest): email is part of the sign-up when the event asks for it')
+    check(g2.get_by_role('button', name='ถัดไป').is_disabled() and 'งานนี้ขอ อีเมล ด้วย' in g2.locator('main').inner_text(), 'P2 (new guest): email is part of the sign-up when the event asks for it')
     g2.locator('input[type=email]').fill('askui@example.test')
-    check(g2.get_by_role('button', name='Next').is_enabled(), 'P2: with the email typed, the guest can go on')
+    check(g2.get_by_role('button', name='ถัดไป').is_enabled(), 'P2: with the email typed, the guest can go on')
     g2.close()
     # a member who already has a CAPTURES ID without an email: asked once, on the "welcome back" step
     old = p.request.new_context(base_url=BASE); ph3 = '09' + str(int(time.time()) + 13)[-8:]
     act(old, type='auth.request', phone=ph3); act(old, type='auth.verify', phone=ph3, code=CODE); act(old, type='member.create', nickname='OldMember')
     g3 = b.new_page(viewport={'width': 390, 'height': 844})
     g3.context.add_cookies([{'name': c['name'], 'value': c['value'], 'url': BASE} for c in old.storage_state()['cookies']])
-    g3.goto(BASE + E + '/register', wait_until='networkidle'); g3.get_by_role('button', name='Let’s go').click(); g3.get_by_role('button', name='Next').click()
+    g3.goto(BASE + E + '/register', wait_until='networkidle'); g3.get_by_role('button', name='เริ่มเลย').click(); g3.get_by_role('button', name='ถัดไป').click()
     g3.get_by_text('งานนี้ขอข้อมูลเพิ่ม').first.wait_for(timeout=15000)
     nxt = g3.get_by_role('button', name='ใช่ ข้อมูลถูกต้อง')
     check(nxt.is_disabled(), 'P2 (returning member): the missing email is asked before going on')

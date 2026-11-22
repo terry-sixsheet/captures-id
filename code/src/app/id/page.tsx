@@ -49,7 +49,8 @@ export default function EventsHub() {
   // Every event from the database, the same rules for all (13 Nov 2026 — no hand-made tiles for the sample events):
   // "my events" = joined; "open to join" = listed on the hub (public), live or open, not joined yet.
   const events: EventInfo[] = demo.events.length ? demo.events : [];
-  const mine = events.filter((e) => demo.joined[e.slug]);
+  const RANK: Record<string, number> = { live: 0, open: 1, draft: 2, ended: 3 }; // happening now first, ended last (QA, 20 Nov 2026)
+  const mine = events.filter((e) => demo.joined[e.slug]).sort((a, b) => (RANK[a.status] ?? 2) - (RANK[b.status] ?? 2));
   const open = events.filter((e) => e.public && (e.status === 'live' || e.status === 'open') && !demo.joined[e.slug]);
   const chip = (e: EventInfo) => e.status === 'live' ? { text: t('กำลังจัด · วันนี้'), bg: '#CEFF00', fg: '#111111', dot: true }
     : e.status === 'ended' ? { text: t('จบแล้ว'), bg: '#FFFFFF', fg: e.look.bg } : { text: t('เปิดลงทะเบียน'), bg: e.look.accent, fg: e.look.bg };

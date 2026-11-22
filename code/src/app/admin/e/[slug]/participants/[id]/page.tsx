@@ -25,7 +25,7 @@ const FIELD = 'height: 36px; border: 1px solid #E4E1DA; border-radius: 10px; bac
 
 /** 02 Register answers — staff can correct them (the guest can't); every correction is logged. */
 function AnswersBlock({ p, slug, onSaved }: { p: Detail; slug: string; onSaved: () => void }) {
-  const { demo, act } = useDemo();
+  const { act } = useDemo();
   const [edit, setEdit] = useState<Answers | null>(null);
   const [err, setErr] = useState('');
   const save = async () => {
@@ -49,7 +49,7 @@ function AnswersBlock({ p, slug, onSaved }: { p: Detail; slug: string; onSaved: 
             </select>
           )}
           {edit && q.type === 'multi' && (
-            <span style={sx('display: flex; flex-wrap: wrap; gap: 8px')}>
+            <span style={sx('display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 360px')}>
               {q.options.map((o) => {
                 const list = Array.isArray(edit[q.id]) ? (edit[q.id] as string[]) : [];
                 return <label key={o.key} style={sx('display: inline-flex; align-items: center; gap: 4px; font-size: 13px')}><input type="checkbox" checked={list.includes(o.key)} onChange={(e) => set(q.id, e.target.checked ? [...list, o.key] : list.filter((x) => x !== o.key))} />{o.en || o.th}</label>;
@@ -70,6 +70,7 @@ function AnswersBlock({ p, slug, onSaved }: { p: Detail; slug: string; onSaved: 
 }
 
 function Header({ p }: { p: Detail }) {
+  const { demo } = useDemo();
   return (
     <section style={sx('background: #FFFFFF; border-radius: 24px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center')}>
       <span style={sx('width: 56px; height: 56px; border-radius: 50%; background: #DEFF4C; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; flex: none')}>{p.nick[0]}</span>
@@ -81,7 +82,7 @@ function Header({ p }: { p: Detail }) {
         <div style={sx('display: flex; gap: 6px; flex-wrap: wrap')}>
           {p.group !== '—' && <Chip>{p.group} · zone {p.zone}</Chip>}{p.type !== '—' && <Chip kind="ink">{p.type}</Chip>}<Chip>{p.done} of {p.stages} stages</Chip>
           <Chip kind={p.marketing ? 'ok' : 'muted'}>Marketing: {p.marketing ? 'yes' : 'no'}</Chip>
-          {p.gallery !== '—' && <Chip kind={p.gallery === 'On screen' ? 'ok' : 'warn'}>Live Gallery: {p.gallery.toLowerCase()}</Chip>}
+          {demo.phase2 && p.gallery !== '—' && <Chip kind={p.gallery === 'On screen' ? 'ok' : 'warn'}>Live Gallery: {p.gallery.toLowerCase()}</Chip>}
           <Chip kind="muted">{p.points} points</Chip>
         </div>
       </div>
@@ -143,7 +144,7 @@ export default function Participant360() {
         </Section>
         <Section title="Consents">
           {p.platformConsent && <Setting label={`CAPTURES ID privacy ${p.platformConsent.version}`} sub={`Platform · accepted ${p.platformConsent.at}`}><Chip kind="ok">Given</Chip></Setting>}
-          {p.consents.map((c) => (
+          {p.consents.filter((c) => demo.phase2 || c.kind !== 'display').map((c) => ( /* Live Gallery display consent: phase 2 only */
             <Setting key={c.kind} label={`${CONSENT_LABEL[c.kind]} ${c.version}`} sub={c.at ? `${c.given ? 'Given' : 'Withdrawn'} ${c.at}${c.kind === 'brand_marketing' && c.given ? ' · SMS / LINE' : ''}` : 'Never asked'}>
               <Chip kind={c.given ? 'ok' : 'muted'}>{c.given ? 'Given' : c.at ? 'Withdrawn' : 'No'}</Chip>
             </Setting>
@@ -151,7 +152,7 @@ export default function Participant360() {
         </Section>
         <AnswersBlock p={p} slug={slug} onSaved={load} />
         <Section title="Profile (06)">
-          <Setting label="LINE follow" sub={p.line ? 'Followed' : 'Not yet'}><Chip kind={p.line ? 'ok' : 'muted'}>{p.line ? 'Yes' : 'No'}</Chip></Setting>
+          {demo.phase2 && <Setting label="LINE follow" sub={p.line ? 'Followed' : 'Not yet'}><Chip kind={p.line ? 'ok' : 'muted'}>{p.line ? 'Yes' : 'No'}</Chip></Setting>}
         </Section>
       </>}>
       <Header p={p} />

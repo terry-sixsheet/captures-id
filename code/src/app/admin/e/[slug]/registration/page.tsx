@@ -3,7 +3,7 @@
  * saved with admin.form.save — the guest form (P2), quick join (H5), Profile (P7), R4 and exports follow. Design: design/project/R1-FormBuilder.dc.html */
 import { useEffect, useState } from 'react';
 import { sx } from '@/lib/sx';
-import { AdminShell, ae, Btn, Chip, Icon, Note, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
+import { AdminShell, useLeaveGuard, Btn, Chip, Icon, Note, Section, Setting, Stats, TitleBlock, Toggle, ToggleRow } from '@/components/admin/ui';
 import { DISTANCES } from '@/data/event-screens';
 import { formOf, formProblem, PROFILE_FIELDS, profileAskOf, QUESTION_TYPES, type FormQuestion, type QuestionType } from '@/data/form';
 import { HeadRow, useSlug } from '@/app/admin/events/_kit';
@@ -60,7 +60,7 @@ function QuestionCard({ q, i, last, set, move, remove }: {
 export default function FormBuilder() {
   const slug = useSlug();
   const { demo, act } = useDemo();
-  const saved = formOf(demo.journey[slug], slug);
+  const saved = formOf(demo.journey[slug]);
   const [form, setForm] = useState<FormQuestion[]>(saved);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [r, setR] = useState<Reports | null>(null);
@@ -68,6 +68,7 @@ export default function FormBuilder() {
   useEffect(() => { setForm(JSON.parse(savedJson)); }, [savedJson]);
   useEffect(() => { fetch(`/api/admin/reports?event=${slug}`).then((x) => x.json()).then((x) => { if (x.ok) setR(x); }).catch(() => {}); }, [slug]);
   const dirty = JSON.stringify(form) !== savedJson;
+  useLeaveGuard(dirty);
   const problem = formProblem(form);
   const brand = demo.events.find((e) => e.slug === slug)?.brand ?? 'the brand';
 

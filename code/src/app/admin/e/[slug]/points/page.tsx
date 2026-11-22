@@ -2,7 +2,7 @@
 /** W1 — Points: rules for this event, read from and saved to PointRule (admin.pointRules.save); the guest's C1 and P6 read the same numbers. Design: design/project/W1-PointRules.dc.html */
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AdminShell, ae, Btn, Chip, Note, Section, Setting, SoftCard, Stats, Table, TitleBlock } from '@/components/admin/ui';
+import { AdminShell, ae, Btn, Chip, Note, Section, Stats, Table, TitleBlock } from '@/components/admin/ui';
 import { POINT_TABS } from '@/data/admin-points';
 import { eventBySlug } from '@/data/sample';
 import { useDemo, type PointRule } from '@/lib/demo';
@@ -47,7 +47,6 @@ export default function PointRules() {
     const res = await act({ type: 'admin.pointRules.save', slug, rules });
     if (res.ok) { setDraft({}); setMsg('Saved — guests see the new numbers on their points page (C1) right away.'); } else setMsg(`Could not save: ${res.error}`);
   };
-  const preview = EARN.map((e) => ({ ...e, points: num(val(e.stage).points), cap: num(val(e.stage).cap) || null }));
 
   return (
     <AdminShell crumbs={[['Points & coupons', ae('/points')], 'Point rules']} subtabs={POINT_TABS} currentTab={ae('/points')}
