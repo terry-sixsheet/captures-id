@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Action, ActionResult } from './actions';
 import { EMPTY, type DemoState } from './state';
 import { setEventsCache } from '@/data/sample';
+import { linkKeyFor } from './event-link';
 
 export { EMPTY };
 export type { Coupon, DemoState, Gender, PointEntry, PointRule, Redemption } from './state';
@@ -23,7 +24,12 @@ type Ctx = {
   reset: (fresh?: boolean) => Promise<void>;
 };
 /** ?event=<slug> when this page is an event's own page (/e/<slug>…), so a private event opened by its link is included in the state. */
-const pageEvent = () => { const m = typeof window !== 'undefined' ? window.location.pathname.match(/^\/e\/([a-z0-9-]+)/) : null; return m ? `?event=${m[1]}` : ''; };
+const pageEvent = () => {
+  const m = typeof window !== 'undefined' ? window.location.pathname.match(/^\/e\/([a-z0-9-]+)/) : null;
+  if (!m) return '';
+  const k = linkKeyFor(m[1]); // a private event: its secret key (from ?k= in the link, kept in this browser)
+  return `?event=${m[1]}${k ? `&k=${encodeURIComponent(k)}` : ''}`;
+};
 
 const DemoContext = createContext<Ctx>({ demo: EMPTY, ready: false, act: async () => ({ ok: false }), refresh: async () => {}, reset: async () => {} });
 

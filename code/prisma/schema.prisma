@@ -85,6 +85,7 @@ model Event {
   placeEn        String
   status         String // draft | open | live | ended
   isPublic       Boolean              @default(true)
+  linkKey        String? // private events (not listed on the hub) open only with ?k=<this> in the link — 8 random characters (Krit, 22 Nov 2026)
   look           Json // { bg, fg, accent, mark, word?, cover }
   passName       String               @default("Pass")
   passPrefix     String // NMV, KNR, TRH

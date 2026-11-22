@@ -183,8 +183,9 @@ with sync_playwright() as p:
     act(staff, type='admin.event.save', slug=NIKE, patch={'isPublic': False})
     anon = p.request.new_context(base_url=BASE)
     listed = [e['slug'] for e in anon.get('/api/state').json()['events']]
-    by_link = [e['slug'] for e in anon.get(f'/api/state?event={NIKE}').json()['events']]
-    check(NIKE not in listed and NIKE in by_link and NIKE in [e['slug'] for e in guest.get('/api/state').json()['events']], 'Private event: not listed to strangers; its link and its guests still open it')
+    nk = staff.get(f'/api/admin/events?event={NIKE}').json()['linkKey']
+    by_link = [e['slug'] for e in anon.get(f'/api/state?event={NIKE}&k={nk}').json()['events']]
+    check(NIKE not in listed and NIKE in by_link and NIKE in [e['slug'] for e in guest.get('/api/state').json()['events']], 'Private event: not listed to strangers; its secret link and its guests still open it')
     act(staff, type='admin.event.save', slug=NIKE, patch={'isPublic': True})
     # guest text never runs as a spreadsheet formula
     fp = '07' + str(int(time.time()))[-8:]
@@ -424,6 +425,32 @@ with sync_playwright() as p:
     fq = {q['id']: q for q in guest.get('/api/state').json()['journey'][NIKE]['form']}
     check(fq['distance']['th'] != fq['distance']['en'] and fq['interests']['th'] != fq['interests']['en'], 'Nike questions: Thai and English text both there')
 
+    # ---- 22 Nov 2026 (Krit): private events open only with their secret link
+    print('A13 · private event, secret link')
+    TR = 'trailhead-2026'
+    check(act(staff, type='admin.event.save', slug=TR, patch={'isPublic': False})['ok'], 'Event settings: Trailhead made private')
+    det = staff.get(f'/api/admin/events?event={TR}').json()
+    key = det.get('linkKey') or ''
+    anon = p.request.new_context(base_url=BASE)
+    seen = lambda q: TR in [e['slug'] for e in anon.get('/api/state' + q).json()['events']]
+    check(len(key) == 8 and not seen('') and not seen(f'?event={TR}') and not seen(f'?event={TR}&k=WRONGKEY') and seen(f'?event={TR}&k={key}'),
+          f'Private: not on the hub, the name alone or a wrong key opens nothing; the secret link opens it (key {key})')
+    check(f'/e/{TR}?k={key}' in staff.get(f'/api/admin/link-qr?event={TR}').json()['link'], 'The event QR and link carry the secret key')
+    lp = '05' + str(int(time.time()))[-8:]
+    lg = p.request.new_context(base_url=BASE)
+    act(lg, type='auth.request', phone=lp); act(lg, type='auth.verify', phone=lp, code=CODE); act(lg, type='member.create', nickname='LinkQA')
+    ans = {'interests': ['camp'], 'times': '1'}
+    j1 = act(lg, type='event.join', slug=TR, answers=ans, share=True, marketing=False)
+    j2 = act(lg, type='event.join', slug=TR, answers=ans, share=True, marketing=False, key=key)
+    check(not j1['ok'] and (j2['ok'] or j2.get('error') not in ('event',)), f'Joining needs the secret link ({j1.get("error")} → {j2.get("ok") or j2.get("error")})')
+    check(act(staff, type='admin.event.newLinkKey', slug=TR)['ok'], 'New secret link')
+    key2 = staff.get(f'/api/admin/events?event={TR}').json()['linkKey']
+    check(key2 != key and not seen(f'?event={TR}&k={key}') and seen(f'?event={TR}&k={key2}') and (not j2['ok'] or TR in [e['slug'] for e in lg.get('/api/state').json()['events']]),
+          'After a new link: the old one stops, the new one opens; a guest who joined still has the event')
+    lp_mem = next((m for m in staff.get('/api/admin/members').json()['rows'] if m['nick'] == 'LinkQA'), None)
+    if lp_mem: act(staff, type='admin.member.delete', id=lp_mem['id'], confirm=lp_mem['cid'])
+    private_key = key2
+
     b = thai_first(p.chromium.launch())
     print('B · guest screens (390×844)')
     pg = b.new_page(viewport={'width': 390, 'height': 844})
@@ -471,6 +498,16 @@ with sync_playwright() as p:
     how = t.split('ทำอะไรได้แต้ม')[-1]
     check('ภารกิจ Play' in how and 'แลกได้ถึง' not in t, 'Points: Play missions are listed under how to earn; no made-up redeem-until date')
     check('ตู้ CAPTURES' in how and 'Play Booth' not in how and 'เล่นเกม' not in how and '05 Game' not in t and '03 Play' not in t, 'Points: earn only from the CAPTURES booth; Best has no Play or Game points in the MVP')
+    sx_ = b.new_context(viewport={'width': 390, 'height': 844}); px = sx_.new_page()
+    px.goto(BASE + f'/e/{TR}', wait_until='networkidle'); px.wait_for_timeout(500)
+    blocked = px.get_by_text('ไม่พบงานนี้').count() == 1 or px.get_by_text('Event not found').count() == 1
+    px.goto(BASE + f'/e/{TR}?k={private_key}', wait_until='networkidle'); px.wait_for_timeout(500)
+    opened = px.get_by_text('ไม่พบงานนี้').count() == 0 and px.get_by_text('Event not found').count() == 0
+    px.goto(BASE + f'/e/{TR}/register', wait_until='networkidle'); px.wait_for_timeout(500)
+    remembered = px.get_by_text('ไม่พบงานนี้').count() == 0 and px.get_by_text('Event not found').count() == 0
+    check(blocked and opened and remembered, f'Private event in the browser: the name link says "not found"; the secret link opens it; its other pages keep working ({blocked}, {opened}, {remembered})')
+    sx_.close()
+    act(staff, type='admin.event.save', slug=TR, patch={'isPublic': True})
     pg.goto(BASE + '/e/does-not-exist', wait_until='networkidle'); pg.wait_for_timeout(400)
     check(pg.get_by_text('ไม่พบงานนี้').count() == 1 and pg.get_by_text('Nike').count() == 0, 'An unknown event link says "event not found" (it used to show Nike)')
     pg.goto(BASE + E + '/quests', wait_until='networkidle')

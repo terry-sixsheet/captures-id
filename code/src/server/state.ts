@@ -24,7 +24,7 @@ export const MAIN_EVENT = 'nike-move-bkk';
 
 type Prefs = Record<string, unknown>;
 
-export async function couponsByEvent(visible: (e: { slug: string; isPublic: boolean; status: string }) => boolean = () => true): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]>; journey: Record<string, JourneyConfig>; events: EventPublic[] }> {
+export async function couponsByEvent(visible: (e: { slug: string; isPublic: boolean; status: string; linkKey: string | null }) => boolean = () => true): Promise<{ coupons: Record<string, Coupon[]>; pointRules: Record<string, PointRule[]>; journey: Record<string, JourneyConfig>; events: EventPublic[] }> {
   const all = await db.event.findMany({ include: { coupons: { orderBy: { sortOrder: 'asc' }, include: { _count: { select: { codes: true } } } }, pointRules: { orderBy: { stage: 'asc' } } }, orderBy: { dateEn: 'asc' } });
   const coupons: Record<string, Coupon[]> = {};
   const pointRules: Record<string, PointRule[]> = {};
@@ -69,11 +69,11 @@ async function leaderboards(eventSlug: string, exceptMemberId: string | null) {
  * the event opened by its own link (`also`, not a draft), and every event a signed-in team member may open. Drafts and private events
  * are never listed to strangers.
  */
-export async function buildState(memberId: string | null, also = ''): Promise<DemoState> {
+export async function buildState(memberId: string | null, also = '', key = ''): Promise<DemoState> {
   const mineP = memberId ? await db.eventParticipation.findMany({ where: { memberId }, select: { id: true, event: { select: { slug: true } } } }) : [];
   const joinedSlugs = new Set(mineP.map((p) => p.event.slug));
   const staff = await currentStaff();
-  const { coupons, pointRules, journey, events } = await couponsByEvent((e) => (e.isPublic && e.status !== 'draft') || joinedSlugs.has(e.slug) || (e.slug === also && e.status !== 'draft') || (!!staff && canOpen(staff, e.slug)));
+  const { coupons, pointRules, journey, events } = await couponsByEvent((e) => (e.isPublic && e.status !== 'draft') || joinedSlugs.has(e.slug) || (e.slug === also && e.status !== 'draft' && (e.isPublic || !e.linkKey || e.linkKey === key)) || (!!staff && canOpen(staff, e.slug)));
   const lb = await leaderboards(MAIN_EVENT, memberId);
   // a deep copy: the builder below fills the nested objects in place, and EMPTY must stay empty for the next request
   const missions = await missionsFor(events.map((e) => e.slug), mineP.map((p) => p.id)); // Play missions of the events this browser may see

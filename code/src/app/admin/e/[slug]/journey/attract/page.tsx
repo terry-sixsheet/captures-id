@@ -44,12 +44,13 @@ export default function AttractSetup() {
   const [copied, setCopied] = useState(false);
   const [svg, setSvg] = useState('');
   const [origin, setOrigin] = useState('');
+  const [apiLink, setApiLink] = useState('');
   useEffect(() => { setOrigin(window.location.origin); }, []);
   useEffect(() => {
     // the real QR of the landing link (same encoder as the staff phone), drawn by the server
-    fetch(`/api/admin/link-qr?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) setSvg(r.svg); }).catch(() => {});
+    fetch(`/api/admin/link-qr?event=${slug}`).then((r) => r.json()).then((r) => { if (r.ok) { setSvg(r.svg); setApiLink(r.link); } }).catch(() => {});
   }, [slug]);
-  const link = `${origin || 'https://captures.id'}/e/${slug}`;
+  const link = apiLink || `${origin || 'https://captures.id'}/e/${slug}`; // the server's link: a private event's carries its secret key
   const copy = () => { try { void navigator.clipboard?.writeText(link); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); };
 
   return (

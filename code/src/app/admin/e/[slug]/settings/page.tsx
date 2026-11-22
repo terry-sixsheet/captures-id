@@ -8,6 +8,7 @@ import type { EventDetail } from '@/server/admin';
 import { AdminShell, Btn, Chip, Note, Section, Setting, TitleBlock, ToggleRow } from '@/components/admin/ui';
 import { COVERS, LOOKS } from '@/data/admin-events';
 import { Status, useSlug } from '@/app/admin/events/_kit';
+import { eventPath } from '@/lib/event-link';
 
 const STATUS_SUB: Record<string, string> = { draft: 'Nothing is public yet. Finish setup, then publish.', open: 'Registration is open; booths wait for the start time.', live: 'Registration and booths are open', ended: 'Booths stopped; guests keep their photos and profile page until the delete date' };
 
@@ -95,11 +96,16 @@ export default function EventSettings() {
       </Section>
       <Section title="Link & theme" num={3} sub="Where guests find the event, and its theme: colours, cover picture and brand word on its own pages (landing, pass, booth screens). CAPTURES ID pages keep the CAPTURES look.">
         <div style={sx('display: flex; flex-wrap: wrap; gap: 8px; align-items: center')}>
-          <span style={sx('flex: 1 1 220px; height: 42px; display: flex; align-items: center; padding: 0 12px; border-radius: 14px; background: #F5F4EF; font-size: 13px; font-variant-numeric: tabular-nums')}>captures.id/e/{slug}</span>
-          <Btn icon={copied ? 'check' : 'link'} onClick={() => { try { void navigator.clipboard?.writeText(`${window.location.origin}/e/${slug}`); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy link'}</Btn>
+          <span data-testid="event-link" style={sx('flex: 1 1 220px; min-height: 42px; display: flex; align-items: center; padding: 0 12px; border-radius: 14px; background: #F5F4EF; font-size: 13px; font-variant-numeric: tabular-nums; word-break: break-all')}>captures.id{eventPath(slug, ev.isPublic, ev.linkKey)}</span>
+          <Btn icon={copied ? 'check' : 'link'} onClick={() => { try { void navigator.clipboard?.writeText(`${window.location.origin}${eventPath(slug, ev.isPublic, ev.linkKey)}`); } catch { /* ignore */ } setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy link'}</Btn>
           <Btn href={`/api/admin/link-qr?event=${slug}&download=1`} icon="download">QR (SVG)</Btn>
         </div>
-        <ToggleRow label="List on the CAPTURES ID events hub" sub={ev.isPublic ? 'Public — anyone can find it' : 'Private — only the link or QR opens it'} on={ev.isPublic} onChange={(v) => save({ isPublic: v }, v ? 'Listed on the events hub —' : 'Private —')} />
+        <ToggleRow label="List on the CAPTURES ID events hub" sub={ev.isPublic ? 'Public — anyone can find it' : 'Private — only the secret link or its QR opens it; guessing the event name is not enough'} on={ev.isPublic} onChange={(v) => save({ isPublic: v }, v ? 'Listed on the events hub —' : 'Private, with a secret link —')} />
+        {!ev.isPublic && ev.linkKey && (
+          <Setting label="Secret link" sub="Share it only with the guests you invite. A new link stops the old one at once (guests who already joined keep their pass).">
+            <Btn onClick={async () => { if (!window.confirm('Make a new secret link? The old link and its QR stop working.')) return; const r = await act({ type: 'admin.event.newLinkKey', slug }); setMsg(r.ok ? 'New secret link made — copy it again and update the QR' : `Could not make a new link: ${r.error}`); if (r.ok) await load(); }}>New secret link</Btn>
+          </Setting>
+        )}
         {(() => {
           const L = { ...(ev.look as Record<string, string>), ...(look ?? {}) };
           const setL = (k: string, v: string) => { setMsg(''); setLook({ ...(look ?? {}), [k]: v }); };

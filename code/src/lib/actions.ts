@@ -16,7 +16,7 @@ export type Action =
   | { type: 'member.phone' } // after auth.verify with purpose change_phone
   | { type: 'member.delete' } // after auth.verify with purpose delete
   // events
-  | { type: 'event.join'; slug: string; answers?: RegAnswers; share: boolean; marketing: boolean; source?: string }
+  | { type: 'event.join'; slug: string; answers?: RegAnswers; share: boolean; marketing: boolean; source?: string; key?: string } // key: a private event's secret link key
   | { type: 'event.leave'; slug: string }
   | { type: 'consent.set'; slug: string; kind: 'brand_marketing' | 'display'; on: boolean }
   | { type: 'pref.set'; slug: string; key: string; value: unknown } // frame, playGame, line …
@@ -40,6 +40,7 @@ export type Action =
   | { type: 'admin.gallery.approveAll'; slug: string }
   | { type: 'admin.pointRules.save'; slug: string; rules: PointRuleInput[] } // W1
   | { type: 'admin.event.save'; slug: string; patch: EventPatch } // E4 / E6
+  | { type: 'admin.event.newLinkKey'; slug: string } // a new secret link for a private event — the old link stops working
   | { type: 'admin.participant.reveal'; slug: string; id: string } // R4 "Show full number (logged)"
   | { type: 'admin.member.reveal'; id: string } // A1
   | { type: 'admin.actions.save'; slug: string; actions: import('@/data/actions').GuestAction[] } // Set up → Guest actions

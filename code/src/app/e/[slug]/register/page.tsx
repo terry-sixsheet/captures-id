@@ -15,6 +15,7 @@ import { useLang } from '@/lib/i18n';
 import { sx } from '@/lib/sx';
 import { OtpField, StepTag, useSlug } from '../pass/_kit';
 import { guestError } from '@/lib/guest-errors';
+import { linkKeyFor } from '@/lib/event-link';
 
 /** Running-track progress: one dot per step, a bolt runner and a finish flag. */
 function Track({ step, total }: { step: number; total: number }) {
@@ -209,7 +210,7 @@ export default function Register() {
     next();
   };
   const finish = async () => {
-    const r = await act({ type: 'event.join', slug, answers: ans, share, marketing, source: 'link' }); // the same pass is kept if already joined
+    const r = await act({ type: 'event.join', slug, answers: ans, share, marketing, source: 'link', key: linkKeyFor(slug) }); // the same pass is kept if already joined; key: a private event's secret link
     if (r.ok) router.push(ev('/pass', slug)); else setErr(guestError(r.error, t));
   };
 

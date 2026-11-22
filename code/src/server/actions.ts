@@ -145,6 +145,9 @@ async function claimAll(memberId: string, phone: string, share: boolean, marketi
  */
 const releaseUnusedCodes = (where: Prisma.EventParticipationWhereInput) => db.couponCode.deleteMany({ where: { status: 'issued', participation: where } });
 
+/** A private event's secret link key: 8 characters, no look-alikes (0/O, 1/I/L). */
+const newLinkKey = () => Array.from({ length: 8 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[randomInt(31)]).join('');
+
 /** Input limits for what a guest stores (security review, 15 Nov 2026). */
 const GENDER_OK = ['หญิง', 'ชาย', 'ไม่ระบุ'];
 const NICK_MAX = 40;
@@ -273,6 +276,7 @@ export async function run(a: Action): Promise<ActionResult> {
       if (!a.share) return fail('share_with_brand is required to join');
       const evj = await db.event.findUnique({ where: { slug: a.slug } });
       if (!evj) return fail('event');
+      if (!evj.isPublic && evj.linkKey && a.key !== evj.linkKey && !(await participation(id, a.slug))) return fail('event'); // a private event: only with its secret link
       if (evj.status !== 'open' && evj.status !== 'live' && !(await participation(id, a.slug))) return fail('This event is not open for registration');
       const form = formOf(evj.journey as JourneyConfig);
       const given = cleanAnswers(form, (a.answers ?? {}) as Answers);
@@ -545,10 +549,18 @@ export async function run(a: Action): Promise<ActionResult> {
         liveGallery: p.liveGallery, look: p.look ? ({ ...(event.look as object), ...p.look } as Prisma.InputJsonValue) : undefined,
         retentionUntil: p.retentionUntil === undefined ? undefined : p.retentionUntil ? new Date(p.retentionUntil) : null,
       };
+      if (p.isPublic === false && !event.linkKey) data.linkKey = newLinkKey(); // made private: it gets its secret link
       await db.event.update({ where: { id: event.id }, data });
       const changed = Object.keys(p).filter((k) => (p as Record<string, unknown>)[k] !== undefined);
       const what = p.status ? `Status → ${({ draft: 'Draft', open: 'Published', live: 'Live', ended: 'Completed' } as Record<string, string>)[p.status]}` : `Event settings: ${changed.join(', ')}`;
       await db.auditLog.create({ data: { actor, action: 'admin.event.save', detail: { slug: a.slug, patch: p as Prisma.InputJsonValue, what } } });
+      return ok();
+    }
+    case 'admin.event.newLinkKey': {
+      const event = await db.event.findUnique({ where: { slug: a.slug } });
+      if (!event) return fail('event');
+      await db.event.update({ where: { id: event.id }, data: { linkKey: newLinkKey() } });
+      await db.auditLog.create({ data: { actor, action: 'admin.event.newLinkKey', detail: { slug: a.slug, what: 'New secret link — the old one stops working' } } });
       return ok();
     }
     case 'admin.participant.reveal': {

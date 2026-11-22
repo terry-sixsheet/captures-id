@@ -324,7 +324,7 @@ export async function eventDetail(slug: string) {
   const sources: Record<string, number> = {};
   for (const p of await db.eventParticipation.findMany({ where: { eventId: e.id }, select: { source: true } })) sources[p.source] = (sources[p.source] ?? 0) + 1;
   return {
-    slug: e.slug, name: e.name, brand: e.brand, org: e.org.name, status: e.status, statusWord: statusWord(e.status), isPublic: e.isPublic,
+    slug: e.slug, name: e.name, brand: e.brand, org: e.org.name, status: e.status, statusWord: statusWord(e.status), isPublic: e.isPublic, linkKey: e.linkKey,
     dateTh: e.dateTh, dateEn: e.dateEn, placeTh: e.placeTh, placeEn: e.placeEn, look: e.look as Record<string, string>,
     passName: e.passName, passPrefix: e.passPrefix, shareVersion: e.shareVersion, mktVersion: e.mktVersion, liveGallery: e.liveGallery,
     retentionUntil: e.retentionUntil ? e.retentionUntil.toISOString().slice(0, 10) : null, retentionText: e.retentionUntil ? enDate(e.retentionUntil) : null,

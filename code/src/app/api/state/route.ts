@@ -6,6 +6,8 @@ import { buildState } from '@/server/state';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const also = (new URL(req.url).searchParams.get('event') ?? '').slice(0, 60); // the event page this browser is on (opened by its link)
-  return NextResponse.json(await buildState(await currentMemberId(), also), { headers: { 'cache-control': 'no-store' } });
+  const q = new URL(req.url).searchParams;
+  const also = (q.get('event') ?? '').slice(0, 60); // the event page this browser is on (opened by its link)
+  const key = (q.get('k') ?? '').slice(0, 16); // a private event's secret key from its link
+  return NextResponse.json(await buildState(await currentMemberId(), also, key), { headers: { 'cache-control': 'no-store' } });
 }
