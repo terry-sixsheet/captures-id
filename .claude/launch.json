@@ -22,16 +22,16 @@
       "port": 3000
     },
     {
-      "name": "web-3100",
+      "name": "web-3200",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "code/node_modules/next/dist/bin/next",
         "dev",
         "code",
         "-p",
-        "3100"
+        "3200"
       ],
-      "port": 3100
+      "port": 3200
     },
     {
       "name": "web-prod",
@@ -45,28 +45,28 @@
       "port": 3000
     },
     {
-      "name": "web-prod-3100",
+      "name": "web-prod-3200",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "code/node_modules/next/dist/bin/next",
         "start",
         "code",
         "-p",
-        "3100"
+        "3200"
       ],
-      "port": 3100
+      "port": 3200
     },
     {
-      "name": "web-prod-3100-phase2",
+      "name": "web-prod-3200-phase2",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "code/node_modules/next/dist/bin/next",
         "start",
         "code",
         "-p",
-        "3100"
+        "3200"
       ],
-      "port": 3100,
+      "port": 3200,
       "env": {
         "PHASE2": "on"
       }

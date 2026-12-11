@@ -11,7 +11,7 @@
  *                      GET {url}/v1/events/{id}                       → { id, name, frames: [{ key, label }], kiosks: [{ code, online }] }
  *                      GET {url}/v1/sessions/{sessionId}?event={id}   → { status: waiting | done, kioskCode, frame, at, media: [{ kind, index, url }] }
  *                    The same app serves a copy of that API at /api/mock-booth-cloud (DEMO_TOOLS=on), so "live" can be tried locally:
- *                    BOOTH_CLOUD_URL=http://localhost:3100/api/mock-booth-cloud. Paths change once the real spec is agreed.
+ *                    BOOTH_CLOUD_URL=http://localhost:3200/api/mock-booth-cloud. Paths change once the real spec is agreed.
  * unset / off      — QR sessions are still issued, nothing is pulled.
  */
 import type { BoothQr, Prisma } from '@prisma/client';
