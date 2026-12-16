@@ -1,4 +1,16 @@
-# CAPTURES ID — project folder
+# CAPTURES ID
+
+Event-first engagement platform by CAPTURES: one CAPTURES ID per guest, event registration and QR pass, Captures photo booth, points and coupons, and an organiser side.
+
+- **Developers: start with [HANDOFF.md](HANDOFF.md)**. It covers status, how to run, architecture, and what is needed before going live.
+- `CLAUDE.md`: project rules. `docs/product.md`: the product idea.
+- `code/`: the app (Next.js 15 + TypeScript + Prisma + PostgreSQL). `docs/`: design-phase documents (frozen, may differ from the app).
+
+Live design canvas: https://claude.ai/artifact/CRdz26hJ5m61CE7ZSWkgXQ
+
+---
+
+## Opening the project in Claude Code (design-phase notes)
 
 Everything from the design phase, packed so Claude Code can pick it up.
 
